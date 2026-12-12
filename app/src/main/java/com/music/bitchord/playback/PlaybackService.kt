@@ -3379,7 +3379,9 @@ class PlaybackService : MediaLibraryService() {
         val insertion = QueueCoordinator.findUserQueueInsertionIndex(
             timeline = timeline,
             currentIndex = activePlayer.currentMediaItemIndex,
-            isNext = AppSettings.swipeToPlayNext.value,
+            isNext = if (args.containsKey(com.music.bitchord.jmplayer.JmQueue.EXTRA_MOVE_NEXT)) { // JM: queue menu picks the end
+                args.getBoolean(com.music.bitchord.jmplayer.JmQueue.EXTRA_MOVE_NEXT)
+            } else AppSettings.swipeToPlayNext.value,
         )
         val target = if (from < insertion) insertion - 1 else insertion
         if (item.queueTier == QueueTier.USER_QUEUE && from == target) return false
@@ -4424,7 +4426,7 @@ class PlaybackService : MediaLibraryService() {
         // it onto the standby player, so letting completed entries accumulate
         // made every one of those paths progressively more expensive.
         val expiredHistory = queueHistoryTrimCount(exoPlayer.currentMediaItemIndex)
-        if (expiredHistory > 0 && !isQueueUndoRestoring(exoPlayer)) {
+        if (expiredHistory > 0 && !com.music.bitchord.jmplayer.JmOffline.ENABLED && !isQueueUndoRestoring(exoPlayer)) { // JM: full-length queue keeps its history
             if (boundedContextWindow != null) {
                 // In bounded mode the logical QueueWindow owns repeat/cycle
                 // state. The player timeline only retains the recent history;
@@ -9989,7 +9991,7 @@ class PlaybackService : MediaLibraryService() {
             // with nothing queued, which has no use for the whole collection.
             val downloaded = Downloads.getDownloadedSongs(this@PlaybackService)
             if (downloaded.isNotEmpty()) {
-                val items = downloaded.take(BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT).map { it.toMediaItem() }
+                val items = downloaded.take(com.music.bitchord.jmplayer.JmQueue.physicalLimit()) /* JM */.map { it.toMediaItem() }
                 return@future MediaSession.MediaItemsWithStartPosition(
                     ImmutableList.copyOf(items),
                     0,
@@ -10000,7 +10002,7 @@ class PlaybackService : MediaLibraryService() {
             // 3. Fallback to device local music
             val localSongs = LocalMediaRepository.getLocalMusic(this@PlaybackService)
             if (localSongs.isNotEmpty()) {
-                val items = localSongs.take(BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT).map { it.toMediaItem() }
+                val items = localSongs.take(com.music.bitchord.jmplayer.JmQueue.physicalLimit()) /* JM */.map { it.toMediaItem() }
                 return@future MediaSession.MediaItemsWithStartPosition(
                     ImmutableList.copyOf(items),
                     0,

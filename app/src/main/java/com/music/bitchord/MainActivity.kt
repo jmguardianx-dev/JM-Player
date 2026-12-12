@@ -724,6 +724,7 @@ private fun BitChordApp(
     var menuFromPlayer by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from a row in the player's queue. */
     var menuFromQueue by remember { mutableStateOf(false) }
+    var jmQueueMenuIndex by remember { mutableIntStateOf(-1) } // JM: row the queue menu was opened on
     /** Whether the track menu was opened from the History screen. */
     var menuFromHistory by remember { mutableStateOf(false) }
     /**
@@ -1623,7 +1624,8 @@ private fun BitChordApp(
                 // Any list too long to fit the window goes this way too, whatever
                 // page it came from: a whole library in the player is a whole
                 // library re-sent to every media controller on each queue edit.
-                val bounded = boundedContext || songs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT
+                val bounded = !com.music.bitchord.jmplayer.JmOffline.ENABLED && // JM: full-length queue
+                    (boundedContext || songs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT)
                 if (bounded && !CastController.state.value.casting) {
                     c.playBoundedContext(songs, index, source, continuationToken)
                 } else {
@@ -2817,7 +2819,8 @@ private fun BitChordApp(
             },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
-            onQueueSongMenu = { _, queueSong ->
+            onQueueSongMenu = { queueIndex, queueSong ->
+                jmQueueMenuIndex = queueIndex // JM
                 menuFromQueue = true
                 menuFromPlayer = true
                 songMenuOrigin = LongPressOrigin.consume()
@@ -4678,6 +4681,12 @@ private fun BitChordApp(
             SongActionsMenu(
                 song = song,
                 fromQueue = fromQueue,
+                // JM: move a queue row to play next or to the end of the queue
+                onMoveToNext = if (fromQueue) { { controller?.let { com.music.bitchord.jmplayer.JmQueue.moveToNext(it, jmQueueMenuIndex, song) }; songActions = null } } else null,
+                onSaveQueue = if (fromPlayer && !fromQueue && player.queue.isNotEmpty()) { // JM: save queue as playlist
+                    { val all = player.queue; songActions = null; scope.launch { performQueueBulkAction(all, QueueBulkAction.PLAYLIST) } }
+                } else null,
+                onMoveToEnd = if (fromQueue) { { controller?.let { com.music.bitchord.jmplayer.JmQueue.moveToEnd(it, jmQueueMenuIndex, song) }; songActions = null } } else null,
                 signedIn = signedIn,
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },

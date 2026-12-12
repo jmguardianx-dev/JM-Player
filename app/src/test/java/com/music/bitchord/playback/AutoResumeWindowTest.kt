@@ -13,23 +13,22 @@ class AutoResumeWindowTest {
         assertEquals(expectedSize, items.size)
         assertTrue(index in items)
         assertTrue(resumeIndex in items.indices)
-        assertTrue(items.size <= 76)
     }
 
     @Test
     fun `one item queue resumes at zero`() = assertWindow(count = 1, index = 0, expectedSize = 1)
 
     @Test
-    fun `large queue is capped around the current item`() =
-        assertWindow(count = 1_000, index = 500, expectedSize = 76)
+    fun `large queue is saved whole`() = // JM: full-length queue
+        assertWindow(count = 1_000, index = 500, expectedSize = 1_000)
 
     @Test
-    fun `start of a large queue keeps only upcoming items`() =
-        assertWindow(count = 1_000, index = 0, expectedSize = 51)
+    fun `start of a large queue is saved whole`() =
+        assertWindow(count = 1_000, index = 0, expectedSize = 1_000)
 
     @Test
-    fun `end of a large queue keeps only history`() =
-        assertWindow(count = 1_000, index = 999, expectedSize = 26)
+    fun `end of a large queue is saved whole`() =
+        assertWindow(count = 1_000, index = 999, expectedSize = 1_000)
 
     @Test
     fun `small queue is returned whole`() = assertWindow(count = 40, index = 10, expectedSize = 40)

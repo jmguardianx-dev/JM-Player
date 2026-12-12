@@ -23,5 +23,8 @@
     <string name="jm_replaygain_off">Off</string>
     <string name="jm_replaygain_track">Track</string>
     <string name="jm_replaygain_album">Album</string>
+    <string name="jm_queue_move_next">Move to play next</string>
+    <string name="jm_queue_move_end">Move to end of queue</string>
+    <string name="jm_save_queue">Save queue as playlist</string>
     <string name="jm_eq_for">For %1$s. Each output keeps its own equalizer.</string>
 </resources>

@@ -48,3 +48,15 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] ReplayGain (Track): a loud and a quiet tagged song play at a similar volume; Album keeps an album's quiet intro quieter; Off plays them as they are
 - [ ] Equalizer: set an EQ on the speaker, plug in headphones: the page says "For <headphones>" with EQ off; set one; unplug: the speaker's EQ is back; plug in again: the headphones' EQ is back
 - [ ] Automix and crossfade still sound right with ReplayGain and per-device EQ on
+
+## Phase 3 additions
+
+- [ ] Play a folder of 900 songs from the middle: the queue holds all of them, played songs above and the rest below
+- [ ] A 900-song queue scrolls and drags smoothly; dragging a row by its handle reorders it
+- [ ] Swipe a row to remove it; Undo brings it back
+- [ ] Tap a song further down: it plays and nothing else leaves the queue
+- [ ] Long-press a queue row: Move to play next and Move to end of queue do that
+- [ ] Select several rows: remove them, or add them to a playlist, together
+- [ ] Player menu > Save queue as playlist saves the whole queue to a device playlist
+- [ ] Close the app from recents and reopen: the whole queue and the position come back
+- [ ] Automix and crossfade still work through a long queue; repeat all loops the whole queue

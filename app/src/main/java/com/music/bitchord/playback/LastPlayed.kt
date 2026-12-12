@@ -26,6 +26,7 @@ object LastPlayed {
 
     internal fun window(size: Int, index: Int): IntRange {
         if (size <= 0) return IntRange.EMPTY
+        if (com.music.bitchord.jmplayer.JmOffline.ENABLED) return 0 until size // JM: save the whole queue
         val safeIndex = index.coerceIn(0, size - 1)
         val start = (safeIndex - MAX_QUEUE_HISTORY).coerceAtLeast(0)
         return start until (safeIndex + 1 + KEEP_AHEAD).coerceAtMost(size)
@@ -33,6 +34,12 @@ object LastPlayed {
 
     /** Persist at most 25 previous entries, the current one, and 50 upcoming entries. */
     fun saveQueue(songs: List<Song>, index: Int) {
+        // JM: a full-length queue is encoded off the main thread, latest edit wins
+        if (com.music.bitchord.jmplayer.JmQueue.saveInBackground(songs, index, ::saveQueueNow)) return
+        saveQueueNow(songs, index)
+    }
+
+    private fun saveQueueNow(songs: List<Song>, index: Int) {
         if (songs.isEmpty()) {
             clear()
             return

@@ -37,20 +37,13 @@ class QueueHistoryTest {
         assertEquals(listOf("c", "d"), queueStartingAt(listOf("a", "b", "c", "d"), 2))
     }
 
+    // JM: full-length queues are saved whole, however long
     @Test
-    fun `persisted queue window is bounded independently of live queue size`() {
+    fun `persisted queue is the whole queue`() {
         val window = LastPlayed.window(size = 10_000, index = 5_000)
 
-        assertEquals(4_975, window.first)
-        assertEquals(76, window.count())
-    }
-
-    @Test
-    fun `persisted queue never restores more than twenty five history rows`() {
-        val window = LastPlayed.window(size = 10_000, index = 9_999)
-
-        assertEquals(9_974, window.first)
-        assertEquals(26, window.count())
+        assertEquals(0, window.first)
+        assertEquals(10_000, window.count())
     }
 
     @Test

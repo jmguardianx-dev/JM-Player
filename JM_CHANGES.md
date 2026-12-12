@@ -25,6 +25,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmReplayGain.kt` | ReplayGain: reads FLAC `REPLAYGAIN_*` tags (own small parser), Off/Track/Album mode, peak-limited gain for BitChord's loudness stage. Tests: `JmReplayGainTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmEqProfiles.kt` | EQ per output device: saves BitChord's EQ settings per output and loads them when the output changes (phone speaker is one profile; wired, Bluetooth, USB and others per device name; a new device starts with EQ off). Tests: `JmEqProfilesTest.kt` |
 | `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueue.kt` | Full-length queues: saves long queues off the main thread (latest edit wins), queue menu moves (play next, end of queue) through BitChord's own move command |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
 
 ## Hooks into BitChord files
 
@@ -74,6 +76,12 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/EqualizerScreen.kt` | The Equalizer switch's subtitle names the output being edited | 2 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmReplayGain.init(this)`; `JmEqProfiles.start(this)` right after `AppSettings.init` | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Playing a list never uses BitChord's bounded 25-song window: the whole folder, album or playlist goes into the player. Queue menu gets Move to play next / Move to end of queue; player menu gets Save queue as playlist | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | Played songs are not trimmed from the queue after 25; a cold-start queue (headset play with nothing queued) holds the whole library; the move-to-queue command takes `jm.queueMove.next` to pick play next or end | 3 |
+| `app/src/main/java/com/music/bitchord/playback/LastPlayed.kt` | The saved queue is the whole queue, not 25 behind and 50 ahead; long queues are encoded in the background | 3 |
+| `app/src/main/java/com/music/bitchord/data/settings/AppSettings.kt` | Show queue history defaults to on, so the full queue shows the songs already played | 3 |
+| `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | `onMoveToNext`, `onMoveToEnd` and `onSaveQueue` parameters and their rows | 3 |
+| `app/src/test/.../QueueHistoryTest.kt`, `playback/AutoResumeWindowTest.kt` | Persisted-window tests now expect the whole queue | 3 |
 
 ## Versioning and releases
 
