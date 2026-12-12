@@ -115,6 +115,8 @@ internal object JmQueueFind {
 /** The search icon in the queue header. */
 @Composable
 internal fun JmQueueSearchButton(enabled: Boolean) {
+    // Search closes with the queue, so it never reopens on its own.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { JmQueueFind.open = false; JmQueueFind.query = "" } }
     IconButton(onClick = { JmQueueFind.open = !JmQueueFind.open; JmQueueFind.query = "" }, enabled = enabled) {
         Icon(Icons.Rounded.Search, contentDescription = stringResource(Res.string.search), tint = Color.White)
     }
