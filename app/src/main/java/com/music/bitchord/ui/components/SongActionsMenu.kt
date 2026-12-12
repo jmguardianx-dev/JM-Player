@@ -187,11 +187,8 @@ fun SongActionsMenu(
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
-    /** JM: queue rows can be moved to play next or to the end of the queue. */
-    onMoveToNext: (() -> Unit)? = null,
-    onMoveToEnd: (() -> Unit)? = null,
-    /** JM: the player's menu saves the whole queue as a playlist. */
-    onSaveQueue: (() -> Unit)? = null,
+    /** JM: queue moves (queue rows), Queues and Save queue as playlist (player menu). */
+    jmMenu: com.music.bitchord.jmplayer.JmMenuActions? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -343,7 +340,7 @@ fun SongActionsMenu(
                 onClick = onAddToQueue,
             )
         }
-        com.music.bitchord.jmplayer.JmQueueMenuRows(onMoveToNext, onMoveToEnd, palette.accent) // JM: queue moves
+        com.music.bitchord.jmplayer.JmQueueMenuRows(jmMenu?.moveToNext, jmMenu?.moveToEnd, palette.accent) // JM: queue moves
         DownloadRow(song, palette, isOffline, onDownload)
         onRemoveFromCache?.let {
             ActionRow(
@@ -395,7 +392,8 @@ fun SongActionsMenu(
         // about the song as a thing in a library.
         if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
             if (startsGroup()) IosMenuSeparator()
-            com.music.bitchord.jmplayer.JmSaveQueueRow(onSaveQueue, palette.accent) // JM: save queue as playlist
+            com.music.bitchord.jmplayer.JmQueuesRow(jmMenu?.openQueues, palette.accent) // JM: queue switcher
+            com.music.bitchord.jmplayer.JmSaveQueueRow(jmMenu?.saveQueue, palette.accent) // JM: save queue as playlist
             if (showSleepTimer) {
                 ActionRow(
                     icon = SfIcons.SleepTimer,

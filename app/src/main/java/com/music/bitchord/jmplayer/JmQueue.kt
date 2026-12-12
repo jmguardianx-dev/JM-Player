@@ -12,6 +12,10 @@ import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_ENTRY
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_INDEX
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_MEDIA
+import com.music.bitchord.ui.player.QueueBulkAction
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
@@ -21,7 +25,58 @@ import java.util.concurrent.atomic.AtomicLong
  * does. The hooks that lift the window read [JmOffline.ENABLED]; this holds the
  * small helpers they share.
  */
+/** The JM rows of BitChord's song menu; null hides a row. */
+class JmMenuActions(
+    val moveToNext: (() -> Unit)?,
+    val moveToEnd: (() -> Unit)?,
+    val saveQueue: (() -> Unit)?,
+    val openQueues: (() -> Unit)?,
+)
+
 object JmQueue {
+    private val main = MainScope()
+
+    /** Queue row the song menu was opened on. */
+    var menuIndex: Int = -1
+
+    /** Whether the queue switcher sheet is open. */
+    val switcherOpen = MutableStateFlow(false)
+
+    /**
+     * The JM rows for a song menu. Queue rows move to play next or the end;
+     * the player's menu opens Queues and saves the whole queue as a playlist.
+     * Built here so BitChord's main screen function stays small.
+     */
+    fun menuActions(
+        controller: MediaController?,
+        song: Song,
+        fromQueue: Boolean,
+        fromPlayer: Boolean,
+        queue: List<Song>,
+        bulkAction: suspend (List<Song>, QueueBulkAction) -> Boolean,
+        close: () -> Unit,
+    ): JmMenuActions? {
+        if (!JmOffline.ENABLED) return null
+        val index = menuIndex
+        return if (fromQueue) {
+            JmMenuActions(
+                moveToNext = { controller?.let { moveToNext(it, index, song) }; close() },
+                moveToEnd = { controller?.let { moveToEnd(it, index, song) }; close() },
+                saveQueue = null,
+                openQueues = null,
+            )
+        } else if (fromPlayer) {
+            JmMenuActions(
+                moveToNext = null,
+                moveToEnd = null,
+                saveQueue = if (queue.isEmpty()) null else ({
+                    close()
+                    main.launch { bulkAction(queue, QueueBulkAction.PLAYLIST) }
+                }),
+                openQueues = { close(); switcherOpen.value = true },
+            )
+        } else null
+    }
 
     /** How many songs a cold-start queue (headset play with nothing queued) may hold. */
     fun physicalLimit(): Int =

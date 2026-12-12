@@ -25,7 +25,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmReplayGain.kt` | ReplayGain: reads FLAC `REPLAYGAIN_*` tags (own small parser), Off/Track/Album mode, peak-limited gain for BitChord's loudness stage. Tests: `JmReplayGainTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmEqProfiles.kt` | EQ per output device: saves BitChord's EQ settings per output and loads them when the output changes (phone speaker is one profile; wired, Bluetooth, USB and others per device name; a new device starts with EQ off). Tests: `JmEqProfilesTest.kt` |
 | `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmQueue.kt` | Full-length queues: saves long queues off the main thread (latest edit wins), queue menu moves (play next, end of queue) through BitChord's own move command |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueue.kt` | Builds the JM rows of BitChord's song menu (`JmMenuActions`) and holds the switcher's open state. Full-length queues: saves long queues off the main thread (latest edit wins), queue menu moves (play next, end of queue) through BitChord's own move command |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSavedQueues.kt` | Saved queues: up to 20, one per folder, album or playlist, each kept with its order and position in `files/jm_queues/` (written via a temp file and rename). Switching keeps the playing queue and restores the other where it left off. Tests: `JmSavedQueuesTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueSwitcherSheet.kt` | Queues sheet (player menu > Queues): the saved queues, the playing one first; tap to switch, bin to remove |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
 
 ## Hooks into BitChord files
@@ -82,6 +84,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/data/settings/AppSettings.kt` | Show queue history defaults to on, so the full queue shows the songs already played | 3 |
 | `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | `onMoveToNext`, `onMoveToEnd` and `onSaveQueue` parameters and their rows | 3 |
 | `app/src/test/.../QueueHistoryTest.kt`, `playback/AutoResumeWindowTest.kt` | Persisted-window tests now expect the whole queue | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Before a new list plays, `JmSavedQueues.beforeNewQueue` keeps the playing queue; `JmQueueSwitcherHost` draws the Queues sheet; the song menu gets its JM rows from `JmQueue.menuActions`. **`BitChordApp` is at the JVM 64 KB method limit**: hooks inside it must stay one call each, with any logic in `jmplayer` | 3 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmSavedQueues.init(this)` | 3 |
 
 ## Versioning and releases
 

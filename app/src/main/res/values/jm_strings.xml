@@ -26,5 +26,9 @@
     <string name="jm_queue_move_next">Move to play next</string>
     <string name="jm_queue_move_end">Move to end of queue</string>
     <string name="jm_save_queue">Save queue as playlist</string>
+    <string name="jm_queues">Queues</string>
+    <string name="jm_queues_empty">Play a folder, album or playlist and it gets its own queue here.</string>
+    <string name="jm_queue_playing">Playing · %1$s</string>
+    <string name="jm_queue_remove">Remove queue</string>
     <string name="jm_eq_for">For %1$s. Each output keeps its own equalizer.</string>
 </resources>

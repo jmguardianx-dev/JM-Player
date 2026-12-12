@@ -60,3 +60,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Player menu > Save queue as playlist saves the whole queue to a device playlist
 - [ ] Close the app from recents and reopen: the whole queue and the position come back
 - [ ] Automix and crossfade still work through a long queue; repeat all loops the whole queue
+- [ ] Play folder A, move to song 5 halfway through, then play folder B: player menu > Queues lists B (playing) and A
+- [ ] Tap A in Queues: A comes back at song 5, at the same point in the song; B is kept the same way
+- [ ] Reorder a queue, switch away and back: the order is kept
+- [ ] Remove a saved queue with its bin; the playing queue has no bin
+- [ ] After 20 queues, the oldest one drops off; saved queues survive an app restart
