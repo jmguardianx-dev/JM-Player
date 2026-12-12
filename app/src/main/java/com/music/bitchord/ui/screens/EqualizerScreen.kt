@@ -119,6 +119,7 @@ fun EqualizerScreen(
             SettingsRow(
                 icon = SfIcons.Tune,
                 title = stringResource(R.string.equalizer),
+                subtitle = com.music.bitchord.jmplayer.jmEqForLabel(), // JM: EQ per output device
                 trailing = {
                     IosSwitch(
                         checked = enabled,

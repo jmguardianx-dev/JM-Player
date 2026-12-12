@@ -22,6 +22,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHome.kt` | The Music tab's root page (`local:all`) and the check for it |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOfflineSettings.kt` | Settings categories hidden in the offline build |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmMusicFolders.kt`, `JmMusicFoldersRows.kt` | Music folders: the chosen folders (own preferences file), the path check the library scan uses, and the Settings rows. Tests in `app/src/test/.../jmplayer/JmMusicFoldersTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmReplayGain.kt` | ReplayGain: reads FLAC `REPLAYGAIN_*` tags (own small parser), Off/Track/Album mode, peak-limited gain for BitChord's loudness stage. Tests: `JmReplayGainTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmEqProfiles.kt` | EQ per output device: saves BitChord's EQ settings per output and loads them when the output changes (phone speaker is one profile; wired, Bluetooth, USB and others per device name; a new device starts with EQ off). Tests: `JmEqProfilesTest.kt` |
 | `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
 
 ## Hooks into BitChord files
@@ -66,6 +68,11 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmMusicFolders.init(this)` | 2 |
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Local Music: Music folders rows added; BitChord's single Local music folder and Use all audio folders rows hidden | 2 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Local Music reloads when the music folders change | 2 |
+| `app/src/main/java/com/music/bitchord/data/settings/AppSettings.kt` | Output precision defaults to 32-bit float (`OutputPcmMode.FLOAT_32`). BitChord's `AudioOutputPolicy` still keeps the phone speaker at 16-bit and uses float only where the route supports it | 2 |
+| `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | `loudnessGainMb` returns the ReplayGain figure first when there is one; `setupLoudness` prefetches the tags of the current and next track | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: ReplayGain row (Off / Track / Album) under Loudness normalization | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/EqualizerScreen.kt` | The Equalizer switch's subtitle names the output being edited | 2 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmReplayGain.init(this)`; `JmEqProfiles.start(this)` right after `AppSettings.init` | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases

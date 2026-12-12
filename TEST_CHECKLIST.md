@@ -44,3 +44,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Tapping a YouTube link or sharing text does not offer JM Player; opening an audio file from a file manager does
 - [ ] Settings > Local Music > Music folders: with none added, every song shows; add a folder and only its songs (and subfolders') show in Music, Search and Library; WhatsApp audio and recordings disappear
 - [ ] Removing the last folder brings every song back; the folder list survives an app restart
+- [ ] Settings > Playback > Output precision shows 32-bit float; with a USB DAC or wired headphones the audio pipeline shows Float32 for a 24-bit FLAC; the phone speaker still shows 16-bit
+- [ ] ReplayGain (Track): a loud and a quiet tagged song play at a similar volume; Album keeps an album's quiet intro quieter; Off plays them as they are
+- [ ] Equalizer: set an EQ on the speaker, plug in headphones: the page says "For <headphones>" with EQ off; set one; unplug: the speaker's EQ is back; plug in again: the headphones' EQ is back
+- [ ] Automix and crossfade still sound right with ReplayGain and per-device EQ on

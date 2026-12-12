@@ -115,3 +115,8 @@ internal fun JmReplayGainRow() {
         )
     }
 }
+
+/** "For Phone speaker": the output whose equaliser the Equalizer page is editing. */
+@Composable
+internal fun jmEqForLabel(): String? =
+    JmEqProfiles.currentLabel.collectAsStateWithLifecycle().value?.let { stringResource(R.string.jm_eq_for, it) }
