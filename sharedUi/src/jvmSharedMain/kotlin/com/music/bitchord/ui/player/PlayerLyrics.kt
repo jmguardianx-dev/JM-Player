@@ -687,6 +687,9 @@ internal class LyricPlayhead(
 ) {
     val positionMs: Long get() = adjustedLyricsPosition(position.positionMs, offsetMs.value)
 
+    /** JM: the lyrics offset, so a line loop can be set in player time. */
+    val jmOffsetMs: Int get() = offsetMs.value
+
     val sampledAtNanos: Long get() = position.sampledAtNanos
 
     /**
@@ -1826,6 +1829,7 @@ internal fun LyricsPanel(
     centerFocus: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val onSeekToLine = com.music.bitchord.jmplayer.jmLyricTap(lines, playhead, onSeekToLine) // JM: tap the sung line to loop it
     val panelPlaying = isPlaying && active
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)

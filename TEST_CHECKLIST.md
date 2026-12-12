@@ -65,3 +65,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Reorder a queue, switch away and back: the order is kept
 - [ ] Remove a saved queue with its bin; the playing queue has no bin
 - [ ] After 20 queues, the oldest one drops off; saved queues survive an app restart
+- [ ] Player menu > A-B repeat: set A, then set B a few seconds later: that part repeats, also with the screen off; Stop repeating ends it
+- [ ] A-B repeat ends when another song starts
+- [ ] Lyrics: tap the line being sung: it repeats; tap it again: it stops; tap another line: it jumps there as before
+- [ ] A line loop still lines up with a lyrics offset set

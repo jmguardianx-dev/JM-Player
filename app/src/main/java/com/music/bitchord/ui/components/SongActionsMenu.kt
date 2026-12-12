@@ -392,6 +392,7 @@ fun SongActionsMenu(
         // about the song as a thing in a library.
         if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
             if (startsGroup()) IosMenuSeparator()
+            com.music.bitchord.jmplayer.JmAbRepeatRow(jmMenu?.abRepeat, palette.accent) // JM: A-B repeat
             com.music.bitchord.jmplayer.JmQueuesRow(jmMenu?.openQueues, palette.accent) // JM: queue switcher
             com.music.bitchord.jmplayer.JmSaveQueueRow(jmMenu?.saveQueue, palette.accent) // JM: save queue as playlist
             if (showSleepTimer) {

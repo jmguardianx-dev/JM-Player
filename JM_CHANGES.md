@@ -28,7 +28,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueue.kt` | Builds the JM rows of BitChord's song menu (`JmMenuActions`) and holds the switcher's open state. Full-length queues: saves long queues off the main thread (latest edit wins), queue menu moves (play next, end of queue) through BitChord's own move command |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSavedQueues.kt` | Saved queues: up to 20, one per folder, album or playlist, each kept with its order and position in `files/jm_queues/` (written via a temp file and rename). Switching keeps the playing queue and restores the other where it left off. Tests: `JmSavedQueuesTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueSwitcherSheet.kt` | Queues sheet (player menu > Queues): the saved queues, the playing one first; tap to switch, bin to remove |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
+| `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLoop.kt` | A-B repeat and lyric line loop: what is looped, in player time, and the rules for menu presses and line taps. In the shared UI module so the lyrics panel can reach it. Tests: `JmLoopTest.kt` |
+| `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLyricTap.kt` | Wraps BitChord's tap-to-seek on a synced line: tap the sung line to loop it, again to stop |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmLoopDriver.kt` | Runs the loop in the playback service (works with the screen off): seeks back to A at B; another song ends the loop |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
 
 ## Hooks into BitChord files
 
@@ -86,6 +89,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/test/.../QueueHistoryTest.kt`, `playback/AutoResumeWindowTest.kt` | Persisted-window tests now expect the whole queue | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Before a new list plays, `JmSavedQueues.beforeNewQueue` keeps the playing queue; `JmQueueSwitcherHost` draws the Queues sheet; the song menu gets its JM rows from `JmQueue.menuActions`. **`BitChordApp` is at the JVM 64 KB method limit**: hooks inside it must stay one call each, with any logic in `jmplayer` | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmSavedQueues.init(this)` | 3 |
+| `sharedUi/.../ui/player/PlayerLyrics.kt` | `LyricPlayhead.jmOffsetMs` exposes the lyrics offset; `LyricsPanel` wraps `onSeekToLine` with `jmLyricTap` | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | `onCreate` attaches `JmLoopDriver` to the session's player; `onDestroy` detaches it | 3 |
 
 ## Versioning and releases
 

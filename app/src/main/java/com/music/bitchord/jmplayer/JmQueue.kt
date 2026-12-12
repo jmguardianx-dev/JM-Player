@@ -31,6 +31,7 @@ class JmMenuActions(
     val moveToEnd: (() -> Unit)?,
     val saveQueue: (() -> Unit)?,
     val openQueues: (() -> Unit)?,
+    val abRepeat: (() -> Unit)? = null,
 )
 
 object JmQueue {
@@ -74,6 +75,10 @@ object JmQueue {
                     main.launch { bulkAction(queue, QueueBulkAction.PLAYLIST) }
                 }),
                 openQueues = { close(); switcherOpen.value = true },
+                abRepeat = {
+                    controller?.let { JmLoop.abPress(it.currentPosition, it.currentMediaItem?.mediaId) }
+                    close()
+                },
             )
         } else null
     }

@@ -30,5 +30,9 @@
     <string name="jm_queues_empty">Play a folder, album or playlist and it gets its own queue here.</string>
     <string name="jm_queue_playing">Playing · %1$s</string>
     <string name="jm_queue_remove">Remove queue</string>
+    <string name="jm_ab_repeat">A-B repeat: set A here</string>
+    <string name="jm_ab_set_b">A-B repeat: set B here</string>
+    <string name="jm_ab_stop">Stop repeating</string>
+    <string name="jm_ab_line">Line %1$s</string>
     <string name="jm_eq_for">For %1$s. Each output keeps its own equalizer.</string>
 </resources>
