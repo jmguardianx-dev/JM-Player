@@ -38,6 +38,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The three main tabs (Playing, Queues, Library; Folders merged into Library, BitChord's Library page is `OLD_LIBRARY` and not a tab): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFullArt.kt` | Full-resolution covers: large requests (600px and up) for a device file get the picture embedded in the file, or a cover image in its folder, instead of Android's downscaled, re-compressed thumbnail; extracted once and kept in `cache/jm_full_art` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFolderScope.kt` | Artists and Albums inside one folder: ids carry the folder's path before the name, and `split` turns them back into BitChord's plain id plus a folder test |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmLocalLinks.kt` | Artist and album links open the Library's own page (`local:group:` ids) instead of YouTube's; an artist page also lists songs where the artist shares the credit |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRescan.kt` | Library refresh: asks Android's media scanner to re-read files edited since their library row, new files in the music folders, and rows whose file is gone; clears Coil's memory cache so changed covers show |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRefreshButton.kt` | The refresh button (spinner while it runs, a short note when done) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSearchPlay.kt` | Tapping a search hit puts that song right after the one playing and plays it; the rest of the queue stays and carries on after it (search no longer replaces the queue) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
 | `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
@@ -124,8 +127,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | Coil gets the `JmFullArt` interceptor | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Library tab: `TAB_HOME` is `JmTabs.LIBRARY` and `TAB_LIBRARY` is `JmTabs.OLD_LIBRARY`; the root page is titled Library; Replay's state, Search and History buttons follow `jmMusicRoot`; `DetailScreen` gets `jmTop` (Replay's cards) on the root page; `isDeviceFolder` also takes a folder page, so it gets folder tabs and the folder sort menu | 3 |
 | `app/src/main/java/com/music/bitchord/ui/screens/DetailScreen.kt` | `jmTop` parameter: drawn in place of the cover, title and credit in `ReleaseHeader` | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Top bar: `JmRefreshButton` on the Library and folder pages; the player's artist link skips the YouTube lookup offline (`JmLocalLinks` picks the page) | 3 |
+| `app/src/main/java/com/music/bitchord/ui/MainViewModel.kt` | `openDetail` sends YouTube artist and album ids to `JmLocalLinks.local` first | 3 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Artists and Albums tabs go through `JmFolderScope` on a folder page | 3 |
-| `app/src/main/java/com/music/bitchord/data/LocalGroups.kt` | `songsOf` and `groupOf` read folder-scoped ids through `JmFolderScope.split` | 3 |
+| `app/src/main/java/com/music/bitchord/data/LocalGroups.kt` | `songsOf` and `groupOf` read folder-scoped ids through `JmFolderScope.split`; an artist page's songs come from `JmLocalLinks.byArtist` (joint credits too) | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search's `onLibrarySongClick` calls `JmSearchPlay.play` instead of `playFrom` | 3 |
 | `shared/.../data/model/Models.kt` | `PLAYER_ART_PX` 1200 → 1600, so the player decodes covers wider than any phone screen | 3 |
 

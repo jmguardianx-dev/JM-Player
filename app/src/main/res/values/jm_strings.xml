@@ -109,4 +109,10 @@
     <string name="jm_queue_jump">Show the playing song</string>
     <string name="jm_queue_pick">Choose a queue</string>
     <string name="jm_queues_keep_title">Saved queues</string>
+    <string name="jm_refresh">Refresh library</string>
+    <string name="jm_refresh_none">Library is up to date</string>
+    <plurals name="jm_refresh_done">
+        <item quantity="one">Updated %1$d song</item>
+        <item quantity="other">Updated %1$d songs</item>
+    </plurals>
 </resources>

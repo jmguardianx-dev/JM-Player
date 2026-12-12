@@ -103,7 +103,7 @@ object LocalGroups {
         return when (group.kind) {
             ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
-            else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()
+            else -> com.music.bitchord.jmplayer.JmLocalLinks.byArtist(group.name, folderSongs).sortedByTitle() // JM: joint credits too
         }
     }
 

@@ -2860,9 +2860,9 @@ private fun BitChordApp(
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
-                if (id != null) {
+                if (id != null || com.music.bitchord.jmplayer.JmOffline.ENABLED) { // JM: no YouTube lookup; the Library's page opens
                     viewModel.openDetail(
-                        id,
+                        id.orEmpty(),
                         name,
                         context.getString(R.string.artist),
                         null,
@@ -4195,6 +4195,7 @@ private fun BitChordApp(
                                     )
                                 }
                             }
+                            if (isLocalDetail) com.music.bitchord.jmplayer.JmRefreshButton(viewModel, detail?.browseId) // JM: re-read changed tags
                             // Left of the account photo, and only on a Library
                             // "Show all" grid — the same control the Downloads
                             // folder offers (see `LocalSearchField`), adapted to
