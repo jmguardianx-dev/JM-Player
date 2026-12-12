@@ -29,9 +29,10 @@ The interface stays exactly as BitChord ships it. No redesign is in scope, with 
 
 The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses BitChord's own screens and components.
 
-1. **Now Playing.** The first tab and where the app opens. It shows BitChord's full player, with artwork, motion art, controls and lyrics, for the song playing now. When playback is paused or stopped, it shows the last song played, ready to resume. With nothing ever played, it shows a short prompt that points to Folders.
+1. **Now Playing.** The first tab and where the app opens. It shows BitChord's full player, with artwork, motion art, controls and lyrics, for the song playing now. When playback is paused or stopped, it shows the last song played, ready to resume. With nothing ever played, it shows a short prompt that points to Folders. The player's three-dot menu adds **Delete file**: after a confirmation, the song's file is deleted from the phone, removed from every queue and playlist, and playback moves on to the next song.
 2. **Queues.** Every saved queue in one place. Queues are named for where they came from (folder, album, artist or playlist) and show the song count, the current song and its position. From here you can:
    - Open any queue to review it: scroll, reorder, remove songs and add songs, without switching playback to it
+   - Search within a queue, as in Musicolet: tapping a result scrolls to that song and highlights it in the queue, without playing it. The same search is in the player's own queue view
    - Switch playback to a queue, resuming where it left off
    - Delete queues, or clear all but the one playing
    - Set queue options: how many queues to keep, whether played songs stay visible, what a swipe on a queue row does
@@ -103,6 +104,7 @@ The biggest change is the queue. BitChord only keeps a short window loaded: 25 s
   - Tap any song to jump there without clearing the queue
   - Save the current queue as a playlist
   - Smooth scrolling and dragging even with the whole 900-song library queued
+  - Search the queue: tapping a result jumps to that song's place in the queue and highlights it, without playing it
 
 Automix already works on local files: it analyses each FLAC on the phone to plan the transition, with no internet. Its analyser also has YouTube code paths, so switching YouTube off must be done in a way that leaves Automix working, and it is tested on local songs after Phase 2.
 
