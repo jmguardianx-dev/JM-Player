@@ -41,7 +41,7 @@ The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses Bit
    Queue options (how many queues to keep, whether played songs stay visible, what a swipe on a queue row does) are in Settings.
 3. **Folders.** The local folder browser, which is today's first tab, moved here. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (deleted straight away after a confirmation; there is no recycle bin), and see file details. Any change to a song file uses the safe write flow.
 
-4. **Library.** Songs, Albums, Artists and Playlists, as today. There is no Search tab: search is a button at the top of Library and Folders, and still searches only the local library.
+4. **Library.** Songs, Albums, Artists and Playlists, as today. There is no Search tab: search is a button at the top of Library and Folders, and still searches only the local library. Tapping a search result plays that song now, slotted in right after the song that was playing; the rest of the queue stays as it was and carries on after it.
 
 The mini player stays on the other tabs; tapping it raises the player sheet as BitChord does.
 

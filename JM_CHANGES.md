@@ -37,6 +37,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The four main tabs (Playing, Queues, Folders, Library): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFullArt.kt` | Full-resolution covers: large requests (600px and up) for a device file get the picture embedded in the file, or a cover image in its folder, instead of Android's downscaled, re-compressed thumbnail; extracted once and kept in `cache/jm_full_art` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSearchPlay.kt` | Tapping a search hit puts that song right after the one playing and plays it; the rest of the queue stays and carries on after it (search no longer replaces the queue) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
 | `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueuesScreen.kt` | Queues tab: every queue (playing first), delete one or all but the playing one, queue settings (how many kept, history, swipe target); review a queue with search, drag to reorder, move and remove |
@@ -121,6 +122,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/AndroidManifest.xml` | `MANAGE_EXTERNAL_STORAGE` (All files access) for file actions | 3 |
 
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | Coil gets the `JmFullArt` interceptor | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search's `onLibrarySongClick` calls `JmSearchPlay.play` instead of `playFrom` | 3 |
 | `shared/.../data/model/Models.kt` | `PLAYER_ART_PX` 1200 → 1600, so the player decodes covers wider than any phone screen | 3 |
 
 ## Versioning and releases
