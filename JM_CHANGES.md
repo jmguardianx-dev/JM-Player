@@ -1,0 +1,61 @@
+# JM Player changes
+
+Every change JM Player makes to BitChord, and every hook into BitChord's files.
+When a BitChord merge conflicts, keep everything listed here. Hooks in code are
+marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
+
+## New files (JM Player's own)
+
+| File | What it is |
+| --- | --- |
+| `SCOPE.md`, `CLAUDE.md` | Scope and working rules |
+| `JM_CHANGES.md` | This log |
+| `TEST_CHECKLIST.md` | Phone checks every build must pass |
+| `jmplayer.properties` | Version base, app ID and update repo |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmCrashLog.kt` | Saves crashes and logged errors on the phone; builds the Export crash logs file |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmUpdateCheck.kt` | Manual Check for updates against this repo's releases |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSettingsRows.kt` | The two Settings rows above, built from BitChord's `SettingsRow` |
+| `app/src/main/res/values/jm_strings.xml` | Strings for the above |
+| `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `jm_ic_launcher_foreground.xml` | JM launcher icon |
+| `.github/workflows/upstream-sync.yml` | Weekly BitChord release merge |
+
+## Hooks into BitChord files
+
+| File | Change | Phase |
+| --- | --- | --- |
+| `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
+| `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
+| `app/build.gradle.kts` | `UPDATE_APK_PREFIX` = `JMPlayer-`; new BuildConfig fields `JM_UPDATE_REPO`, `JM_UPSTREAM_VERSION` | 1 |
+| `app/build.gradle.kts` | Dev flavor: app ID `com.jmplayer.app.dev`, name "JM Player Dev" | 1 |
+| `app/src/main/res/values*/strings.xml` (20 files) | `app_name` = "JM Player" | 1 |
+| `app/src/main/res/mipmap-anydpi/ic_launcher.xml`, `ic_launcher_round.xml` | Point at the `jm_ic_launcher_*` drawables. BitChord's own icon files and the alternative icons in Settings are untouched | 1 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmCrashLog.install(this)` at the start of `onCreate`; `JmCrashLog.captureErrors()` after the log setup | 1 |
+| `app/src/main/java/com/music/bitchord/data/AppUpdateChecker.kt` | New `offer(info)` so `JmUpdateCheck` can reuse the update dialog | 1 |
+| `app/src/main/java/com/music/bitchord/ui/MainViewModel.kt` | Automatic update check on launch switched off (`AppUpdateChecker.check()` commented out) | 1 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Two rows at the end of Miscellaneous: Check for updates, Export crash logs | 1 |
+| `.github/workflows/android.yml` | Rewritten: phone app only (`:app:assembleProdRelease -Pbitchord.bundleWear=false`), APKs named `JMPlayer-v<version>[_abi].apk`, published as a GitHub release; callable by the sync workflow | 1 |
+| `.github/workflows/check.yml` | Phone app only; dropped Listen Together and addon server secrets | 1 |
+| `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
+
+## Versioning and releases
+
+- Version is `<versionName from jmplayer.properties>.<build number>`, for example `1.0.12`. The build number is the run number of the Android Release APK workflow, so each release has a higher `versionCode` and installs over the last.
+- Every push to `main` builds a signed APK and publishes release `v<version>` with the universal APK and per-ABI APKs.
+- Signing uses the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The build fails with a clear message if one is missing.
+
+## Upstream sync
+
+`upstream-sync.yml` runs Mondays 04:23 UTC (or by hand, optionally with a tag):
+
+1. Finds BitChord's latest release. Stops if it is already merged, or if a sync branch for it is already waiting.
+2. Merges it on branch `upstream-sync/<tag>`. JM Player's workflow files always win.
+3. Conflict: commits the conflict markers to that branch and opens a pull request listing the files. `main` is untouched.
+4. Clean: builds the branch with `android.yml` (no release). If it builds, merges into `main` and starts the release build. If not, opens a pull request. `main` is untouched.
+
+Pull requests from Actions need **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**. Without it, the workflow opens an issue instead. If a BitChord release changes workflow files, the default token may be refused; add a `SYNC_TOKEN` secret as described at the top of the workflow.
+
+## Known leftovers (later phases)
+
+- Other BitChord text in the app (about 30 strings mention "BitChord") is unchanged; Phase 2 removes most of the features they belong to.
+- The notification icon and the alternative launcher icons in Settings > Appearance are still BitChord's.
+- The TV and Wear OS modules are still in the source tree but are not built; Phase 2 deletes them.

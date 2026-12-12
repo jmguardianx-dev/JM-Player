@@ -1922,6 +1922,15 @@ fun SettingsScreen(
                     }
                 }
             }
+            // JM: JM Player's own rows, defined in jmplayer/JmSettingsRows.kt.
+            val jmCheckUpdatesTitle = stringResource(R.string.jm_check_for_updates)
+            row(jmCheckUpdatesTitle, "update", "version", "release", "jm player") {
+                com.music.bitchord.jmplayer.JmCheckForUpdatesRow()
+            }
+            val jmCrashLogsTitle = stringResource(R.string.jm_export_crash_logs)
+            row(jmCrashLogsTitle, "crash", "logs", "bug", "report", "error") {
+                com.music.bitchord.jmplayer.JmExportCrashLogsRow()
+            }
         }
 
         if (shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.language)) {

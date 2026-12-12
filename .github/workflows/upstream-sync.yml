@@ -1,0 +1,228 @@
+name: Upstream sync (BitChord)
+
+# Once a week, checks BitChord for a new release and merges it into JM Player.
+#
+#   Clean merge that builds -> main is updated and a new signed APK is released.
+#   Merge conflict           -> a pull request lists the clashing files; main is
+#                               left untouched until someone resolves it.
+#   Merges but won't build   -> a pull request with the merge, main untouched.
+#
+# JM Player's own workflow files always win a merge: the default GITHUB_TOKEN
+# is not allowed to push workflow changes, and upstream's workflows are not used.
+#
+# Optional secret SYNC_TOKEN: a fine-grained personal access token for this repo
+# with Contents, Pull requests, Issues and Workflows read/write. Only needed if a
+# BitChord release touches files under .github/workflows and the push is refused;
+# the run opens an issue saying so when that happens.
+
+on:
+  schedule:
+    - cron: '23 4 * * 1' # Mondays 04:23 UTC
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: BitChord release tag to merge (blank = latest release)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: kushagrasinghx/BitChord
+
+jobs:
+  merge:
+    name: Merge latest BitChord release
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.merge.outputs.status }}
+      tag: ${{ steps.tag.outputs.tag }}
+      branch: ${{ steps.merge.outputs.branch }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Find BitChord's latest release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ]; then
+            tag=$(gh api "repos/$UPSTREAM_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          fi
+          if [ -z "$tag" ]; then
+            # No "latest release" (or the API failed): take the highest version tag.
+            tag=$(git ls-remote --tags --refs "https://github.com/$UPSTREAM_REPO.git" \
+              | sed 's#.*refs/tags/##' | grep -E '^v?[0-9]+(\.[0-9]+)*$' | sort -V | tail -1)
+          fi
+          if [ -z "$tag" ]; then
+            echo "::error::Could not find a BitChord release."
+            exit 1
+          fi
+          echo "BitChord latest release: $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Merge it
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch --no-tags "https://github.com/$UPSTREAM_REPO.git" "refs/tags/$TAG:refs/upstream/$TAG"
+          upstream_ref="refs/upstream/$TAG"
+          branch="upstream-sync/$TAG"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "$upstream_ref" HEAD; then
+            echo "BitChord $TAG is already merged. Nothing to do."
+            echo "status=up-to-date" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch already exists: an earlier sync of $TAG is waiting in a pull request."
+            echo "status=pending" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout -b "$branch"
+          git merge --no-ff --no-commit "$upstream_ref" -m "Merge BitChord $TAG" || true
+
+          # JM Player's workflow files always win; upstream's are dropped.
+          { git diff --cached --name-only -- .github/workflows; git diff --name-only --diff-filter=U -- .github/workflows; } \
+            | sort -u | while read -r f; do
+              [ -n "$f" ] || continue
+              if git cat-file -e "HEAD:$f" 2>/dev/null; then
+                git checkout HEAD -- "$f"
+              else
+                git rm -q --cached --ignore-unmatch -- "$f" || true
+                rm -f -- "$f"
+              fi
+            done
+
+          conflicts=$(git diff --name-only --diff-filter=U)
+          if [ -z "$conflicts" ]; then
+            git commit -q --no-edit -m "Merge BitChord $TAG"
+            status=merged
+          else
+            echo "Conflicting files:"; echo "$conflicts"
+            printf '%s\n' "$conflicts" > "$RUNNER_TEMP/conflicts.txt"
+            git add -A
+            git commit -q --no-verify -m "Merge BitChord $TAG (conflicts to resolve)" \
+              -m "Files with conflict markers:" -m "$conflicts"
+            status=conflict
+          fi
+
+          if ! git push origin "$branch"; then
+            echo "::warning::Pushing $branch was refused."
+            body=$(printf '%s\n\n%s\n\n%s\n' \
+              "The weekly sync could not push its merge of BitChord $TAG (branch \`$branch\`)." \
+              "This usually means the BitChord release changes files under .github/workflows, which the default GitHub token may not push. Add a SYNC_TOKEN secret (see the top of .github/workflows/upstream-sync.yml) and run the Upstream sync workflow again, or merge by hand." \
+              "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Upstream sync: could not push BitChord $TAG" -f body="$body" >/dev/null || true
+            echo "status=push-refused" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          if [ "$status" = conflict ]; then
+            files=$(sed 's/^/- `/; s/$/`/' "$RUNNER_TEMP/conflicts.txt")
+            body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+              "BitChord $TAG does not merge cleanly into JM Player. **main is unchanged** and keeps building as before." \
+              "Files with conflicts (the branch has them committed with conflict markers):" \
+              "$files" \
+              "To fix: resolve the markers on branch \`$branch\` keeping every \`// JM:\` hook listed in JM_CHANGES.md, then merge this pull request. Or close it to skip this BitChord release." \
+              "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+            if ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Merge BitChord $TAG (conflicts)" \
+                 -f head="$branch" -f base=main -f body="$body" --jq .html_url; then
+              echo "::warning::Could not open a pull request; opening an issue instead."
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (conflicts)" -f body="$body" --jq .html_url
+            fi
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Check the merge builds
+    needs: merge
+    if: needs.merge.outputs.status == 'merged'
+    uses: ./.github/workflows/android.yml
+    with:
+      ref: ${{ needs.merge.outputs.branch }}
+      verify_only: true
+    secrets: inherit
+
+  promote:
+    name: Move main forward and release
+    needs: [merge, verify]
+    if: needs.merge.outputs.status == 'merged' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge into main
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          BRANCH: ${{ needs.merge.outputs.branch }}
+          TAG: ${{ needs.merge.outputs.tag }}
+          HAS_SYNC_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$BRANCH"
+          if ! git merge --no-edit FETCH_HEAD; then
+            git merge --abort || true
+            body="main changed while BitChord $TAG was being checked, and the two no longer merge cleanly. main is unchanged. Merge branch \`$BRANCH\` by hand."
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Merge BitChord $TAG" -f head="$BRANCH" -f base=main -f body="$body" --jq .html_url \
+              || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG" -f body="$body" --jq .html_url
+            exit 1
+          fi
+          git push origin HEAD:main
+          git push origin --delete "$BRANCH" || true
+          # A push made with the default token starts no workflows, so ask for
+          # the release build directly. A SYNC_TOKEN push starts it by itself.
+          if [ "$HAS_SYNC_TOKEN" != "true" ]; then
+            gh workflow run android.yml --ref main
+          fi
+          echo "BitChord $TAG merged into main; the release build has started."
+
+  build-failed:
+    name: Report a merge that does not build
+    needs: [merge, verify]
+    if: always() && needs.merge.outputs.status == 'merged' && needs.verify.result == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          BRANCH: ${{ needs.merge.outputs.branch }}
+          TAG: ${{ needs.merge.outputs.tag }}
+        run: |
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "BitChord $TAG merges without conflicts but the APK does not build. **main is unchanged.**" \
+            "Fix the build on branch \`$BRANCH\`, keeping every \`// JM:\` hook listed in JM_CHANGES.md, then merge this pull request. Or close it to skip this release." \
+            "Build log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Merge BitChord $TAG (build fails)" \
+            -f head="$BRANCH" -f base=main -f body="$body" --jq .html_url \
+            || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (build fails)" -f body="$body" --jq .html_url

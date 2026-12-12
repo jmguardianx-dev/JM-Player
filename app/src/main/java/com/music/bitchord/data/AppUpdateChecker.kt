@@ -61,6 +61,12 @@ object AppUpdateChecker {
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
 
+    // JM: lets JM Player's manual Check for updates (jmplayer/JmUpdateCheck.kt)
+    // hand its result to this checker's existing download-and-install dialog.
+    internal fun offer(info: UpdateInfo) {
+        _available.value = info
+    }
+
     /** Where this update's APK download currently stands, for the dialog's progress row. */
     sealed interface DownloadState {
         data object Idle : DownloadState

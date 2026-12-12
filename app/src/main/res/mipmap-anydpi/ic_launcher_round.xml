@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- JM: points at JM Player's own icon; BitChord's ic_launcher_* drawables are left in place. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <background android:drawable="@drawable/jm_ic_launcher_background" />
+    <foreground android:drawable="@drawable/jm_ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/jm_ic_launcher_foreground" />
 </adaptive-icon>

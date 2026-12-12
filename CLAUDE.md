@@ -26,11 +26,6 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Unneeded upstream workflows removed (backend deploy, web, desktop, TV, contributor bots, issue closer). `android.yml` and `check.yml` remain.
 - Signing key created and stored as repo secrets; the owner holds the backup.
 
-## Phase 1 remaining
+## Phase 1 status
 
-1. New app ID, name "JM Player" and launcher icon (JM logo), so it installs alongside BitChord.
-2. Update `android.yml` to build only the phone app (drop TV and Wear OS artifacts) and publish the APK as a release asset.
-3. Add the weekly upstream-sync workflow described in `SCOPE.md` (merge BitChord releases, build, open a PR on conflict).
-4. Crash log capture with an Export crash logs button.
-5. Manual-only Check for updates button pointing at this repo's releases.
-6. Create `JM_CHANGES.md` and the test checklist file.
+Done: new app ID (`com.jmplayer.app`), name and JM icon; phone-only signed build published as a GitHub release; weekly upstream-sync workflow; crash log capture with Export crash logs; manual Check for updates; `JM_CHANGES.md` and `TEST_CHECKLIST.md`. See `JM_CHANGES.md` for every hook. Next: Phase 2.

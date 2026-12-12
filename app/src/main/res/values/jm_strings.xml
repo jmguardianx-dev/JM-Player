@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- JM: JM Player's own strings, kept out of BitChord's strings.xml so upstream merges stay clean. -->
+<resources>
+    <string name="jm_check_for_updates">Check for updates</string>
+    <string name="jm_checking_for_updates">Checking JM Player releases…</string>
+    <string name="jm_current_version">JM Player %1$s. Checks only when tapped.</string>
+    <string name="jm_update_available">JM Player %1$s is available</string>
+    <string name="jm_up_to_date">You have the latest version</string>
+    <string name="jm_no_releases">No JM Player releases published yet</string>
+    <string name="jm_update_check_failed">Couldn\'t check for updates: %1$s</string>
+    <string name="jm_export_crash_logs">Export crash logs</string>
+    <string name="jm_export_crash_logs_subtitle">Saves crashes and errors into one file to share in a bug report. Nothing is sent automatically.</string>
+    <string name="jm_no_crash_logs">No crashes or errors recorded</string>
+    <string name="jm_export_failed">Couldn\'t export crash logs: %1$s</string>
+</resources>

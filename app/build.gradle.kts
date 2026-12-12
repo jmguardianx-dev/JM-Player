@@ -70,7 +70,24 @@ if (addonAuthServer.isEmpty()) {
 }
 
 // See the root build.gradle.kts: one version for the phone and its watch app.
-val betaSuffix = rootProject.extra["bitchordBetaSuffix"] as String
+// JM: JM Player has no beta builds; BitChord's beta marker is ignored so an
+// upstream beta merge never turns a JM release into a "pre-release".
+val betaSuffix = "" // was: rootProject.extra["bitchordBetaSuffix"] as String
+
+/*
+ * JM: JM Player's own version. The name's base lives in jmplayer.properties;
+ * the build number comes from GitHub Actions (JM_BUILD_NUMBER, the workflow's
+ * run number), so every published APK has a higher versionCode than the last
+ * and installs over it. Local builds without it are build 1.
+ */
+val jmProps = Properties().apply {
+    val file = rootProject.file("jmplayer.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val jmBuildNumber: Int = System.getenv("JM_BUILD_NUMBER")?.trim()?.toIntOrNull() ?: 1
+val jmVersionName: String = "${jmProps.getProperty("versionName", "1.0").trim()}.$jmBuildNumber"
+val jmApplicationId: String = jmProps.getProperty("applicationId", "com.jmplayer.app").trim()
+val jmUpdateRepo: String = jmProps.getProperty("updateRepo", "jmguardianx-dev/JM-Player").trim()
 
 android {
     namespace = "com.music.bitchord"
@@ -86,13 +103,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.music.bitchord"
+        applicationId = jmApplicationId // JM: own app ID, installs alongside BitChord
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = rootProject.extra["bitchordVersionCode"] as Int
-        versionName = rootProject.extra["bitchordVersionName"] as String
+        // JM: JM Player's own version (see jmVersionName above).
+        versionCode = jmBuildNumber
+        versionName = jmVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -112,7 +130,11 @@ android {
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"BitChord-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"JMPlayer-\"") // JM: JM Player's release assets
+        // JM: the GitHub repo whose releases Check for updates reads.
+        buildConfigField("String", "JM_UPDATE_REPO", "\"$jmUpdateRepo\"")
+        // JM: the BitChord version this build is based on, shown in crash logs.
+        buildConfigField("String", "JM_UPSTREAM_VERSION", "\"${rootProject.extra["bitchordVersionName"]}\"")
     }
 
     splits {
@@ -144,8 +166,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.bitchord"
-            resValue("string", "app_name", "BitChord Dev")
+            applicationId = "$jmApplicationId.dev" // JM: own dev app ID
+            resValue("string", "app_name", "JM Player Dev") // JM
         }
         create("prod") {
             dimension = "env"
