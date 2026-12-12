@@ -120,7 +120,6 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | `JmFileRows` after Song info | 3 |
 | `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmRelink` points playlist rows at a moved or renamed file | 3 |
 | `app/src/main/AndroidManifest.xml` | `MANAGE_EXTERNAL_STORAGE` (All files access) for file actions | 3 |
-
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | Coil gets the `JmFullArt` interceptor | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search's `onLibrarySongClick` calls `JmSearchPlay.play` instead of `playFrom` | 3 |
 | `shared/.../data/model/Models.kt` | `PLAYER_ART_PX` 1200 → 1600, so the player decodes covers wider than any phone screen | 3 |
