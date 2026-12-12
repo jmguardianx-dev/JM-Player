@@ -74,17 +74,20 @@ if (addonAuthServer.isEmpty()) {
 val betaSuffix = "" // was: rootProject.extra["bitchordBetaSuffix"] as String
 
 /*
- * JM: JM Player's own version. The name's base lives in jmplayer.properties;
- * the build number comes from GitHub Actions (JM_BUILD_NUMBER, the workflow's
- * run number), so every published APK has a higher versionCode than the last
- * and installs over it. Local builds without it are build 1.
+ * JM: JM Player's own version. The name's base lives in jmplayer.properties
+ * and its last part (JM_VERSION_PATCH) is counted by android.yml from the
+ * releases already out, so a series runs 1.1.0, 1.1.1, ... The versionCode is
+ * the build number from GitHub Actions (JM_BUILD_NUMBER, the workflow's run
+ * number), so every published APK has a higher versionCode than the last and
+ * installs over it. Local builds without them are build 1, patch 0.
  */
 val jmProps = Properties().apply {
     val file = rootProject.file("jmplayer.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val jmBuildNumber: Int = System.getenv("JM_BUILD_NUMBER")?.trim()?.toIntOrNull() ?: 1
-val jmVersionName: String = "${jmProps.getProperty("versionName", "1.0").trim()}.$jmBuildNumber"
+val jmVersionPatch: Int = System.getenv("JM_VERSION_PATCH")?.trim()?.toIntOrNull() ?: 0
+val jmVersionName: String = "${jmProps.getProperty("versionName", "1.1").trim()}.$jmVersionPatch"
 val jmApplicationId: String = jmProps.getProperty("applicationId", "com.jmplayer.app").trim()
 val jmUpdateRepo: String = jmProps.getProperty("updateRepo", "jmguardianx-dev/JM-Player").trim()
 

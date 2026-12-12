@@ -31,8 +31,9 @@ jobs:
     name: Build signed APK
     runs-on: ubuntu-latest
     env:
-      # The workflow's run number is the build number: versionCode and the
-      # last part of the version name (see jmplayer.properties).
+      # The workflow's run number is the build number: Android's versionCode,
+      # which must rise with every APK. The version name's last part is worked
+      # out below from the releases already out (see jmplayer.properties).
       JM_BUILD_NUMBER: ${{ github.run_number }}
 
     steps:
@@ -158,6 +159,25 @@ jobs:
               f.write('keyPassword=' + esc(os.environ['KEY_PW']) + '\n')
           PY
 
+      - name: Work out the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(grep '^versionName=' jmplayer.properties | cut -d= -f2 | tr -d '[:space:]')
+          # One more than the highest v<base>.N release, or 0 for the first in the series.
+          tags=""; page=1
+          while :; do
+            got=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100&page=$page" --jq '.[].tag_name') || { echo "::error::Could not list releases."; exit 1; }
+            [ -z "$got" ] && break
+            tags="$tags"$'\n'"$got"; page=$((page+1))
+          done
+          last=$(printf '%s\n' "$tags" | sed -n "s/^v${base//./\\.}\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -1)
+          if [ -n "$last" ]; then patch=$((last+1)); else patch=0; fi
+          echo "JM_VERSION_PATCH=$patch" >> "$GITHUB_ENV"
+          echo "version=$base.$patch" >> "$GITHUB_OUTPUT"
+          echo "Version $base.$patch (build $JM_BUILD_NUMBER)"
+
       - name: Build signed release APK (phone only)
         run: |
           chmod +x gradlew
@@ -166,8 +186,7 @@ jobs:
       - name: Name APKs and check signatures
         id: apk
         run: |
-          base=$(grep '^versionName=' jmplayer.properties | cut -d= -f2 | tr -d '[:space:]')
-          version="$base.$JM_BUILD_NUMBER"
+          version="${{ steps.version.outputs.version }}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           upstream=$(grep 'extra\["bitchordVersionName"\]' build.gradle.kts | sed -E 's/.*"([^"]+)"$/\1/')
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
