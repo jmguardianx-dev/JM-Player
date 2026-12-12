@@ -59,6 +59,10 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <!-- JM: All files access, for the Folders tab file actions (rename, move, copy, delete). -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <!--
       Never requested: the manifest merger adds it on behalf of any library whose
       manifest declares no minSdk (it reads that as targetSdk < 4). The watch

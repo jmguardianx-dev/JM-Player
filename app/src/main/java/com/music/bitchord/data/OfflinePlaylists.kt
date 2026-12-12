@@ -155,6 +155,11 @@ object OfflinePlaylists {
         }
     }
 
+    // JM: points every playlist row of a moved or renamed file at its new place.
+    fun jmRelink(oldUri: String, song: Song) {
+        mutate { list -> list.map { p -> p.copy(songs = p.songs.map { if (it.localUri == oldUri) song.stored() else it }) } }
+    }
+
     /** Liked is the app's, not the user's: it can't be renamed or deleted. */
     fun rename(browseId: String, title: String) {
         val id = browseId.removePrefix(PREFIX)

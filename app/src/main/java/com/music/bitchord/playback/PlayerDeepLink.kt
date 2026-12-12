@@ -49,6 +49,11 @@ object PlayerDeepLink {
      * spring back open the first time the activity was recreated after the user
      * dismissed it.
      */
+    /** JM: the Now Playing tab, and a launch with a queue to resume, open the player. */
+    fun request() {
+        _pending.value = true
+    }
+
     fun handled() {
         _pending.value = false
     }

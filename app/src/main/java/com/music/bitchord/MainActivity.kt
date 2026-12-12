@@ -428,6 +428,7 @@ class MainActivity : AppCompatActivity() {
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
+        com.music.bitchord.jmplayer.JmTabs.openPlayerOnLaunch(this, savedInstanceState) // JM: open on Now Playing
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
@@ -578,7 +579,7 @@ private fun BitChordApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(TAB_HOME) } // JM: Folders under the player
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -1397,12 +1398,7 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val jmMusicLabel = stringResource(R.string.jm_tab_music) // JM:
     val tabs = remember(jmMusicLabel, homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
-        listOf(
-            // JM: Music (the Local Music page), Library, Search. Explore and Radio are YouTube only.
-            BottomTab(jmMusicLabel, BitChordIcons.Home),
-            BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
-        )
+        com.music.bitchord.jmplayer.JmTabs.bottomTabs(context) // JM: Now Playing, Queues, Folders, Library
     }
 
     val scope = rememberCoroutineScope()
@@ -3569,6 +3565,7 @@ private fun BitChordApp(
                                 },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
+                            TAB_QUEUES -> com.music.bitchord.jmplayer.JmQueuesScreen(controller, player.queue, player.queueIndex, player.isPlaying, listPadding) // JM
                             TAB_HOME -> HomeScreen(
                                 state = visibleHomeState,
                                 listState = homeListState,
@@ -4165,6 +4162,25 @@ private fun BitChordApp(
                         // None on Settings or the pages opened from it: those are
                         // about the account, and the photo would only reopen them.
                         if (!(route != null && AppRoute.Settings in navigator)) {
+                            // JM: Search has no tab; it opens from Library and Folders.
+                            if (route == null && ((detail == null && selectedTab == TAB_LIBRARY) || jmMusicRoot)) {
+                                IconButton(
+                                    onClick = {
+                                        navigator.clear()
+                                        selectedTab = TAB_SEARCH
+                                        viewModel.onQueryChange("")
+                                        searchFocusRequested = true
+                                        onSearchSourceChange(SearchSource.LIBRARY)
+                                        viewModel.loadLibrarySongs()
+                                    },
+                                ) {
+                                    Icon(
+                                        BitChordIcons.Search,
+                                        contentDescription = searchLabel,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
@@ -4361,7 +4377,8 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                val onTabSelected: (Int) -> Unit = { index ->
+                val onTabSelected: (Int) -> Unit = tab@{ tapped ->
+                    val index = com.music.bitchord.jmplayer.JmTabs.route(tapped, player.song != null, context) ?: return@tab // JM: Now Playing opens the player
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -5189,7 +5206,7 @@ private fun BitChordApp(
             }
         }
 
-        com.music.bitchord.jmplayer.JmQueueSwitcherHost(controller, player.queue) // JM: queue switcher
+        com.music.bitchord.jmplayer.JmHosts(controller, player.queue, viewModel) // JM: queue switcher, file dialogs
 
         queuePlaylistSongs?.let { targets ->
             val completion = queuePlaylistCompletion
@@ -6620,11 +6637,13 @@ private object PlayerSheetShape : Shape {
 }
 
 // JM: three tabs. Explore and Radio keep their code but are never selected.
-private const val TAB_HOME = 0
+// JM: tabs are Now Playing, Queues, Folders (TAB_HOME), Library; Search has no tab (see jmplayer/JmTabs.kt).
+private const val TAB_HOME = com.music.bitchord.jmplayer.JmTabs.FOLDERS
 private const val TAB_EXPLORE = -2
 private const val TAB_RADIO = -3
-private const val TAB_LIBRARY = 1
-private const val TAB_SEARCH = 2
+private const val TAB_LIBRARY = com.music.bitchord.jmplayer.JmTabs.LIBRARY
+private const val TAB_SEARCH = com.music.bitchord.jmplayer.JmTabs.SEARCH
+private const val TAB_QUEUES = com.music.bitchord.jmplayer.JmTabs.QUEUES
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.

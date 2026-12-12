@@ -97,7 +97,7 @@ internal fun JmQueueSwitcherSheet(
 }
 
 @Composable
-private fun QueueRow(
+internal fun QueueRow(
     title: String,
     detail: String,
     playing: Boolean,

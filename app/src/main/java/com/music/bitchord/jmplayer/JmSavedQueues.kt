@@ -39,6 +39,22 @@ import java.security.MessageDigest
  */
 object JmSavedQueues {
     const val MAX_QUEUES = 20
+    const val MIN_QUEUES = 2
+    const val MAX_QUEUES_LIMIT = 50
+
+    /** A queue's songs and where it stands, as the Queues tab reviews it. */
+    data class Snapshot(val songs: List<Song>, val index: Int, val positionMs: Long)
+
+    private lateinit var settings: android.content.SharedPreferences
+    private val _maxQueues = MutableStateFlow(MAX_QUEUES)
+    /** How many queues are kept (Queues tab setting). */
+    val maxQueues: StateFlow<Int> = _maxQueues.asStateFlow()
+
+    fun setMaxQueues(value: Int) {
+        _maxQueues.value = value.coerceIn(MIN_QUEUES, MAX_QUEUES_LIMIT)
+        if (::settings.isInitialized) settings.edit().putInt("max", _maxQueues.value).apply()
+        _active.value?.let { keep -> update { evict(it, keep, _maxQueues.value) } }
+    }
 
     @Serializable
     data class Info(
@@ -69,6 +85,8 @@ object JmSavedQueues {
     val active: StateFlow<String?> = _active.asStateFlow()
 
     fun init(context: Context) {
+        settings = context.getSharedPreferences("jm_queue_settings", Context.MODE_PRIVATE)
+        _maxQueues.value = settings.getInt("max", MAX_QUEUES).coerceIn(MIN_QUEUES, MAX_QUEUES_LIMIT)
         dir = File(context.filesDir, "jm_queues").apply { mkdirs() }
         val index = runCatching { json.decodeFromString<Index>(File(dir, INDEX).readText()) }.getOrNull() ?: return
         _queues.value = index.queues
@@ -95,7 +113,7 @@ object JmSavedQueues {
                 list.map { if (it.key == oldKey) it.describe(snapshot, currentIndex) else it }
             } else list
             val entry = (kept.firstOrNull { it.key == newKey } ?: Info(newKey, title)).copy(title = title)
-            evict(listOf(entry.copy(updatedAt = now())) + kept.filterNot { it.key == newKey }, newKey)
+            evict(listOf(entry.copy(updatedAt = now())) + kept.filterNot { it.key == newKey }, newKey, _maxQueues.value)
         }
         if (oldKey != null && oldKey != newKey && snapshot.isNotEmpty()) {
             write(oldKey, snapshot, currentIndex, positionMs)
@@ -108,13 +126,22 @@ object JmSavedQueues {
      * Switches the player to a saved queue: the playing one is kept with its
      * position first. Plays only if the player was playing.
      */
-    suspend fun switchTo(key: String, controller: MediaController, current: List<Song>) {
+    suspend fun switchTo(
+        key: String,
+        controller: MediaController,
+        current: List<Song>,
+        startIndex: Int? = null,
+        play: Boolean? = null,
+    ) {
         if (!::dir.isInitialized || key == _active.value) return
         val oldKey = _active.value
         val index = controller.currentMediaItemIndex
         val position = controller.currentPosition
-        val wasPlaying = controller.isPlaying
-        val target = withContext(Dispatchers.IO) { read(key) } ?: return
+        val wasPlaying = play ?: controller.isPlaying
+        val stored = withContext(Dispatchers.IO) { read(key) } ?: return
+        val target = if (startIndex != null && startIndex != stored.index) {
+            stored.copy(index = startIndex.coerceIn(stored.songs.indices), positionMs = 0L)
+        } else stored
         if (oldKey != null && current.isNotEmpty()) {
             update { list -> list.map { if (it.key == oldKey) it.describe(current, index) else it } }
             write(oldKey, current.toList(), index, position)
@@ -122,6 +149,49 @@ object JmSavedQueues {
         _active.value = key
         update { list -> list.map { if (it.key == key) it.copy(updatedAt = now()) else it }.sortedByDescending { it.updatedAt } }
         restore(controller, target.songs.map { it.toSong() }, target.index, target.positionMs, wasPlaying)
+    }
+
+    /** A saved queue's songs, for review. Null for the playing queue, which lives in the player. */
+    suspend fun snapshot(key: String): Snapshot? = withContext(Dispatchers.IO) {
+        lock.withLock { read(key) }?.let { stored -> Snapshot(stored.songs.map { it.toSong() }, stored.index, stored.positionMs) }
+    }
+
+    /** Saves an edited queue that isn't playing (reordered, songs removed or added). */
+    fun saveEdited(key: String, songs: List<Song>, index: Int, positionMs: Long) {
+        if (key == _active.value || songs.isEmpty()) return
+        val safeIndex = index.coerceIn(songs.indices)
+        update { list -> list.map { if (it.key == key) it.copy(songCount = songs.size, currentTitle = songs[safeIndex].title) else it } }
+        write(key, songs.toList(), safeIndex, positionMs)
+    }
+
+    /**
+     * Saved queues that aren't playing, after a file moved ([replacement]) or
+     * was deleted (null): its rows point at the new file, or go.
+     */
+    suspend fun replaceSong(match: (Song) -> Boolean, replacement: Song?) {
+        if (!::dir.isInitialized) return
+        for (info in _queues.value) {
+            if (info.key == _active.value) continue
+            val stored = withContext(Dispatchers.IO) { lock.withLock { read(info.key) } } ?: continue
+            val songs = stored.songs.map { it.toSong() }
+            if (songs.none(match)) continue
+            if (replacement != null) {
+                val moved = songs.map { if (match(it)) replacement.copy(queueEntryId = it.queueEntryId, queueTier = it.queueTier) else it }
+                saveEdited(info.key, moved, stored.index, stored.positionMs)
+                continue
+            }
+            val kept = songs.filterNot(match)
+            if (kept.isEmpty()) { remove(info.key); continue }
+            val before = songs.take(stored.index).count(match)
+            val currentGone = match(songs[stored.index.coerceIn(songs.indices)])
+            saveEdited(info.key, kept, (stored.index - before).coerceIn(kept.indices), if (currentGone) 0L else stored.positionMs)
+        }
+    }
+
+    /** Removes every queue but the one playing. */
+    fun clearOthers() {
+        val keep = _active.value
+        update { list -> list.filter { it.key == keep } }
     }
 
     /** Removes a saved queue. The one playing now can't be removed. */
@@ -193,10 +263,10 @@ object JmSavedQueues {
     private fun now() = System.currentTimeMillis()
 
     /** Keeps at most [MAX_QUEUES], dropping the least recently used but never [keep]. */
-    internal fun evict(list: List<Info>, keep: String): List<Info> {
+    internal fun evict(list: List<Info>, keep: String, max: Int = MAX_QUEUES): List<Info> {
         val sorted = list.sortedByDescending { it.updatedAt }
-        if (sorted.size <= MAX_QUEUES) return sorted
-        val kept = sorted.filter { it.key == keep } + sorted.filterNot { it.key == keep }.take(MAX_QUEUES - 1)
+        if (sorted.size <= max) return sorted
+        val kept = sorted.filter { it.key == keep } + sorted.filterNot { it.key == keep }.take(max - 1)
         return kept.sortedByDescending { it.updatedAt }
     }
 

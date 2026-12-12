@@ -514,6 +514,8 @@ internal fun InlineQueue(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
+            // JM: queue search, shows a match's place without playing it.
+            if (!selectionState.active) com.music.bitchord.jmplayer.JmQueueSearchButton(allTracks.isNotEmpty())
             if (selectionState.active) {
                 TextButton(
                     onClick = { selectionState.selectAll(allTracks) },
@@ -584,7 +586,8 @@ internal fun InlineQueue(
                             reduceAnimation = reduceAnimation,
                             canCommitSwipe = canCommitSwipe,
                             commitSwipe = commitSwipe,
-                            modifier = queueMotion(reduceAnimation),
+                            // JM: tints a queue search pick.
+                            modifier = queueMotion(reduceAnimation).then(com.music.bitchord.jmplayer.JmQueueFind.tint(track.key)),
                         )
                     }
                 }
@@ -646,6 +649,7 @@ internal fun InlineQueue(
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
             }
+            com.music.bitchord.jmplayer.JmQueueSearchPanel(tracks, listState, autoplayEnabled) // JM: queue search
             // The held row, drawn over the list where the finger is. Positioned
             // from the finger alone, so nothing the list does underneath — a
             // swap, a relayout, a scroll — can move it.
@@ -723,7 +727,8 @@ private fun LazyListScope.queueSection(
             reduceAnimation = reduceAnimation,
             canCommitSwipe = canCommitSwipe,
             commitSwipe = commitSwipe,
-            modifier = if (held) Modifier.alpha(0f) else queueMotion(reduceAnimation),
+            // JM: tints a queue search pick.
+            modifier = if (held) Modifier.alpha(0f) else queueMotion(reduceAnimation).then(com.music.bitchord.jmplayer.JmQueueFind.tint(track.key)),
         )
     }
 }

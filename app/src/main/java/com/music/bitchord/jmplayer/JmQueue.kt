@@ -32,6 +32,7 @@ class JmMenuActions(
     val saveQueue: (() -> Unit)?,
     val openQueues: (() -> Unit)?,
     val abRepeat: (() -> Unit)? = null,
+    val files: JmFileMenu? = null,
 )
 
 object JmQueue {
@@ -79,7 +80,11 @@ object JmQueue {
                     controller?.let { JmLoop.abPress(it.currentPosition, it.currentMediaItem?.mediaId) }
                     close()
                 },
+                files = if (JmFiles.isFile(song)) JmFileMenu(song, deleteOnly = true, close) else null,
             )
+        } else if (JmFiles.isFile(song)) {
+            // Folders, Library and search rows: the file actions.
+            JmMenuActions(null, null, null, null, files = JmFileMenu(song, deleteOnly = false, close))
         } else null
     }
 

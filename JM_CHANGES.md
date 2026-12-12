@@ -35,6 +35,13 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The four main tabs (Now Playing, Queues, Folders, Library): Now Playing opens BitChord's player sheet; the app opens on it when there is a queue |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueuesScreen.kt` | Queues tab: every queue (playing first), delete one or all but the playing one, queue settings (how many kept, history, swipe target); review a queue with search, drag to reorder, move and remove |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueEdits.kt` | Where the current song ends up after a move or removal in a saved queue |
+| `sharedUi/.../jmplayer/JmQueueFind.kt` | Queue search (`JmQueueSearch`, also used by the Queues tab) and the player queue's search: a pick scrolls to the song and tints it, it does not play |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSafeFile.kt` | Safe file moves: verified copy to a temp file, swap into place, leftovers deleted; atomic rename; never overwrites |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFiles.kt` | File actions (rename, move, copy, delete, details) with All files access; queues, saved queues and playlists follow a moved file and drop a deleted one |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFileUi.kt` | File rows in the song menu (Delete only in the player's menu), their dialogs, the first-launch All files access prompt, and `JmHosts`, the one call BitChordApp makes for JM sheets and dialogs |
 
 ## Hooks into BitChord files
 
@@ -99,6 +106,12 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | Sleep timer picker: "After a number of songs" row, its page, its value on the menu row, and Turn off timer for a count; `SleepTimerHeader` and `StepButton` made `internal` for the JM page | 3 |
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: Headset buttons rows (`JmHeadsetRows`) | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmHeadset.init(this)` | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs: the tab constants map to `JmTabs`, the bottom bar uses `JmTabs.bottomTabs`, a tap goes through `JmTabs.route`, the tab content gains `TAB_QUEUES`, the top bar gets a Search button on Library and Folders, `onCreate` calls `JmTabs.openPlayerOnLaunch`. `JmHosts` replaces the `JmQueueSwitcherHost` call | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet from the Now Playing tab | 3 |
+| `sharedUi/.../ui/player/PlayerQueue.kt` | Queue header gets a search button; the search panel is drawn over the list; rows take the search pick tint | 3 |
+| `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | `JmFileRows` after Song info | 3 |
+| `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmRelink` points playlist rows at a moved or renamed file | 3 |
+| `app/src/main/AndroidManifest.xml` | `MANAGE_EXTERNAL_STORAGE` (All files access) for file actions | 3 |
 
 ## Versioning and releases
 

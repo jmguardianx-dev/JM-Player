@@ -387,6 +387,7 @@ fun SongActionsMenu(
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
         }
+        com.music.bitchord.jmplayer.JmFileRows(jmMenu?.files, palette.accent) // JM: file actions
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
