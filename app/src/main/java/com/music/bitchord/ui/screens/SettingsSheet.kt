@@ -434,7 +434,8 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
-    fun shows(category: SettingsCategory) = section == category || searching
+    fun shows(category: SettingsCategory) = (section == category || searching) &&
+        category !in com.music.bitchord.jmplayer.JmOfflineSettings.hiddenCategories // JM:
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -469,7 +470,8 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
-            SearchableSettingsGroup(search) {
+            // JM: accounts and Listen Together are removed.
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) SearchableSettingsGroup(search) {
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -517,7 +519,8 @@ fun SettingsScreen(
             // above lists that as the module's own row now. Lossless itself is no
             // longer a setting at all — see
             // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow].
-            SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
+            // JM: streaming sources and qualities are removed.
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
                 val sourceTitle = stringResource(R.string.source)
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
                 row(sourceTitle, sourceSubtitle, "addon", "lossless") {
@@ -605,7 +608,7 @@ fun SettingsScreen(
             // when their rows answer here instead (below).
             if (!searching) {
                 SettingsCategoryList(onOpen = onOpenSection)
-                if (watchAvailable) {
+                if (watchAvailable && !com.music.bitchord.jmplayer.JmOffline.ENABLED) { // JM: no Wear OS
                     SettingsGroup {
                         WearOsSettingsRow(onClick = onWearOs)
                     }
@@ -1684,7 +1687,7 @@ fun SettingsScreen(
                 )
             }
             val driveBackupTitle = stringResource(R.string.drive_backup_title)
-            row(driveBackupTitle, "backup", "restore", "google", "drive", "cloud") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(driveBackupTitle, "backup", "restore", "google", "drive", "cloud") { // JM: no Drive backup
                 DriveBackupSettingsRow(title = driveBackupTitle, onClick = onDriveBackup)
             }
         }
@@ -1757,7 +1760,7 @@ fun SettingsScreen(
                 )
             }
             val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
-            row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") { // JM:
                 SettingsRow(
                     icon = SfIcons.Groups,
                     title = listenTogetherButtonTitle,
@@ -1862,7 +1865,7 @@ fun SettingsScreen(
                 )
             }
             val appIconTitle = stringResource(R.string.app_icon)
-            row(appIconTitle, "icon", "launcher", "logo") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(appIconTitle, "icon", "launcher", "logo") { // JM: BitChord-branded icons; JM keeps its own
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
                 SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
                 Row(
@@ -3105,7 +3108,9 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
+        // JM: categories for removed features are left out.
+        SettingsCategory.entries.filterNot { it in com.music.bitchord.jmplayer.JmOfflineSettings.hiddenCategories }
+            .forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,

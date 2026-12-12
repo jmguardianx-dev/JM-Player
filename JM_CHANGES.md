@@ -18,6 +18,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/res/values/jm_strings.xml` | Strings for the above |
 | `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `drawable-*dpi/jm_ic_launcher_foreground.png`, `jm_ic_launcher_monochrome.png` | JM launcher icon, cut from the owner's JM logo (gold mark on dark navy; white version for themed icons) |
 | `.github/workflows/upstream-sync.yml` | Weekly BitChord release merge |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmOffline.kt` | `JmOffline.ENABLED`: the one switch the Phase 2 offline hooks read |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmHome.kt` | The Music tab's root page (`local:all`) and the check for it |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmOfflineSettings.kt` | Settings categories hidden in the offline build |
 
 ## Hooks into BitChord files
 
@@ -36,6 +39,20 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `.github/workflows/android.yml` | Rewritten: phone app only (`:app:assembleProdRelease -Pbitchord.bundleWear=false`), APKs named `JMPlayer-v<version>[_abi].apk`, published as a GitHub release; callable by the sync workflow | 1 |
 | `.github/workflows/check.yml` | Phone app only; dropped Listen Together and addon server secrets | 1 |
 | `README.md`, `SECURITY.md` | Rewritten for JM Player. `MAINTAINERS.md`, `CONTRIBUTING.md`, `ADDITIONAL.md`, `CODE_OF_CONDUCT.md`, `Banner.png`, `Logo.png`, `upi_support.jpg`, `.github/FUNDING.yml`, `.github/scripts/contributors_svg.py`, `docs/web-app-build-prompt.md` deleted. The sync keeps JM Player's side of all of these | 1 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs are Music, Library, Search (`TAB_*` renumbered; `TAB_EXPLORE`/`TAB_RADIO` kept as never-selected values so their code still compiles). The Music tab opens the Local Music page (`local:all`) and keeps it as the tab's root: `jmMusicRoot` turns off back (back leaves the app) and the bar's back button there. A playing-from link to Explore goes to Music | 2 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | The audio permission is asked for on launch (after onboarding) | 2 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Local Music opens on its Folders tab | 2 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search tab: source switcher removed (`sourceSwitcher = null`); selecting the tab sets the Library source and reloads it | 2 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | `LibraryScreen(offlineOnly = true)` | 2 |
+| `app/src/main/java/com/music/bitchord/ui/MainViewModel.kt` | Search source defaults to `LIBRARY`; `loadHome()` returns at once (no YouTube home feed) | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | `LocalFolderTab.DEVICE` order: Folders, Songs, Artists, Albums, Playlists | 2 |
+| `app/src/main/java/com/music/bitchord/playback/Autoplay.kt` | `autoplayEnabledFor` always returns `false` (AutoPlay is YouTube suggestions) | 2 |
+| `app/src/test/java/com/music/bitchord/playback/PartyAutoplayTest.kt` | BitChord's two "AutoPlay follows the setting" tests replaced by one "AutoPlay is always off" | 2 |
+| `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | Start radio row hidden | 2 |
+| `app/src/main/java/com/music/bitchord/data/settings/AppSettings.kt` | `onboardingComplete` starts `true` (skips the Listen Together name and YouTube sign-in pages) | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Hidden: account and Listen Together group, Audio quality group (streaming sources and qualities), Wear OS row, Downloads and Content preferences pages, Drive backup row, Listen Together button row, App icon row (BitChord-branded icons) | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/LibraryPhoneParts.kt` | Downloads folder link hidden | 2 |
+| `sharedUi/.../ui/screens/LibraryScreen.kt` | New `offlineOnly` parameter: signed out, it shows no sign-in prompt and no account playlists shelf | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases
@@ -58,5 +75,5 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 ## Known leftovers (later phases)
 
 - Other BitChord text in the app (about 30 strings mention "BitChord") is unchanged; Phase 2 removes most of the features they belong to.
-- The notification icon and the alternative launcher icons in Settings > Appearance are still BitChord's.
+- The notification icon is still BitChord's. The alternative launcher icons are BitChord's too; their Settings row is hidden.
 - The TV and Wear OS modules are still in the source tree but are not built; Phase 2 deletes them.

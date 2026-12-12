@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- JM: JM Player's own strings, kept out of BitChord's strings.xml so upstream merges stay clean. -->
 <resources>
+    <string name="jm_tab_music">Music</string>
     <string name="jm_check_for_updates">Check for updates</string>
     <string name="jm_checking_for_updates">Checking JM Player releases…</string>
     <string name="jm_current_version">JM Player %1$s. Checks only when tapped.</string>

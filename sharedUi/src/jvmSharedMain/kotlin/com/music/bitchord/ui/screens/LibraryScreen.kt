@@ -81,6 +81,8 @@ import com.music.bitchord.ui.components.librarySkeleton
 @Composable
 fun LibraryScreen(
     signedIn: Boolean,
+    /** JM: no account features: hides the sign-in prompt and account playlists. */
+    offlineOnly: Boolean = false,
     state: UiState<LibraryPage>,
     listState: LazyListState,
     onShelfItemClick: (ShelfItem) -> Unit,
@@ -157,6 +159,8 @@ fun LibraryScreen(
                     )
                 }
             }
+            // JM: offline build — no account, so no sign-in prompt or account playlists shelf.
+            if (!signedIn && offlineOnly) return@LazyColumn
             if (!signedIn) {
                 item(key = "shelf:$PLAYLISTS") {
                     val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())

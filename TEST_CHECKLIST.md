@@ -27,3 +27,15 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] The app never checks for updates by itself on launch
 - [ ] Settings > Miscellaneous > Export crash logs: with no crashes says so; otherwise opens the share sheet with one `.txt` file containing app version, device and the crash
 - [ ] Release on GitHub has `JMPlayer-v<version>.apk` and per-ABI APKs
+
+## Phase 2 additions
+
+- [ ] Bottom bar shows Music, Library and Search only
+- [ ] First launch: no welcome pages; the app asks for music access; the Music tab shows Local Music on its Folders tab
+- [ ] Back on the Music tab's Local Music page leaves the app; no back button in its top bar
+- [ ] Opening a folder or album from Music and pressing back returns to Local Music
+- [ ] Search finds local songs only (no YouTube/Library/Addons switch)
+- [ ] Library tab: Replay, Local Music link and on-device playlists; no sign-in prompt, no Downloads folder
+- [ ] Song menu has no Start radio; the queue never grows with suggested songs at the end
+- [ ] Settings has no Account, Listen Together, Audio quality (streaming), Downloads, Content preferences, Drive backup, Wear OS or App icon rows
+- [ ] Playback, crossfade and Automix settings are all still there

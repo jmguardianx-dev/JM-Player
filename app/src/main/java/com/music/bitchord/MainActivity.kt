@@ -868,6 +868,13 @@ private fun BitChordApp(
     val topDetail = detailStack.lastOrNull()
     /** The release page on screen, or null when a route or a tab is. */
     val detail = topDetail?.takeIf { visibleEntry == null }
+    // JM: the Music tab is the Local Music page held open as its root, so back
+    // from it leaves the app and the bar shows no back button there.
+    val jmMusicRoot = com.music.bitchord.jmplayer.JmHome.isRoot(
+        onHomeTab = selectedTab == TAB_HOME,
+        routesOpen = navigator.entries.isNotEmpty(),
+        detailIds = detailStack.map { it.browseId },
+    )
     // The reorder list lives on its playlist's page; leaving that page by any
     // route — Back, a tab, another page over it — puts the list away with it.
     LaunchedEffect(detail?.browseId) {
@@ -1394,11 +1401,11 @@ private fun BitChordApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    val jmMusicLabel = stringResource(R.string.jm_tab_music) // JM:
+    val tabs = remember(jmMusicLabel, homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(exploreLabel, BitChordIcons.TabExplore),
-            BottomTab(radioLabel, BitChordIcons.TabRadio),
+            // JM: Music (the Local Music page), Library, Search. Explore and Radio are YouTube only.
+            BottomTab(jmMusicLabel, BitChordIcons.Home),
             BottomTab(libraryLabel, BitChordIcons.TabLibrary),
             BottomTab(searchLabel, BitChordIcons.TabSearch),
         )
@@ -2311,6 +2318,26 @@ private fun BitChordApp(
             )
         }
     }
+    // JM: the Music tab opens the Local Music page and keeps it as its root.
+    val jmLocalMusicTitle = stringResource(R.string.local_music)
+    val jmLocalMusicSubtitle = stringResource(R.string.audio_files_on_device)
+    val jmHomeEmpty = selectedTab == TAB_HOME && navigator.entries.isEmpty() && detailStack.isEmpty()
+    LaunchedEffect(jmHomeEmpty) {
+        if (jmHomeEmpty) {
+            viewModel.openDetail(
+                browseId = com.music.bitchord.jmplayer.JmHome.ROOT_ID,
+                title = jmLocalMusicTitle,
+                subtitle = jmLocalMusicSubtitle,
+            )
+        }
+    }
+    // JM: ask for the audio permission once onboarding is out of the way; the
+    // grant reloads the Local Music page (see mediaPermissionLauncher).
+    LaunchedEffect(onboardingVisible) {
+        if (!onboardingVisible && !LocalMediaRepository.hasStoragePermission(context)) {
+            mediaPermissionLauncher.launch(mediaPermission)
+        }
+    }
     // Takes a list so a single tap on an album/playlist header can queue the
     // whole thing — the permission dance only needs to happen once for the
     // batch, not once per track.
@@ -2903,7 +2930,7 @@ private fun BitChordApp(
                         replayLandingPage = ReplayStoryPage.INTRO
                         navigator.push(AppRoute.Replay)
                     }
-                    PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
+                    PlaybackSourceType.EXPLORE -> selectedTab = TAB_HOME // JM: no Explore tab
                     PlaybackSourceType.SHARED_LINK -> {
                         val id = sourceId ?: return@openSource
                         context.startActivity(
@@ -2944,8 +2971,8 @@ private fun BitChordApp(
     // Home itself hands back to the system, which is what actually closes or
     // minimizes the app. The gesture and the bar's back button both come here,
     // so they can never disagree about what is on top.
-    val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
-        selectedMoodGenre != null || selectedTab != TAB_HOME
+    val canGoBack = (navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
+        selectedMoodGenre != null || selectedTab != TAB_HOME) && !jmMusicRoot // JM:
     val goBack: () -> Unit = {
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
@@ -3334,7 +3361,10 @@ private fun BitChordApp(
                                     if (isDownloads) Downloads.collectionsAmong(folderSongs) else emptyList()
                                 }
                                 LocalFolder(
-                                    state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
+                                    state = localFolderStates.getOrPut(page.browseId) {
+                                        // JM: Local Music opens on Folders.
+                                        LocalFolderState().apply { if (isDevice) tab = LocalFolderTab.FOLDERS }
+                                    },
                                     sort = folderSortOf(page.browseId),
                                     viewType = folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
@@ -3794,17 +3824,7 @@ private fun BitChordApp(
                                 showField = false,
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
-                                sourceSwitcher = {
-                                    SegmentedControl(
-                                        options = listOf(
-                                            stringResource(R.string.search_source_youtube),
-                                            stringResource(R.string.library),
-                                            stringResource(R.string.search_source_addons),
-                                        ),
-                                        selectedIndex = searchSource.ordinal,
-                                        onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                    )
-                                },
+                                sourceSwitcher = null, // JM: local library only, no YouTube or addon search
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
                                 searchingAddons = searchSource == SearchSource.ADDONS,
@@ -3870,6 +3890,7 @@ private fun BitChordApp(
                             )
                             else -> LibraryScreen(
                                 signedIn = signedIn,
+                                offlineOnly = com.music.bitchord.jmplayer.JmOffline.ENABLED, // JM:
                                 state = libraryState,
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
@@ -4043,6 +4064,7 @@ private fun BitChordApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
+                        jmMusicRoot -> null // JM:
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
@@ -4367,6 +4389,8 @@ private fun BitChordApp(
                     if (index == TAB_SEARCH) {
                         viewModel.onQueryChange("")
                         searchFocusRequested = true
+                        onSearchSourceChange(SearchSource.LIBRARY) // JM: local library only
+                        viewModel.loadLibrarySongs() // JM:
                     }
                 }
 
@@ -6615,11 +6639,12 @@ private object PlayerSheetShape : Shape {
         Outline.Rectangle(Rect(0f, -size.height, size.width, size.height))
 }
 
+// JM: three tabs. Explore and Radio keep their code but are never selected.
 private const val TAB_HOME = 0
-private const val TAB_EXPLORE = 1
-private const val TAB_RADIO = 2
-private const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
+private const val TAB_EXPLORE = -2
+private const val TAB_RADIO = -3
+private const val TAB_LIBRARY = 1
+private const val TAB_SEARCH = 2
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.

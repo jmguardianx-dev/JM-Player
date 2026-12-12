@@ -58,7 +58,7 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
             "local:downloads",
-        ),
+        ).takeIf { !com.music.bitchord.jmplayer.JmOffline.ENABLED }, // JM: no YouTube downloads
         link(
             stringResource(R.string.local_music),
             stringResource(R.string.audio_files_on_device),

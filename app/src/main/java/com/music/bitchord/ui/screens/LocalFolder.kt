@@ -166,7 +166,7 @@ enum class LocalFolderTab {
         val BASIC = listOf(SONGS, ARTISTS, ALBUMS)
 
         /** Local Music's: the whole device, so its playlists and directories too. */
-        val DEVICE = entries.toList()
+        val DEVICE = listOf(FOLDERS, SONGS, ARTISTS, ALBUMS, PLAYLISTS) // JM: folders first (was entries.toList())
     }
 }
 

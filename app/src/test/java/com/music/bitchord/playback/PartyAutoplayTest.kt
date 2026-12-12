@@ -44,25 +44,17 @@ class PartyAutoplayTest {
 
     // ------------------------------------------------------------- enabled --
 
+    // JM: AutoPlay pulls songs from YouTube, so JM Player keeps it off whatever
+    // the phone's or a party's setting. (BitChord's two tests here checked the
+    // setting was obeyed; see JM_CHANGES.md.)
     @Test
-    fun `alone, AutoPlay is this phone's own setting`() {
+    fun `JM - AutoPlay is always off, alone or in a party`() {
         val solo = ListenTogether.State()
-        assertTrue(autoplayEnabledFor(solo, localPreference = true))
+        assertFalse(autoplayEnabledFor(solo, localPreference = true))
         assertFalse(autoplayEnabledFor(solo, localPreference = false))
-    }
-
-    @Test
-    fun `in a party, the party's setting wins over the phone's`() {
-        // The bug this pins: a listener whose own switch is on, in a party that
-        // has AutoPlay off. The service queues nothing, so the player must not
-        // draw the toggle as on — which is what reading the preference did.
-        val off = party(listOf(member("a", host = true)), partyAutoplay = false)
-        assertFalse(autoplayEnabledFor(off, localPreference = true))
-
-        // And the other direction, which is the same bug wearing a hat: tracks
-        // keep appending for a listener whose own switch is off.
         val on = party(listOf(member("a", host = true)), partyAutoplay = true)
-        assertTrue(autoplayEnabledFor(on, localPreference = false))
+        assertFalse(autoplayEnabledFor(on, localPreference = true))
+        assertFalse(autoplayEnabledFor(on, localPreference = false))
     }
 
     // ------------------------------------------------------------ supplier --

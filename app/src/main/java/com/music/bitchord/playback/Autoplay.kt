@@ -27,8 +27,10 @@ const val MAX_QUEUED_AUTOPLAY = 10
  * a listener could sit under "AutoPlay on" getting no suggestions at all, press
  * it, and watch the label stay exactly as it was.
  */
+// JM: AutoPlay pulls songs from YouTube, so it is always off in JM Player.
+@Suppress("UNUSED_PARAMETER")
 fun autoplayEnabledFor(party: ListenTogether.State, localPreference: Boolean): Boolean =
-    if (party.inParty) party.playback.autoplayEnabled else localPreference
+    false // was: if (party.inParty) party.playback.autoplayEnabled else localPreference
 
 /**
  * The one device in a party that tops the queue up, or null if there is none.
