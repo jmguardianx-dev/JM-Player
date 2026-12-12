@@ -29,7 +29,7 @@ The interface stays exactly as BitChord ships it. No redesign is in scope, with 
 
 The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses BitChord's own screens and components. Tapping a tab, or swiping left or right on a tab's page or its top bar, moves between tabs.
 
-1. **Playing.** The first tab and where the app opens. It is BitChord's full player drawn as a tab page (it switches like the other tabs rather than rising from the bottom), with artwork, motion art, controls and lyrics, for the song playing now. When playback is paused or stopped, it shows the last song played, ready to resume. With nothing ever played, it shows a short prompt that points to Folders.
+1. **Playing.** The first tab and where the app opens. It is BitChord's full player drawn as a tab page (it switches like the other tabs rather than rising from the bottom), with artwork, motion art, controls and lyrics, for the song playing now. When playback is paused or stopped, it shows the last song played, ready to resume. With nothing ever played, it shows a short prompt that points to Library.
 2. **Queues.** Opens on the playing queue, over the same artwork background as the player, with each song's small album art on the left. From here you can:
    - Switch between queues from a dropdown on the queue's name at the top; queues are named for where they came from (folder, album, artist or playlist) and show the song count and current song
    - Find the playing song: a pulsing play button at the right of the title row scrolls to it
@@ -39,13 +39,13 @@ The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses Bit
    - Delete queues, or clear all but the one playing
    - The player's own queue view stays as it is, for the queue playing now
    Queue options (how many queues to keep, whether played songs stay visible, what a swipe on a queue row does) are in Settings.
-3. **Folders.** The local folder browser, which is today's first tab, moved here. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (deleted straight away after a confirmation; there is no recycle bin), and see file details. Any change to a song file uses the safe write flow.
+3. **Library.** Everything on the phone on one page. Replay's cards sit at the top with Play and Shuffle under them (no big folder picture), then the Folders, Songs, Artists, Albums and Playlists tabs and the list. Opening a folder shows the same Songs, Artists and Albums tabs for that folder's songs alone. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (deleted straight away after a confirmation; there is no recycle bin), and see file details. Any change to a song file uses the safe write flow. Listening history opens from the top bar. BitChord's separate Library page is no longer a tab.
 
-4. **Library.** Songs, Albums, Artists and Playlists, as today. There is no Search tab: search is a button at the top of Library and Folders, and still searches only the local library. Tapping a search result plays that song now, slotted in right after the song that was playing; the rest of the queue stays as it was and carries on after it.
+There is no Search tab: search is a button at the top of Library, and still searches only the local library. Tapping a search result plays that song now, slotted in right after the song that was playing; the rest of the queue stays as it was and carries on after it.
 
 The mini player stays on the other tabs; tapping it raises the player sheet as BitChord does.
 
-**One song menu everywhere.** Every song's three-dot menu, wherever it is opened (Playing, the player's queue, Queues, Folders, Library, search), offers BitChord's rows plus: Stop after this song (for a song in the playing queue), Add to a playlist, Add to a queue (the playing queue or a saved one), Share file, Delete file (after a confirmation, the file is deleted, removed from every queue and playlist, and playback moves on if it was playing), and the other file actions.
+**One song menu everywhere.** Every song's three-dot menu, wherever it is opened (Playing, the player's queue, Queues, Library, search), offers BitChord's rows plus: Stop after this song (for a song in the playing queue), Add to a playlist, Add to a queue (the playing queue or a saved one), Share file, Delete file (after a confirmation, the file is deleted, removed from every queue and playlist, and playback moves on if it was playing), and the other file actions.
 
 **Notification.** The media notification shows a plain music note, not BitChord's logo.
 
@@ -57,11 +57,11 @@ The local library becomes the home screen, with folders as the main way in.
 
 | Area | Status | Change |
 | --- | --- | --- |
-| Folders | Exists in BitChord | Becomes its own tab (the third, after Playing and Queues), Musicolet-style, with file actions |
+| Folders | Exists in BitChord | Merged into the Library tab (the third and last, after Playing and Queues), Musicolet-style, with file actions; folders get their own Songs / Artists / Albums tabs |
 | Songs, Albums, Artists | Exists | Kept as is |
 | Playlists | Exists | Kept, plus the additions under Playlists |
 | Home screen | YouTube feed today | Replaced by the local library |
-| Search | Searches YouTube | Searches only the local library, from a button at the top of Library and Folders rather than its own tab |
+| Search | Searches YouTube | Searches only the local library, from a button at the top of Library rather than its own tab |
 | Genre view | Not in BitChord | Not added; genre stays available in auto playlists, rules and filters |
 | Library scan | Exists | Kept; reads tags from Android's media index |
 
@@ -276,7 +276,7 @@ Phases 1 and 2 come first, while a Claude subscription is still active. Each pha
 
 1. **Foundation:** fork, new app ID and name, auto-update and build Action, signing key with backup, crash logs, test checklist, `JM_CHANGES.md`
 2. **Offline build:** switch off everything under Removed, make the local library the home screen, folders first, 32-bit float default, ReplayGain, EQ per output device
-3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls, then the main tabs: Playing, Queues, Folders with file actions, Library with search
+3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls, then the main tabs: Playing, Queues, Library (folders with file actions, and search)
 4. **Playlists:** M3U import and export, folder to playlist, auto playlists, auto-mapping with match report, backup export, automatic backups and restore
 5. **Lyrics:** sidecar `.lrc` support, bulk embed, word-by-word then line-timed lookup, lyrics editor that writes to the file, tag editor, library health check, duplicate finder
 6. **Artwork:** permanent motion art store, cover fetching, Download for offline

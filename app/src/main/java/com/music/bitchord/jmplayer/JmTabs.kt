@@ -30,12 +30,13 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.jmplayer.LocalJmPlayerBottomInset
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.icons.BitChordIcons
-import com.music.bitchord.ui.icons.SfIcons
 import kotlin.math.abs
 
 /**
- * JM Player's main tabs: Playing, Queues, Folders, Library. Search has no tab;
- * it opens from a button on Library and Folders.
+ * JM Player's main tabs: Playing, Queues, Library. Library is the Local Music
+ * page held open as the tab's root (folders, songs, artists, albums and
+ * playlists, with Replay at its head); BitChord's own Library page is no
+ * longer a tab. Search has no tab; it opens from a button on Library.
  *
  * Playing is BitChord's own full player drawn as a tab page, so a tab tap
  * switches to it like any other tab. The player sheet still rises from the
@@ -45,8 +46,10 @@ import kotlin.math.abs
 object JmTabs {
     const val PLAYING = 0
     const val QUEUES = 1
-    const val FOLDERS = 2
-    const val LIBRARY = 3
+    /** The Library tab: the Local Music page as its root, see [JmHome]. */
+    const val LIBRARY = 2
+    /** BitChord's own Library page, no longer reachable as a tab. */
+    const val OLD_LIBRARY = 3
     /** Search is shown as a page of its own, with no tab lit. */
     const val SEARCH = -4
     private const val LAST = LIBRARY
@@ -55,7 +58,7 @@ object JmTabs {
     private var select: ((Int) -> Unit)? = null
 
     /** The last real tab shown: Search keeps it lit. */
-    private var lastTab = FOLDERS
+    private var lastTab = LIBRARY
 
     /** Height of the floating bars at the foot of the screen, in pixels. */
     var barsHeightPx by mutableIntStateOf(0)
@@ -63,15 +66,14 @@ object JmTabs {
     fun bottomTabs(context: Context): List<BottomTab> = listOf(
         BottomTab(context.getString(R.string.jm_tab_playing), BitChordIcons.Play),
         BottomTab(context.getString(R.string.jm_tab_queues), BitChordIcons.Queue),
-        BottomTab(context.getString(R.string.jm_tab_folders), SfIcons.Folder),
         BottomTab(context.getString(R.string.library), BitChordIcons.TabLibrary),
     )
 
-    /** The app opens on Playing when there is a queue to resume, else on Folders. */
+    /** The app opens on Playing when there is a queue to resume, else on Library. */
     fun initialTab(context: Context): Int {
-        if (!JmOffline.ENABLED) return FOLDERS
+        if (!JmOffline.ENABLED) return LIBRARY
         val prefs = context.getSharedPreferences("bitchord_last_played", Context.MODE_PRIVATE)
-        return if (prefs.contains("queue")) PLAYING else FOLDERS
+        return if (prefs.contains("queue")) PLAYING else LIBRARY
     }
 
     /** Whether a tab's own page is showing, not a page pushed over it. */
@@ -135,7 +137,7 @@ object JmTabs {
 /**
  * The Playing tab: BitChord's player for the song playing or last played,
  * kept clear of the tab bar. With nothing ever played, a short note pointing
- * to Folders.
+ * to Library.
  */
 @Composable
 internal fun JmPlayingTab(song: Song?, player: @Composable (Song) -> Unit) {
@@ -150,8 +152,8 @@ internal fun JmPlayingTab(song: Song?, player: @Composable (Song) -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
-            TextButton(onClick = { JmTabs.show(JmTabs.FOLDERS) }) {
-                Text(stringResource(R.string.jm_tab_folders))
+            TextButton(onClick = { JmTabs.show(JmTabs.LIBRARY) }) {
+                Text(stringResource(R.string.library))
             }
         }
         return

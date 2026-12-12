@@ -58,8 +58,7 @@
     <string name="jm_action_nothing">Nothing</string>
     <string name="jm_tab_playing">Playing</string>
     <string name="jm_tab_queues">Queues</string>
-    <string name="jm_tab_folders">Folders</string>
-    <string name="jm_nothing_playing">Nothing played yet. Pick a song in Folders.</string>
+    <string name="jm_nothing_playing">Nothing played yet. Pick a song in Library.</string>
     <string name="jm_queue_untitled">Playing queue</string>
     <string name="jm_queues_clear_others">Clear all but the playing queue</string>
     <string name="jm_queue_settings">Queue settings</string>

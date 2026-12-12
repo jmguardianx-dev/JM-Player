@@ -240,8 +240,9 @@ fun rememberLocalFolderGroups(
         subtitle.contains(query, ignoreCase = true)
     when (tab) {
         LocalFolderTab.SONGS -> emptyList()
-        LocalFolderTab.ARTISTS -> LocalGroups.artistsOf(browseId, songs).filter { it.matches() }
-        LocalFolderTab.ALBUMS -> LocalGroups.albumsOf(browseId, songs, folder.collections).filter { it.matches() }
+        // JM: on a folder page, artists and albums of that folder alone (JmFolderScope)
+        LocalFolderTab.ARTISTS -> com.music.bitchord.jmplayer.JmFolderScope.scoped(browseId, LocalGroups.artistsOf(com.music.bitchord.jmplayer.JmFolderScope.root(browseId), songs)).filter { it.matches() }
+        LocalFolderTab.ALBUMS -> com.music.bitchord.jmplayer.JmFolderScope.scoped(browseId, LocalGroups.albumsOf(com.music.bitchord.jmplayer.JmFolderScope.root(browseId), songs, folder.collections)).filter { it.matches() }
         LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
         LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
     }

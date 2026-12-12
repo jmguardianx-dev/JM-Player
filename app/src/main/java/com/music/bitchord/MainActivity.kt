@@ -2311,7 +2311,7 @@ private fun BitChordApp(
         }
     }
     // JM: the Music tab opens the Local Music page and keeps it as its root.
-    val jmLocalMusicTitle = stringResource(R.string.local_music)
+    val jmLocalMusicTitle = stringResource(R.string.library) // JM: the Library tab's root page
     val jmLocalMusicSubtitle = stringResource(R.string.audio_files_on_device)
     val jmHomeEmpty = selectedTab == TAB_HOME && navigator.entries.isEmpty() && detailStack.isEmpty()
     LaunchedEffect(jmHomeEmpty) {
@@ -2567,7 +2567,7 @@ private fun BitChordApp(
     // which includes the Library tab, since the cards live at the top of it.
     // See [rememberReplayState].
     val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
-        (selectedTab == TAB_LIBRARY && detail == null && route == null)
+        jmMusicRoot // JM: Replay's cards head the Library tab (was BitChord's Library page)
     val replayPageOpen = replayEntryId != null || replayStory != null || showReplayShare
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen, replayPageOpen)
     // The year the Home button offers. Read only while Home or the story is up.
@@ -3563,6 +3563,23 @@ private fun BitChordApp(
                                 } else {
                                     null
                                 },
+                                // JM: the Library tab's root page leads with Replay's cards, not a folder cover
+                                jmTop = if (page.browseId == com.music.bitchord.jmplayer.JmHome.ROOT_ID) {
+                                    {
+                                        LibraryReplayEntry(
+                                            cards = replayCards,
+                                            loading = replay.loading,
+                                            holder = account?.name.orEmpty(),
+                                            memberSince = replay.memberSince,
+                                            onOpenReplay = { replayPage ->
+                                                replayLandingPage = replayPage
+                                                navigator.push(AppRoute.Replay)
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_PLAYING -> com.music.bitchord.jmplayer.JmPlayingTab(playerSong, nowPlaying) // JM
@@ -4143,7 +4160,7 @@ private fun BitChordApp(
                         // about the account, and the photo would only reopen them.
                         if (!(route != null && AppRoute.Settings in navigator)) {
                             // JM: Search has no tab; it opens from Library and Folders.
-                            if (route == null && ((detail == null && selectedTab == TAB_LIBRARY) || jmMusicRoot)) {
+                            if (jmMusicRoot) { // JM: search opens from the Library tab
                                 IconButton(
                                     onClick = {
                                         navigator.clear()
@@ -4164,7 +4181,7 @@ private fun BitChordApp(
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
-                            if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
+                            if (jmMusicRoot) { // JM: history on the Library tab
                                 IconButton(
                                     onClick = {
                                         navigator.push(AppRoute.History)
@@ -6528,7 +6545,8 @@ private fun SongSort.localizedLabel(): String = when (this) {
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
-        !startsWith(OfflinePlaylists.PREFIX)
+        !startsWith(OfflinePlaylists.PREFIX) ||
+        LocalGroups.isDirectory(this) // JM: a folder on the device gets Songs / Artists / Albums tabs too
 
 /**
  * Whether [videoId] is the track playing, and is known to be playing YouTube's
@@ -6617,10 +6635,10 @@ private object PlayerSheetShape : Shape {
 
 // JM: three tabs. Explore and Radio keep their code but are never selected.
 // JM: tabs are Playing, Queues, Folders (TAB_HOME), Library; Search has no tab (see jmplayer/JmTabs.kt).
-private const val TAB_HOME = com.music.bitchord.jmplayer.JmTabs.FOLDERS
+private const val TAB_HOME = com.music.bitchord.jmplayer.JmTabs.LIBRARY
 private const val TAB_EXPLORE = -2
 private const val TAB_RADIO = -3
-private const val TAB_LIBRARY = com.music.bitchord.jmplayer.JmTabs.LIBRARY
+private const val TAB_LIBRARY = com.music.bitchord.jmplayer.JmTabs.OLD_LIBRARY
 private const val TAB_SEARCH = com.music.bitchord.jmplayer.JmTabs.SEARCH
 private const val TAB_QUEUES = com.music.bitchord.jmplayer.JmTabs.QUEUES
 private const val TAB_PLAYING = com.music.bitchord.jmplayer.JmTabs.PLAYING

@@ -35,8 +35,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The four main tabs (Playing, Queues, Folders, Library): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The three main tabs (Playing, Queues, Library; Folders merged into Library, BitChord's Library page is `OLD_LIBRARY` and not a tab): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFullArt.kt` | Full-resolution covers: large requests (600px and up) for a device file get the picture embedded in the file, or a cover image in its folder, instead of Android's downscaled, re-compressed thumbnail; extracted once and kept in `cache/jm_full_art` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFolderScope.kt` | Artists and Albums inside one folder: ids carry the folder's path before the name, and `split` turns them back into BitChord's plain id plus a folder test |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSearchPlay.kt` | Tapping a search hit puts that song right after the one playing and plays it; the rest of the queue stays and carries on after it (search no longer replaces the queue) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
 | `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
@@ -110,7 +111,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | Sleep timer picker: "After a number of songs" row, its page, its value on the menu row, and Turn off timer for a count; `SleepTimerHeader` and `StepButton` made `internal` for the JM page | 3 |
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: Headset buttons rows (`JmHeadsetRows`) | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmHeadset.init(this)` | 3 |
-| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs: the tab constants map to `JmTabs`, the bottom bar uses `JmTabs.bottomTabs`, a tap goes through `JmTabs.route`, the tab content gains `TAB_QUEUES`, the top bar gets a Search button on Library and Folders, `onCreate` calls `JmTabs.openPlayerOnLaunch`. `JmHosts` replaces the `JmQueueSwitcherHost` call | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs: the tab constants map to `JmTabs`, the bottom bar uses `JmTabs.bottomTabs`, a tap goes through `JmTabs.route`, the tab content gains `TAB_QUEUES`, the top bar gets a Search button on Library, `onCreate` calls `JmTabs.openPlayerOnLaunch`. `JmHosts` replaces the `JmQueueSwitcherHost` call | 3 |
 | `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet (unused since Playing became a tab page) | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Playing tab: `TAB_PLAYING` content is `JmPlayingTab`; the top bar and its fade are taken out on it (`JmTabs.gone`/`topBar`), the mini player too (`JmTabs.mini`); the tab handler goes through `JmTabs.register` for swipes; the content and top bar take `JmTabs.swipe`; the bars report their height; the bar title and lit tab come from `JmTabs.title` and `JmTabs.lit` (Search has no tab); the Queues tab gets `openSongMenu` | 3 |
 | `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls column pads for `LocalJmPlayerBottomInset` | 3 |
@@ -121,6 +122,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmRelink` points playlist rows at a moved or renamed file | 3 |
 | `app/src/main/AndroidManifest.xml` | `MANAGE_EXTERNAL_STORAGE` (All files access) for file actions | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | Coil gets the `JmFullArt` interceptor | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Library tab: `TAB_HOME` is `JmTabs.LIBRARY` and `TAB_LIBRARY` is `JmTabs.OLD_LIBRARY`; the root page is titled Library; Replay's state, Search and History buttons follow `jmMusicRoot`; `DetailScreen` gets `jmTop` (Replay's cards) on the root page; `isDeviceFolder` also takes a folder page, so it gets folder tabs and the folder sort menu | 3 |
+| `app/src/main/java/com/music/bitchord/ui/screens/DetailScreen.kt` | `jmTop` parameter: drawn in place of the cover, title and credit in `ReleaseHeader` | 3 |
+| `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Artists and Albums tabs go through `JmFolderScope` on a folder page | 3 |
+| `app/src/main/java/com/music/bitchord/data/LocalGroups.kt` | `songsOf` and `groupOf` read folder-scoped ids through `JmFolderScope.split` | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search's `onLibrarySongClick` calls `JmSearchPlay.play` instead of `playFrom` | 3 |
 | `shared/.../data/model/Models.kt` | `PLAYER_ART_PX` 1200 → 1600, so the player decodes covers wider than any phone screen | 3 |
 

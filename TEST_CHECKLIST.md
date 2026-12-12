@@ -74,9 +74,9 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] With crossfade and Automix off, "after this song" and "after N songs" fade the last seconds out instead of stopping dead
 - [ ] Headset (wired and Bluetooth): 1 press play/pause, 2 next, 3 previous, 4+ fast-forward; holding fast-forwards
 - [ ] Settings > Playback > Headset buttons: change 2 presses to Rewind 10 s and check it; car play button follows the same counts
-- [ ] The app opens on Playing when something was playing before; tabs read Playing, Queues, Folders, Library
+- [ ] The app opens on Playing when something was playing before, else on Library; tabs read Playing, Queues, Library
 - [ ] Tapping Playing switches to it like the other tabs (no rise from the bottom); the mini player still raises the player from other tabs
-- [ ] Playing with nothing ever played shows a short note and a Folders button
+- [ ] Playing with nothing ever played shows a short note and a Library button
 - [ ] Swipe left or right on a tab's page, and on its top bar, to move between tabs; sideways rows and the player's artwork swipe still work
 - [ ] Notification shows a music note, not the BitChord logo
 - [ ] Queues tab opens on the playing queue, over the player's artwork background, with album art on each row
@@ -86,15 +86,18 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Queues tab: drag a song by its handle, move to play next, move to end, remove; open the queue again: the changes are kept
 - [ ] Settings > Miscellaneous: Saved queues (keep up to N), Show queue history and Play next on swipe all take effect
 - [ ] Player queue: the search icon opens search; tapping a result scrolls the queue to it and tints it; Back closes search, not the player
-- [ ] Search button at the top of Library and Folders opens search
+- [ ] Search button at the top of Library opens search
 - [ ] First launch asks for All files access once; Not now leaves playback working
-- [ ] Folders: song menu > Rename file, Move to folder, Copy to folder, Delete file, File details all work; the folder page updates
+- [ ] Library: song menu > Rename file, Move to folder, Copy to folder, Delete file, File details all work; the folder page updates
 - [ ] Rename or move a song that's in a playlist and a saved queue: it still plays from both
 - [ ] Moving the song that is playing is refused with a note; copying it works
 - [ ] Player menu > Delete file: confirm; the file is gone, the next song plays, it's gone from queues and playlists
-- [ ] Every song menu (Playing, player queue, Queues, Folders, Library, search) has Stop after this song (songs in the playing queue), Add to a playlist, Add to a queue, Share file and Delete file
+- [ ] Every song menu (Playing, player queue, Queues, Library, a folder, search) has Stop after this song (songs in the playing queue), Add to a playlist, Add to a queue, Share file and Delete file
 - [ ] Stop after this song on a song further down the queue pauses when that song ends
 - [ ] Add to a queue adds the song to the end of the chosen queue; Share file opens Android's share sheet
 - [ ] No `.jm-*.tmp` files are left in music folders after moves and copies
+- [ ] Library: Replay's cards at the top, then Play and Shuffle, then Folders / Songs / Artists / Albums / Playlists tabs; no big folder picture; the bar says Library, with search and listening history buttons
+- [ ] Open a folder: it has Songs / Artists / Albums tabs; an artist or album there lists only that folder's songs
+- [ ] Swipe left from Library does nothing (it is the last tab); swipe right goes to Queues
 - [ ] Search a song and tap it: it plays now, the queue keeps its other songs, and the next song after it is the one that was next before
 - [ ] Player artwork of a song with a large embedded cover (for example 3000px) is sharp, not soft; list rows still scroll smoothly

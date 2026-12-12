@@ -96,6 +96,9 @@ object LocalGroups {
 
     /** The rows of [folderSongs] the grouping [browseId] names, in the order its page lists them. */
     fun songsOf(browseId: String, folderSongs: List<Song>): List<Song> {
+        com.music.bitchord.jmplayer.JmFolderScope.split(browseId)?.let { (plain, inFolder) -> // JM: one folder's artist or album
+            return songsOf(plain, folderSongs.filter(inFolder))
+        }
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
             ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
@@ -193,6 +196,9 @@ object LocalGroups {
      * from", so it gets the same cover and credit as when its tab row opens it.
      */
     fun groupOf(browseId: String, songs: List<Song>): LocalGroup? {
+        com.music.bitchord.jmplayer.JmFolderScope.split(browseId)?.let { (plain, inFolder) -> // JM: one folder's artist or album
+            return groupOf(plain, songs.filter(inFolder))?.copy(browseId = browseId)
+        }
         val group = parse(browseId) ?: return null
         return when (group.kind) {
             ALBUM -> album(group.folderId, group.name, songs)
