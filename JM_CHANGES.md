@@ -53,6 +53,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Hidden: account and Listen Together group, Audio quality group (streaming sources and qualities), Wear OS row, Downloads and Content preferences pages, Drive backup row, Listen Together button row, App icon row (BitChord-branded icons) | 2 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LibraryPhoneParts.kt` | Downloads folder link hidden | 2 |
 | `sharedUi/.../ui/screens/LibraryScreen.kt` | New `offlineOnly` parameter: signed out, it shows no sign-in prompt and no account playlists shelf | 2 |
+| `.github/workflows/android.yml`, `check.yml` | `gradle/actions/setup-gradle` replaced by `setup-java`'s `cache: 'gradle'`: the repo's Actions settings allow GitHub-made actions only | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases

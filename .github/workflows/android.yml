@@ -46,9 +46,8 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          # JM: Gradle caching through setup-java; the repo allows GitHub's own actions only.
+          cache: 'gradle'
 
       - name: Write signing key and local.properties
         env:
