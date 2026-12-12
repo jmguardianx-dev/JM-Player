@@ -26,6 +26,14 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Unneeded upstream workflows removed (backend deploy, web, desktop, TV, contributor bots, issue closer). `android.yml` and `check.yml` remain.
 - Signing key created and stored as repo secrets; the owner holds the backup.
 
-## Phase 1 status
+## Status
 
-Done: new app ID (`com.jmplayer.app`), name and JM icon; phone-only signed build published as a GitHub release; weekly upstream-sync workflow; crash log capture with Export crash logs; manual Check for updates; `JM_CHANGES.md` and `TEST_CHECKLIST.md`. See `JM_CHANGES.md` for every hook. Next: Phase 2.
+- Phase 1 done: new app ID (`com.jmplayer.app`), name and JM icon; phone-only signed build published as a GitHub release; weekly upstream-sync workflow; crash log capture with Export crash logs; manual Check for updates; `JM_CHANGES.md` and `TEST_CHECKLIST.md`.
+- Phase 2 done: offline layout, removals, music folders, 32-bit float default, ReplayGain, EQ per output device.
+- Phase 3 done: full-length queues, saved queues and switcher, A-B repeat and lyric line loop, sleep after N songs, headset button counts.
+- Next: Phase 4. See `JM_CHANGES.md` for every hook.
+
+## Code notes
+
+- `MainActivity.kt`'s `BitChordApp` composable is at the JVM 64 KB method size limit. Any hook inside it must be a single call into `jmplayer`, with no new state or lambdas there.
+- Local builds here need `ANDROID_HOME=/opt/android-sdk` and `-x checkDevDebugAarMetadata`; CI is the build that counts.
