@@ -616,30 +616,7 @@
             </intent-filter>
         </service>
 
-        <!--
-          Commands from the BitChord watch app (wearos/). Exported because Play
-          services binds it; only messages from the same package and signing key
-          on a paired watch are ever delivered, and only under this path.
-        -->
-        <service
-            android:name=".wear.WearCommandService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data
-                    android:host="*"
-                    android:pathPrefix="/bitchord/command"
-                    android:scheme="wear" />
-            </intent-filter>
-            <!-- The watch's player reading a track through the phone. -->
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
-                <data
-                    android:host="*"
-                    android:pathPrefix="/bitchord/stream"
-                    android:scheme="wear" />
-            </intent-filter>
-        </service>
+        <!-- JM: the Wear OS command service is deleted with the watch app. -->
 
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
@@ -775,10 +752,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Where the Cast framework asks how this app wants to cast. -->
-        <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.music.bitchord.playback.cast.CastOptionsProvider" />
+        <!-- JM: Chromecast deleted (Cast OPTIONS_PROVIDER meta-data was here). -->
     </application>
 
 </manifest>

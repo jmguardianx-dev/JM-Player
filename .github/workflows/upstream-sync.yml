@@ -110,6 +110,10 @@ jobs:
           # the workflows, and the repo pages JM Player rewrote or removed.
           keep_ours=(.github README.md SECURITY.md CONTRIBUTING.md MAINTAINERS.md ADDITIONAL.md
                      CODE_OF_CONDUCT.md Banner.png Logo.png upi_support.jpg docs/web-app-build-prompt.md)
+          # Features JM Player deleted stay deleted (one path per line, # comments).
+          if [ -f jm-sync-keep-ours.txt ]; then
+            while read -r p; do keep_ours+=("$p"); done < <(sed 's/#.*//; /^[[:space:]]*$/d' jm-sync-keep-ours.txt)
+          fi
           { git diff --cached --name-only -- "${keep_ours[@]}"; git diff --name-only --diff-filter=U -- "${keep_ours[@]}"; } \
             | sort -u | while read -r f; do
               [ -n "$f" ] || continue

@@ -43,10 +43,10 @@ jobs:
 
       # JM: phone app only; TV and Wear OS are not built.
       - name: Tests
-        run: ./gradlew :app:testDevDebugUnitTest -Pbitchord.bundleWear=false
+        run: ./gradlew :app:testDevDebugUnitTest
 
       - name: Build the dev APK
-        run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false
+        run: ./gradlew :app:assembleDevDebug
 
       - name: Upload the dev APK
         uses: actions/upload-artifact@v4
@@ -60,21 +60,3 @@ jobs:
         with:
           name: android-test-reports
           path: app/build/reports/tests/
-
-  backend:
-    name: Backend · Go
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...

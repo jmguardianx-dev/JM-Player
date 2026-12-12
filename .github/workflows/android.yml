@@ -161,7 +161,7 @@ jobs:
       - name: Build signed release APK (phone only)
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleProdRelease -Pbitchord.bundleWear=false --stacktrace
+          ./gradlew :app:assembleProdRelease --stacktrace
 
       - name: Name APKs and check signatures
         id: apk

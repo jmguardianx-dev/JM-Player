@@ -1,7 +1,6 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.icons.SfIcons
-import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -436,7 +435,6 @@ fun SettingsScreen(
     val searching = section == null && searchQuery.isNotBlank()
     fun shows(category: SettingsCategory) = (section == category || searching) &&
         category !in com.music.bitchord.jmplayer.JmOfflineSettings.hiddenCategories // JM:
-    val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
     // last one was scrolled to means nothing in it.
@@ -608,11 +606,6 @@ fun SettingsScreen(
             // when their rows answer here instead (below).
             if (!searching) {
                 SettingsCategoryList(onOpen = onOpenSection)
-                if (watchAvailable && !com.music.bitchord.jmplayer.JmOffline.ENABLED) { // JM: no Wear OS
-                    SettingsGroup {
-                        WearOsSettingsRow(onClick = onWearOs)
-                    }
-                }
             }
         }
 
@@ -1631,13 +1624,6 @@ fun SettingsScreen(
         // Only in a build that carries the watch app — see app/build.gradle.kts.
         // On the main page it is listed with the categories; here it answers
         // a search.
-        if (searching && watchAvailable) {
-            SearchableSettingsGroup(search) {
-                row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
-                    WearOsSettingsRow(onClick = onWearOs)
-                }
-            }
-        }
 
         if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.your_data)) {
             val replayTitle = stringResource(R.string.replay)
@@ -1686,10 +1672,7 @@ fun SettingsScreen(
                     onClick = { confirmImport = true },
                 )
             }
-            val driveBackupTitle = stringResource(R.string.drive_backup_title)
-            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(driveBackupTitle, "backup", "restore", "google", "drive", "cloud") { // JM: no Drive backup
-                DriveBackupSettingsRow(title = driveBackupTitle, onClick = onDriveBackup)
-            }
+            // JM: Google Drive backup deleted (its row was here).
         }
 
         // No footer: it only restated the stop-on-close row's own subtitle,

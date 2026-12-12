@@ -1,0 +1,23 @@
+# Paths where JM Player's side always wins in the weekly upstream sync.
+# Deleted paths (SCOPE.md: Removed from BitChord) stay deleted; JM's no-op
+# stubs of woven-in features stay stubs, whatever BitChord changes in them.
+# One path (file or folder) per line.
+tv
+wearos
+web
+backend
+# Wear OS (watch app and installer); WearBridge.kt is JM's no-op stub
+app/src/main/java/com/music/bitchord/wear/WatchInstaller.kt
+app/src/main/java/com/music/bitchord/wear/WatchInstallTypes.kt
+app/src/main/java/com/music/bitchord/wear/WearBridge.kt
+app/src/main/java/com/music/bitchord/ui/screens/WearOsSettings.kt
+# Google Drive backup
+app/src/main/java/com/music/bitchord/data/backup
+app/src/main/java/com/music/bitchord/ui/screens/DriveBackupScreen.kt
+app/src/main/java/com/music/bitchord/ui/screens/DriveDevicesScreen.kt
+app/src/main/java/com/music/bitchord/ui/screens/DriveBackupAlerts.kt
+app/src/test/java/com/music/bitchord/data/backup
+# Chromecast; CastController.kt and CastPlayback.kt are JM's no-op stubs
+app/src/main/java/com/music/bitchord/playback/cast/CastOptionsProvider.kt
+app/src/main/java/com/music/bitchord/playback/cast/CastController.kt
+app/src/main/java/com/music/bitchord/playback/cast/CastPlayback.kt
