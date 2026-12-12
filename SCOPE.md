@@ -16,7 +16,7 @@ Guiding principles:
 
 ## UI and design
 
-The interface stays exactly as BitChord ships it. No redesign is in scope.
+The interface stays exactly as BitChord ships it. No redesign is in scope, with one exception: the main tabs below.
 
 - Apple Music–style layout, glass and blur effects, fluid animations and haptics
 - Now Playing screen with motion artwork, mesh-gradient background and synced lyrics view
@@ -24,6 +24,21 @@ The interface stays exactly as BitChord ships it. No redesign is in scope.
 - New JM Player screens (queues, M3U import, auto playlists) are built from BitChord's own components so they match
 - New app name **JM Player**, a new JM logo as the app icon, and a new app ID so it installs alongside BitChord
 - **Battery saver for long drives:** motion art and the gradient animation pause while the screen is off or Android Auto is in use, and resume when the phone screen is back on
+
+### Main tabs
+
+The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses BitChord's own screens and components.
+
+1. **Now Playing.** The first tab and where the app opens. It shows BitChord's full player, with artwork, motion art, controls and lyrics, for the song playing now. When playback is paused or stopped, it shows the last song played, ready to resume. With nothing ever played, it shows a short prompt that points to Folders.
+2. **Queues.** Every saved queue in one place. Queues are named for where they came from (folder, album, artist or playlist) and show the song count, the current song and its position. From here you can:
+   - Open any queue to review it: scroll, reorder, remove songs and add songs, without switching playback to it
+   - Switch playback to a queue, resuming where it left off
+   - Delete queues, or clear all but the one playing
+   - Set queue options: how many queues to keep, whether played songs stay visible, what a swipe on a queue row does
+   - The player's own queue view stays as it is, for the queue playing now
+3. **Folders.** The local folder browser, which is today's first tab, moved here. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (always with confirmation), and see file details. Any change to a song file uses the safe write flow.
+
+The mini player stays on the other tabs; tapping it goes to Now Playing. Library (Songs, Albums, Artists, Playlists) and Search stay as further tabs after these three (see Open questions).
 
 Settings tabs kept in full: **Appearance** and **Performance**, along with every playback, crossfade and Automix setting. Only settings for removed features (accounts, YouTube, Spotify, Discord, Listen Together, Drive) are hidden.
 
@@ -33,7 +48,7 @@ The local library becomes the home screen, with folders as the main way in.
 
 | Area | Status | Change |
 | --- | --- | --- |
-| Folders | Exists in BitChord | Becomes the first tab and default view, Musicolet-style |
+| Folders | Exists in BitChord | Becomes its own tab (the third, after Now Playing and Queues), Musicolet-style, with file actions |
 | Songs, Albums, Artists | Exists | Kept as is |
 | Playlists | Exists | Kept, plus the additions under Playlists |
 | Home screen | YouTube feed today | Replaced by the local library |
@@ -66,7 +81,7 @@ The biggest change is the queue. BitChord only keeps a short window loaded: 25 s
 
 - **Full queue.** Playing a folder, album or playlist loads every song in it, whether 50 or 900, with no window limit.
 - **Multiple queues.** Saved queues that work as in Musicolet, up to 20 at once, one per folder, album or playlist. Each remembers its own position, so switching back resumes where it left off.
-- **Queue switcher.** A strip or sheet in the player to jump between saved queues.
+- **Queue switcher.** A strip or sheet in the player to jump between saved queues, plus the full Queues tab (see Main tabs) to review and manage them all.
 - **A-B repeat.** Loop any section of a song between two set points.
 - **Lyric line loop.** Tap a synced lyric line to repeat it.
 - **Kept from BitChord:** shuffle, repeat, gapless playback, crossfade, Automix and its transitions, sleep timer, playback speed, undo in the queue.
@@ -251,12 +266,15 @@ Phases 1 and 2 come first, while a Claude subscription is still active. Each pha
 
 1. **Foundation:** fork, new app ID and name, auto-update and build Action, signing key with backup, crash logs, test checklist, `JM_CHANGES.md`
 2. **Offline build:** switch off everything under Removed, make the local library the home screen, folders first, 32-bit float default, ReplayGain, EQ per output device
-3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls
+3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls, then the main tabs: Now Playing first, Queues second, Folders third with file actions
 4. **Playlists:** M3U import and export, folder to playlist, auto playlists, auto-mapping with match report, backup export, automatic backups and restore
 5. **Lyrics:** sidecar `.lrc` support, bulk embed, word-by-word then line-timed lookup, lyrics editor that writes to the file, tag editor, library health check, duplicate finder
 6. **Artwork:** permanent motion art store, cover fetching, Download for offline
 7. **Android Auto cleanup:** local-only browse menu
 
 ## Open questions
+
+- [ ] Main tabs: keep Library and Search as the fourth and fifth tabs, or fold them into Folders (for example, Search at the top of Folders)?
+- [ ] Folders file actions: should Delete move files to a JM Player recycle bin first, so a mistake can be undone?
 
 - [ ] Lyrics stuck in Musicolet: try LRCLIB for the pending 400–500 songs, and redo what it can't find?
