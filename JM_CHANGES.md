@@ -35,6 +35,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Two rows at the end of Miscellaneous: Check for updates, Export crash logs | 1 |
 | `.github/workflows/android.yml` | Rewritten: phone app only (`:app:assembleProdRelease -Pbitchord.bundleWear=false`), APKs named `JMPlayer-v<version>[_abi].apk`, published as a GitHub release; callable by the sync workflow | 1 |
 | `.github/workflows/check.yml` | Phone app only; dropped Listen Together and addon server secrets | 1 |
+| `README.md`, `SECURITY.md` | Rewritten for JM Player. `MAINTAINERS.md`, `CONTRIBUTING.md`, `ADDITIONAL.md`, `CODE_OF_CONDUCT.md`, `Banner.png`, `Logo.png`, `upi_support.jpg`, `.github/FUNDING.yml`, `.github/scripts/contributors_svg.py`, `docs/web-app-build-prompt.md` deleted. The sync keeps JM Player's side of all of these | 1 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases
@@ -48,7 +49,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 `upstream-sync.yml` runs Mondays 04:23 UTC (or by hand, optionally with a tag):
 
 1. Finds BitChord's latest release. Stops if it is already merged, or if a sync branch for it is already waiting.
-2. Merges it on branch `upstream-sync/<tag>`. JM Player's workflow files always win.
+2. Merges it on branch `upstream-sync/<tag>`. JM Player's workflow files and repo pages (README and the others listed above) always win.
 3. Conflict: commits the conflict markers to that branch and opens a pull request listing the files. `main` is untouched.
 4. Clean: builds the branch with `android.yml` (no release). If it builds, merges into `main` and starts the release build. If not, opens a pull request. `main` is untouched.
 
