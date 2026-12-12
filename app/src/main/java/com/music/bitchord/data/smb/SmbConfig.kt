@@ -124,7 +124,7 @@ object SmbAuth {
         this.basePath = basePath.trim().trim('/').replace('\\', '/')
         this.username = username.trim()
         this.password = password
-        SmbConnection.invalidate()
+        // JM: SMB deleted; there is no pooled connection (was SmbConnection.invalidate()).
     }
 
     fun isConfigured(): Boolean = SmbConfig.isConfigured(host, share)

@@ -21,3 +21,7 @@ app/src/test/java/com/music/bitchord/data/backup
 app/src/main/java/com/music/bitchord/playback/cast/CastOptionsProvider.kt
 app/src/main/java/com/music/bitchord/playback/cast/CastController.kt
 app/src/main/java/com/music/bitchord/playback/cast/CastPlayback.kt
+# SMB shares; SmbRepository.kt, SmbConfig.kt, SmbDataSource.kt are JM's stubs/edits
+app/src/main/java/com/music/bitchord/data/smb
+app/src/main/java/com/music/bitchord/playback/SmbDataSource.kt
+app/src/test/java/com/music/bitchord/SmbTest.kt

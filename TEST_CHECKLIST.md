@@ -39,3 +39,6 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Song menu has no Start radio; the queue never grows with suggested songs at the end
 - [ ] Settings has no Account, Listen Together, Audio quality (streaming), Downloads, Content preferences, Drive backup, Wear OS or App icon rows
 - [ ] Playback, crossfade and Automix settings are all still there
+- [ ] The APK is smaller than v1.0.9's (TV, Wear OS, Cast, Drive and SMB libraries removed)
+- [ ] Output picker shows phone, Bluetooth and USB outputs only (no Cast devices, no watch)
+- [ ] Tapping a YouTube link or sharing text does not offer JM Player; opening an audio file from a file manager does

@@ -21,6 +21,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOffline.kt` | `JmOffline.ENABLED`: the one switch the Phase 2 offline hooks read |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHome.kt` | The Music tab's root page (`local:all`) and the check for it |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOfflineSettings.kt` | Settings categories hidden in the offline build |
+| `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
 
 ## Hooks into BitChord files
 
@@ -54,6 +55,12 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/LibraryPhoneParts.kt` | Downloads folder link hidden | 2 |
 | `sharedUi/.../ui/screens/LibraryScreen.kt` | New `offlineOnly` parameter: signed out, it shows no sign-in prompt and no account playlists shelf | 2 |
 | `.github/workflows/android.yml`, `check.yml` | `gradle/actions/setup-gradle` replaced by `setup-java`'s `cache: 'gradle'`: the repo's Actions settings allow GitHub-made actions only | 2 |
+| `tv/`, `wearos/`, `web/`, `backend/` | Deleted (Android TV app, Wear OS app, web app, Go backend). `settings.gradle.kts` no longer includes `:tv`/`:wearos`; `app/build.gradle.kts` no longer bundles the watch APK (`BundleWearApk`); `check.yml` dropped the Go job | 2 |
+| Wear OS in the phone app | Deleted: `wear/WatchInstaller.kt`, `wear/WatchInstallTypes.kt`, `ui/screens/WearOsSettings.kt`, the `WearCommandService` manifest entry, and the libraries play-services-wearable, wear-remote-interactions, libadb-android, conscrypt-android, bcpkix. `wear/WearBridge.kt` is a no-op stub with BitChord's API (PlaybackService calls it). The Wear OS route/rows are gone from `MainActivity.kt` and `SettingsSheet.kt` | 2 |
+| Google Drive backup | Deleted: `data/backup/` (Drive API, auth, Replay sync), `DriveBackupScreen.kt`, `DriveDevicesScreen.kt`, `DriveBackupAlerts.kt`, `SyncPlannerTest.kt`, play-services-auth. Hooks removed from `MainActivity.kt`, `SettingsSheet.kt`, `BitChordApplication.kt` (`DriveBackup.init`). Export/Import data (local) is untouched | 2 |
+| Chromecast | Deleted: `playback/cast/CastOptionsProvider.kt`, the Cast manifest meta-data, play-services-cast-framework, mediarouter. `CastController.kt` and `CastPlayback.kt` are no-op stubs with BitChord's API (Cast is never supported) | 2 |
+| SMB shares | Deleted: `data/smb/SmbClient.kt`, `SmbConnection.kt`, `SmbCoverFetcher.kt`, `SmbTest.kt`, smbj. `SmbRepository.kt` and `playback/SmbDataSource.kt` are stubs (never configured; the routing factory passes straight through). `SmbConfig.kt`: `SmbConnection.invalidate()` call removed. `data/remote/RemoteArtReader.kt`: `smb()` throws. `BitChordApplication.kt`: `SmbCoverFetcher` no longer added to Coil | 2 |
+| `app/src/main/AndroidManifest.xml` | Removed the intent filters for YouTube Music and youtu.be links, Listen Together invite links (`https` and `bitchord://party`) and Share of text. Opening audio files is kept | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases
@@ -77,4 +84,5 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 
 - Other BitChord text in the app (about 30 strings mention "BitChord") is unchanged; Phase 2 removes most of the features they belong to.
 - The notification icon is still BitChord's. The alternative launcher icons are BitChord's too; their Settings row is hidden.
-- The TV and Wear OS modules are still in the source tree but are not built; Phase 2 deletes them.
+- Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
+- Voice search ("Play … on JM Player", `MEDIA_PLAY_FROM_SEARCH`) still goes through BitChord's search; Phase 7 (Android Auto cleanup) makes it local.

@@ -24,7 +24,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.music.bitchord.ui.player.AndroidPlayerHost
 import com.music.bitchord.ui.player.PlayerPlatform
 import com.music.bitchord.data.canvas.CanvasCache
-import com.music.bitchord.data.smb.SmbCoverFetcher
 import com.music.bitchord.data.webdav.WebDavCoilAuth
 import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.spotify.SpotifyLibrary
@@ -294,9 +293,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // A larger YouTube cover than the video has 404s; this
                 // falls back to the size every video has. See the class.
                 add(YouTubeThumbnailFallback())
-                // Covers filed on the SMB share; anything else falls
-                // through to Coil's own fetchers. See SmbCoverFetcher.
-                add(SmbCoverFetcher.Factory())
+                // JM: SMB deleted (SmbCoverFetcher was added here).
                 // Artist signatures are usually SVG, which Coil can't
                 // decode without this. See ArtistSignatureRepository.
                 add(SvgDecoder.Factory())
