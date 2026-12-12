@@ -8248,6 +8248,7 @@ class PlaybackService : MediaLibraryService() {
         ?: 1f
 
     private fun loudnessGainMb(mediaId: String?): Int? {
+        com.music.bitchord.jmplayer.JmReplayGain.gainMb(mediaId)?.let { return it } // JM: ReplayGain tags first
         if (!AppSettings.loudnessNormalization.value) return null
         if (AppSettings.loudnessOffOnSpeaker.value &&
             AudioOutputStatus.current.value.routeKind == AudioRouting.Kind.PHONE
@@ -8268,6 +8269,7 @@ class PlaybackService : MediaLibraryService() {
     private fun setupLoudness(mediaId: String?) {
         val exoPlayer = player ?: return
         activeLoudness().track(mediaId, nextMediaIdOf(exoPlayer))
+        com.music.bitchord.jmplayer.JmReplayGain.prefetch(this, mediaId, nextMediaIdOf(exoPlayer)) // JM:
         publishLoudnessFor(mediaId)
     }
 

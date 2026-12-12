@@ -18,4 +18,9 @@
     <string name="jm_music_folders_add">Add folder</string>
     <string name="jm_music_folders_add_subtitle">Only songs inside your music folders are shown and played</string>
     <string name="jm_music_folders_remove">Remove folder</string>
+    <string name="jm_replaygain">ReplayGain</string>
+    <string name="jm_replaygain_subtitle">Even volume from the songs\' own ReplayGain tags. Album keeps the steps within an album. Songs without tags use Loudness normalization.</string>
+    <string name="jm_replaygain_off">Off</string>
+    <string name="jm_replaygain_track">Track</string>
+    <string name="jm_replaygain_album">Album</string>
 </resources>

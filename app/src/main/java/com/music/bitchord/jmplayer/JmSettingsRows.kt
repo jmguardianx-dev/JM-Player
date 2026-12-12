@@ -1,6 +1,7 @@
 package com.music.bitchord.jmplayer
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.R
 import com.music.bitchord.ui.icons.SfIcons
@@ -82,4 +85,33 @@ internal fun JmExportCrashLogsRow() {
             }
         },
     )
+}
+
+/** Settings > Playback > ReplayGain: Off / Track / Album, BitChord's segmented control under a row. */
+@Composable
+internal fun JmReplayGainRow() {
+    val context = LocalContext.current
+    val mode by JmReplayGain.mode.collectAsStateWithLifecycle()
+    val modes = JmReplayGain.Mode.entries
+    androidx.compose.foundation.layout.Column {
+        SettingsRow(
+            icon = SfIcons.VolumeUp,
+            title = stringResource(R.string.jm_replaygain),
+            subtitle = stringResource(R.string.jm_replaygain_subtitle),
+        )
+        com.music.bitchord.ui.screens.SegmentedControl(
+            options = listOf(
+                stringResource(R.string.jm_replaygain_off),
+                stringResource(R.string.jm_replaygain_track),
+                stringResource(R.string.jm_replaygain_album),
+            ),
+            selectedIndex = modes.indexOf(mode),
+            onSelect = { JmReplayGain.setMode(context, modes[it]) },
+            modifier = androidx.compose.ui.Modifier.padding(
+                start = com.music.bitchord.ui.screens.TEXT_INSET,
+                end = com.music.bitchord.ui.screens.ROW_INSET,
+                bottom = 14.dp,
+            ),
+        )
+    }
 }

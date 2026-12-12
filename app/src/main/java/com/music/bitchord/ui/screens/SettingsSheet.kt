@@ -788,6 +788,11 @@ fun SettingsScreen(
                     )
                 }
             }
+            // JM: ReplayGain from the files' own tags (see jmplayer/JmReplayGain.kt).
+            val jmReplayGainTitle = stringResource(R.string.jm_replaygain)
+            row(jmReplayGainTitle, "replaygain", "loudness", "volume", "album", "track") {
+                BypassedByBitPerfect(bitPerfectReady) { com.music.bitchord.jmplayer.JmReplayGainRow() }
+            }
             val loudnessSpeakerTitle = stringResource(R.string.loudness_off_on_speaker)
             row(loudnessSpeakerTitle, "loudness", "speaker", "normalize") {
                 BypassedByBitPerfect(bitPerfectReady) {
