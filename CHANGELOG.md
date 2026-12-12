@@ -1,0 +1,77 @@
+# JM Player changelog
+
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Every release below came out on 12 December 2026. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 1.1.0 (12 December 2026)
+
+The first release of the 1.1 series, and the biggest one so far. It collects every fix and change made after 1.0.15 into one update.
+
+There are now three tabs: Playing, Queues and Library. Playing is the full player drawn as an ordinary tab, so tapping it slides across like the others instead of rising from the bottom (the pop-up still happens when you tap the mini player on another tab). You can also swipe left or right, on the page or on the top bar, to move between tabs. The app opens on Playing if something was playing when you last closed it, and on Library otherwise.
+
+Folders and Library are one tab now. It opens with your Replay cards, then Play and Shuffle for the whole library, then Folders, Songs, Artists, Albums and Playlists. The big folder picture that took up half the screen is gone. Every folder you open gets its own Songs, Artists and Albums tabs, and an artist or album inside a folder lists only that folder's songs. Search and listening history sit in the top bar. So does a new refresh button, which makes Android re-read any file whose tags you changed in another app, picks up new files and drops deleted ones, so you no longer have to close the app to see a tag edit.
+
+The Queues tab opens on the queue that's playing, over the same colours as the player, with a small cover beside each song. Tap the queue's name to switch to another queue from a dropdown. A pulsing play button on the right of the title row jumps to the song that's playing. Queue settings have moved to Settings.
+
+Every song's menu is the same wherever you open it (Playing, the player's queue, Queues, Library, a folder, search). On top of BitChord's own options it has Stop after this song, Add to a queue (the playing one or a saved one), Share file and Delete file, plus rename, move, copy and file details.
+
+Tapping a search result plays that song straight away, slotted in after the song that was playing. The rest of your queue stays as it was and carries on afterwards.
+
+On a YouTube artist or album page, a song you already have on the phone plays your file instead of YouTube's lower-quality stream. A song counts as yours when the title matches (ignoring brackets, punctuation and capitals), at least one artist is shared, and the lengths are within 4 seconds. Songs you don't have still play from YouTube. Artist pages also end with an On this phone section listing every song by that artist on your phone, with Play and Shuffle to queue them all.
+
+Covers in the player and on page headers are read straight from the song file (or a cover.jpg in its folder) at full resolution, instead of Android's shrunk copy, and the player draws them at 1600px. Lists keep the small copy so scrolling stays smooth.
+
+The notification shows a plain music note instead of the BitChord logo.
+
+It also fixes a crash in 1.0.15 when you tapped the Search button on Library or Folders.
+
+From here on, versions go 1.1.1, 1.1.2 and so on.
+
+## 1.0.15 (12 December 2026)
+
+A small fix to 1.0.14: closing the player's queue now closes its search panel too.
+
+## 1.0.14 (12 December 2026)
+
+The main tabs arrived: Now Playing, Queues, Folders and Library, with a Search button on Library and Folders instead of a Search tab.
+
+The Queues tab lists all your queues. You can open one to look through it, search it, drag songs around, move them or remove them, without switching playback to it.
+
+Queue search works like Musicolet's. Tap a result and the queue scrolls to that song and highlights it; nothing starts playing. The same search is in the player's own queue view.
+
+Songs can now be renamed, moved, copied or deleted, and you can see a file's details. These need Android's All files access. A copy is checked before the original is touched, and leftovers are cleaned up. Delete file is also in the player's menu. Queues and playlists follow a file when it's moved or renamed, and drop it when it's deleted.
+
+## 1.0.13 (12 December 2026)
+
+Every folder, album or playlist you play now gets its own saved queue, up to 20 of them. Starting a new one keeps the old one with its order and where you were in it, and the Queues sheet in the player's menu switches between them.
+
+The player's menu has A-B repeat. Set point A, then point B, and that stretch repeats until you stop it. Tapping the lyric line being sung repeats just that line; tap it again to stop. Both keep working with the screen off and end when another song starts.
+
+The sleep timer can now stop after a set number of songs, as well as after this song or after a set time. The last few seconds fade out even with crossfade off.
+
+Headset button presses are counted: one press plays or pauses, two skip to the next song, three go back, four or more fast-forward, and holding the button fast-forwards. Each one can be changed in Settings, Playback, Headset buttons.
+
+## 1.0.12 (12 December 2026)
+
+Playing a folder, album or playlist now puts every song in it in the queue, instead of BitChord's 25-song window. Songs you've already played stay in the queue, and the whole queue is saved for the next time you open the app. Queue rows have Move to play next and Move to end of queue, and the player's menu has Save queue as playlist.
+
+## 1.0.11 (12 December 2026)
+
+You can now choose which folders count as your library, in Settings, Local Music, Music folders. Only songs inside them are scanned and shown, so WhatsApp audio and call recordings stay out. With no folders chosen, every audio folder counts, as before.
+
+Output now defaults to 32-bit float on wired headphones and USB DACs (the phone speaker stays at 16-bit). ReplayGain reads the track and album gain tags in FLAC files; turn it on in Settings, Playback, with Off, Track or Album.
+
+Each output (phone speaker, each pair of headphones, the car, a USB DAC) now keeps its own equaliser settings, and switches to them when you change output. The Equaliser page names the output you're editing.
+
+## 1.0.10 (12 December 2026)
+
+Removed the parts of BitChord I don't use: the TV and Wear OS apps, the web and backend code, Google Drive backup, Chromecast and SMB network shares. The app no longer offers to open YouTube links, Listen Together invites or shared text. None of this comes back when BitChord updates are merged in.
+
+## 1.0.9 (12 December 2026)
+
+The app is offline first. It opens on your Local Music, shown as folders, and search only looks through songs on the phone. AutoPlay, Start radio, the YouTube home feed and the welcome pages are switched off, and settings for features that are gone are hidden.
+
+## 1.0.6 (12 December 2026)
+
+The first JM Player release. It's BitChord 1.10.1 under a new name and app ID (com.jmplayer.app), with my JM logo as the icon, so it installs alongside BitChord instead of replacing it.
+
+Crashes and errors are saved on the phone, and Settings has Export crash logs to send them on. Check for updates is a button in Settings and only looks when you tap it. Each week a GitHub workflow checks for a new BitChord release and merges it in, but only if it builds; if it doesn't, it opens a pull request and leaves the app alone.
