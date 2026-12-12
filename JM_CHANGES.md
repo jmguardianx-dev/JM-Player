@@ -16,7 +16,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmUpdateCheck.kt` | Manual Check for updates against this repo's releases |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSettingsRows.kt` | The two Settings rows above, built from BitChord's `SettingsRow` |
 | `app/src/main/res/values/jm_strings.xml` | Strings for the above |
-| `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `jm_ic_launcher_foreground.xml` | JM launcher icon |
+| `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `drawable-*dpi/jm_ic_launcher_foreground.png`, `jm_ic_launcher_monochrome.png` | JM launcher icon, cut from the owner's JM logo (gold mark on dark navy; white version for themed icons) |
 | `.github/workflows/upstream-sync.yml` | Weekly BitChord release merge |
 
 ## Hooks into BitChord files
