@@ -298,6 +298,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // A larger YouTube cover than the video has 404s; this
                 // falls back to the size every video has. See the class.
                 add(YouTubeThumbnailFallback())
+                // JM: full-resolution covers for device files in the player.
+                add(com.music.bitchord.jmplayer.JmFullArt(context as android.content.Context))
                 // JM: SMB deleted (SmbCoverFetcher was added here).
                 // Artist signatures are usually SVG, which Coil can't
                 // decode without this. See ArtistSignatureRepository.

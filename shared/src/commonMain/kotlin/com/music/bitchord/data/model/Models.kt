@@ -418,7 +418,8 @@ const val NOTIFICATION_ART_PX = 544
  * fetch could fail on its own — so the two could disagree about whether the
  * track had artwork at all.
  */
-const val PLAYER_ART_PX = 1200
+// JM: 1600, wider than any phone screen, so full-resolution covers stay sharp in the player (BitChord: 1200).
+const val PLAYER_ART_PX = 1600
 
 /** Memory-cache namespace shared by the player and same-resolution widgets. */
 const val PLAYER_ART_MEMORY_CACHE_KEY_EXTRA = "bitchord_player_art_px"

@@ -96,3 +96,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Stop after this song on a song further down the queue pauses when that song ends
 - [ ] Add to a queue adds the song to the end of the chosen queue; Share file opens Android's share sheet
 - [ ] No `.jm-*.tmp` files are left in music folders after moves and copies
+- [ ] Player artwork of a song with a large embedded cover (for example 3000px) is sharp, not soft; list rows still scroll smoothly
