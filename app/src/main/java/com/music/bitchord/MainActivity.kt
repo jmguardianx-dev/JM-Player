@@ -1589,6 +1589,8 @@ private fun BitChordApp(
         scope.launch {
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
+            @Suppress("NAME_SHADOWING")
+            val songs = com.music.bitchord.jmplayer.JmLocalMatch.preferLocal(context, songs) // JM: play the phone's copy over YouTube's
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
@@ -2860,9 +2862,9 @@ private fun BitChordApp(
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
-                if (id != null || com.music.bitchord.jmplayer.JmOffline.ENABLED) { // JM: no YouTube lookup; the Library's page opens
+                if (id != null) {
                     viewModel.openDetail(
-                        id.orEmpty(),
+                        id,
                         name,
                         context.getString(R.string.artist),
                         null,
@@ -3558,6 +3560,31 @@ private fun BitChordApp(
                                                     if (saved && reorderTarget == reordering) reorderTarget = null
                                                 }
                                             },
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                // JM: a YouTube artist page ends with the artist's songs on the phone
+                                jmBottom = if (page.type == BrowseType.ARTIST && !page.browseId.startsWith("local:")) {
+                                    { palette ->
+                                        com.music.bitchord.jmplayer.JmArtistOnPhone(
+                                            artist = page.title,
+                                            palette = palette,
+                                            currentSong = player.song,
+                                            isPlaying = player.isPlaying,
+                                            onPlay = { list, index ->
+                                                playFrom(
+                                                    list,
+                                                    index,
+                                                    QueueSource(
+                                                        context.getString(R.string.jm_on_phone_queue, page.title),
+                                                        PlaybackSourceType.BROWSE,
+                                                        LocalGroups.artistPageId(com.music.bitchord.jmplayer.JmHome.ROOT_ID, page.title),
+                                                    ),
+                                                )
+                                            },
+                                            onLongPress = openSongMenu,
                                         )
                                     }
                                 } else {

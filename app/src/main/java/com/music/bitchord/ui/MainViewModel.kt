@@ -2895,10 +2895,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             openSpotifyPage(browseId, title, subtitle, thumbnailUrl)
             return
         }
-        com.music.bitchord.jmplayer.JmLocalLinks.local(browseId, title, type)?.let { local -> // JM: your files, not YouTube's page
-            openDetail(local, title, subtitle, thumbnailUrl, LocalGroups.typeOf(local) ?: type)
-            return
-        }
         val resolved = browseTypeOf(browseId, type)
         _detailStack.value += DetailPage(
             browseId = browseId,

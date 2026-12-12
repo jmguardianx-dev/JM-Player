@@ -372,6 +372,8 @@ fun DetailScreen(
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
     /** JM: drawn at the head of the page in place of its cover and title (the Library tab's Replay cards). */
     jmTop: (@Composable () -> Unit)? = null,
+    /** JM: drawn at the foot of the page (an artist's songs on the phone). */
+    jmBottom: (@Composable (ArtworkPalette) -> Unit)? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -884,6 +886,7 @@ fun DetailScreen(
                 }
             }
             if (isArtist) aboutItem()
+            jmBottom?.let { bottom -> item(key = "jm-bottom") { bottom(palette) } } // JM:
         }
 
                 if (folder != null && folderState != null && folderState.selecting) {

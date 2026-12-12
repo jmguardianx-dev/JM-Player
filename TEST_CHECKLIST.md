@@ -97,7 +97,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Add to a queue adds the song to the end of the chosen queue; Share file opens Android's share sheet
 - [ ] No `.jm-*.tmp` files are left in music folders after moves and copies
 - [ ] Library: Replay's cards at the top, then Play and Shuffle, then Folders / Songs / Artists / Albums / Playlists tabs; no big folder picture; the bar says Library, with search and listening history buttons
-- [ ] Play a song, tap its artist (and its album) in the player: the page lists your own files, and a song there plays the file (no YouTube); a song you share with another artist shows on both artists' pages
+- [ ] Tap a song's artist in the player: YouTube's artist page opens as before; tapping a top song you have on the phone plays your file (the player shows it as a local file, full quality), and one you don't have plays from YouTube
+- [ ] At the bottom of that artist page, On this phone lists your songs by the artist (joint credits too); Play queues them all, Shuffle plays them shuffled
 - [ ] Edit a song's tags in another app, then tap Refresh at the top of Library or its folder: a spinner, then the new title and cover show without closing the app; a newly copied song appears and a deleted one goes
 - [ ] Open a folder: it has Songs / Artists / Albums tabs; an artist or album there lists only that folder's songs
 - [ ] Swipe left from Library does nothing (it is the last tab); swipe right goes to Queues

@@ -115,4 +115,6 @@
         <item quantity="one">Updated %1$d song</item>
         <item quantity="other">Updated %1$d songs</item>
     </plurals>
+    <string name="jm_on_this_phone">On this phone</string>
+    <string name="jm_on_phone_queue">%1$s, on this phone</string>
 </resources>
