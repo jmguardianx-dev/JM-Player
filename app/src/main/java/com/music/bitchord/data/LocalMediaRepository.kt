@@ -260,6 +260,7 @@ object LocalMediaRepository {
 
                     if (filterNonMusic && !isEligibleLocalMusic(durationMs, displayName, path)) continue
                     if (treeUri.isNotBlank() && !isInFolder(path, chosen)) continue
+                    if (!com.music.bitchord.jmplayer.JmMusicFolders.allows(path)) continue // JM: music folders
 
                     songs.add(columns.song(cursor, videoIdByUri))
                 }

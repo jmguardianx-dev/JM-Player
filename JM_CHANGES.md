@@ -21,6 +21,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOffline.kt` | `JmOffline.ENABLED`: the one switch the Phase 2 offline hooks read |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHome.kt` | The Music tab's root page (`local:all`) and the check for it |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOfflineSettings.kt` | Settings categories hidden in the offline build |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmMusicFolders.kt`, `JmMusicFoldersRows.kt` | Music folders: the chosen folders (own preferences file), the path check the library scan uses, and the Settings rows. Tests in `app/src/test/.../jmplayer/JmMusicFoldersTest.kt` |
 | `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
 
 ## Hooks into BitChord files
@@ -61,6 +62,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | Chromecast | Deleted: `playback/cast/CastOptionsProvider.kt`, the Cast manifest meta-data, play-services-cast-framework, mediarouter. `CastController.kt` and `CastPlayback.kt` are no-op stubs with BitChord's API (Cast is never supported) | 2 |
 | SMB shares | Deleted: `data/smb/SmbClient.kt`, `SmbConnection.kt`, `SmbCoverFetcher.kt`, `SmbTest.kt`, smbj. `SmbRepository.kt` and `playback/SmbDataSource.kt` are stubs (never configured; the routing factory passes straight through). `SmbConfig.kt`: `SmbConnection.invalidate()` call removed. `data/remote/RemoteArtReader.kt`: `smb()` throws. `BitChordApplication.kt`: `SmbCoverFetcher` no longer added to Coil | 2 |
 | `app/src/main/AndroidManifest.xml` | Removed the intent filters for YouTube Music and youtu.be links, Listen Together invite links (`https` and `bitchord://party`) and Share of text. Opening audio files is kept | 2 |
+| `app/src/main/java/com/music/bitchord/data/LocalMediaRepository.kt` | `getLocalMusic` skips files outside JM's music folders (`JmMusicFolders.allows`) | 2 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmMusicFolders.init(this)` | 2 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Local Music: Music folders rows added; BitChord's single Local music folder and Use all audio folders rows hidden | 2 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Local Music reloads when the music folders change | 2 |
 | `.github/workflows/*` | Upstream workflows for backend deploy, web, desktop, TV, contributor bots and issue closer deleted | 1 |
 
 ## Versioning and releases

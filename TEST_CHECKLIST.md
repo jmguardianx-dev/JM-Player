@@ -42,3 +42,5 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] The APK is smaller than v1.0.9's (TV, Wear OS, Cast, Drive and SMB libraries removed)
 - [ ] Output picker shows phone, Bluetooth and USB outputs only (no Cast devices, no watch)
 - [ ] Tapping a YouTube link or sharing text does not offer JM Player; opening an audio file from a file manager does
+- [ ] Settings > Local Music > Music folders: with none added, every song shows; add a folder and only its songs (and subfolders') show in Music, Search and Library; WhatsApp audio and recordings disappear
+- [ ] Removing the last folder brings every song back; the folder list survives an app restart

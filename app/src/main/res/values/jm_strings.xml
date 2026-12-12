@@ -13,4 +13,9 @@
     <string name="jm_export_crash_logs_subtitle">Saves crashes and errors into one file to share in a bug report. Nothing is sent automatically.</string>
     <string name="jm_no_crash_logs">No crashes or errors recorded</string>
     <string name="jm_export_failed">Couldn\'t export crash logs: %1$s</string>
+    <string name="jm_music_folders">Music folders</string>
+    <string name="jm_music_folders_none">All audio folders on this phone. Add folders to use only those.</string>
+    <string name="jm_music_folders_add">Add folder</string>
+    <string name="jm_music_folders_add_subtitle">Only songs inside your music folders are shown and played</string>
+    <string name="jm_music_folders_remove">Remove folder</string>
 </resources>

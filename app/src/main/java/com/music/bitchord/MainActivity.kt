@@ -1109,7 +1109,8 @@ private fun BitChordApp(
             viewModel.reloadLocalDetail(openPage.browseId)
         }
     }
-    LaunchedEffect(localMusicFolderUri, filterNonMusicAudio) {
+    val jmMusicFolders by com.music.bitchord.jmplayer.JmMusicFolders.folders.collectAsStateWithLifecycle() // JM:
+    LaunchedEffect(localMusicFolderUri, filterNonMusicAudio, jmMusicFolders) { // JM: reload on music folder change
         val open = topDetail?.browseId
         if (open == "local:all" || LocalGroups.folderOf(open) == "local:all") {
             viewModel.reloadLocalDetail(open!!)

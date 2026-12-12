@@ -1515,8 +1515,13 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.LOCAL_MUSIC)) SearchableSettingsGroup(search, header = stringResource(R.string.local_music)) {
+            // JM: several music folders (JmMusicFoldersRows) replace BitChord's one folder.
+            val jmMusicFoldersTitle = stringResource(R.string.jm_music_folders)
+            row(jmMusicFoldersTitle, "folder", "offline", "files", "library") {
+                com.music.bitchord.jmplayer.JmMusicFoldersRows()
+            }
             val localMusicFolderTitle = stringResource(R.string.local_music_folder)
-            row(localMusicFolderTitle, "folder", "offline", "files") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(localMusicFolderTitle, "folder", "offline", "files") {
                 SettingsRow(
                     icon = SfIcons.Folder,
                     title = localMusicFolderTitle,
@@ -1525,7 +1530,7 @@ fun SettingsScreen(
                     onClick = { localMusicFolderPicker.launch(null) },
                 )
             }
-            if (localMusicFolderUri.isNotBlank()) {
+            if (localMusicFolderUri.isNotBlank() && !com.music.bitchord.jmplayer.JmOffline.ENABLED) {
                 val useAllAudioFoldersTitle = stringResource(R.string.use_all_audio_folders)
                 row(useAllAudioFoldersTitle, "folder") {
                     SettingsRow(
