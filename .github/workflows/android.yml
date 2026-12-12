@@ -69,13 +69,95 @@ jobs:
             echo "LASTFM_API_KEY=$LASTFM_API_KEY"
             echo "LASTFM_SECRET=$LASTFM_SECRET"
           } > local.properties
-          echo "$KEYSTORE_BASE64" | base64 -d > jmplayer-release.jks
-          {
-            echo "storeFile=jmplayer-release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > keystore.properties
+
+          # Check the key here, in seconds, rather than at the end of a
+          # ten-minute build, and get past the usual secret slips: stray
+          # spaces or line breaks, and a PKCS12 key whose password is the
+          # store password (PKCS12 keeps only one).
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+          jks=jmplayer-release.jks
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$jks" 2>/dev/null || [ ! -s "$jks" ]; then
+            echo "::error::KEYSTORE_BASE64 is not valid base64. Re-create it from the .jks file (for example: base64 -w0 jmplayer-release.jks) and paste the whole output."
+            exit 1
+          fi
+
+          store_pw=""; i=0
+          for cand in "$KEYSTORE_PASSWORD" "$(trim "$KEYSTORE_PASSWORD")" "$KEY_PASSWORD" "$(trim "$KEY_PASSWORD")"; do
+            i=$((i+1))
+            if [ -n "$cand" ] && keytool -list -keystore "$jks" -storepass "$cand" >/dev/null 2>&1; then
+              store_pw="$cand"
+              case $i in
+                2) echo "::warning::KEYSTORE_PASSWORD has extra spaces or line breaks; using it trimmed." ;;
+                3|4) echo "::warning::KEYSTORE_PASSWORD does not open the keystore but KEY_PASSWORD does; using that. Consider fixing KEYSTORE_PASSWORD." ;;
+              esac
+              break
+            fi
+          done
+          if [ -z "$store_pw" ]; then
+            echo "::error::Neither KEYSTORE_PASSWORD nor KEY_PASSWORD opens the keystore in KEYSTORE_BASE64. Either a password secret is wrong, or KEYSTORE_BASE64 is from a different .jks file. Re-enter them from your backup."
+            keytool -list -keystore "$jks" -storepass "$KEYSTORE_PASSWORD" 2>&1 | head -3 || true
+            exit 1
+          fi
+          store_type=$(keytool -list -keystore "$jks" -storepass "$store_pw" 2>/dev/null | sed -n 's/^Keystore type: //p' | head -1)
+          echo "Keystore opens (type ${store_type:-unknown})."
+
+          alias=$(trim "$KEY_ALIAS")
+          if ! keytool -list -keystore "$jks" -storepass "$store_pw" -alias "$alias" >/dev/null 2>&1; then
+            aliases=$(keytool -list -v -keystore "$jks" -storepass "$store_pw" 2>/dev/null | sed -n 's/^Alias name: //p')
+            if [ "$(printf '%s\n' "$aliases" | grep -c .)" = 1 ]; then
+              echo "::warning::KEY_ALIAS does not match the key in the keystore; using its only key, '$aliases'."
+              alias="$aliases"
+            else
+              echo "::error::KEY_ALIAS is not in the keystore. Keys it holds: $(printf '%s ' $aliases)"
+              exit 1
+            fi
+          fi
+
+          key_pw=""; i=0
+          if [ "$(echo "$store_type" | tr '[:upper:]' '[:lower:]')" = pkcs12 ]; then
+            # A PKCS12 keystore has one password for the store and its keys,
+            # and keytool's own check ignores a different key password, so
+            # sign with the store password.
+            if [ "$KEY_PASSWORD" != "$store_pw" ]; then
+              echo "::notice::This is a PKCS12 keystore, which uses one password; signing with the keystore password instead of KEY_PASSWORD."
+            fi
+            key_pw="$store_pw"
+          fi
+          [ -n "$key_pw" ] || for cand in "$KEY_PASSWORD" "$(trim "$KEY_PASSWORD")" "$store_pw"; do
+            i=$((i+1))
+            rm -f "$RUNNER_TEMP/keytest.p12"
+            if [ -n "$cand" ] && keytool -importkeystore -noprompt \
+                 -srckeystore "$jks" -srcstorepass "$store_pw" -srcalias "$alias" -srckeypass "$cand" \
+                 -destkeystore "$RUNNER_TEMP/keytest.p12" -deststoretype pkcs12 \
+                 -deststorepass keytest-only -destkeypass keytest-only >/dev/null 2>&1; then
+              key_pw="$cand"
+              case $i in
+                2) echo "::warning::KEY_PASSWORD has extra spaces or line breaks; using it trimmed." ;;
+                3) echo "::warning::KEY_PASSWORD does not unlock the key; the keystore password does (normal for PKCS12 keystores), so using that." ;;
+              esac
+              break
+            fi
+          done
+          rm -f "$RUNNER_TEMP/keytest.p12"
+          if [ -z "$key_pw" ]; then
+            echo "::error::KEY_PASSWORD does not unlock key '$alias', and neither does the keystore password. Re-enter KEY_PASSWORD from your backup."
+            exit 1
+          fi
+          echo "Signing key '$alias' unlocks."
+
+          # Written by Python so backslashes and other special characters in
+          # the passwords survive the .properties format.
+          STORE_PW="$store_pw" KEY_PW="$key_pw" ALIAS="$alias" python3 - <<'PY'
+          import os
+          def esc(v):
+              out = v.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r')
+              return ('\\' + out) if out[:1] in (' ', '\t') else out
+          with open('keystore.properties', 'w', encoding='utf-8') as f:
+              f.write('storeFile=jmplayer-release.jks\n')
+              f.write('storePassword=' + esc(os.environ['STORE_PW']) + '\n')
+              f.write('keyAlias=' + esc(os.environ['ALIAS']) + '\n')
+              f.write('keyPassword=' + esc(os.environ['KEY_PW']) + '\n')
+          PY
 
       - name: Build signed release APK (phone only)
         run: |
