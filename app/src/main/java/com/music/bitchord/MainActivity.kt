@@ -428,7 +428,6 @@ class MainActivity : AppCompatActivity() {
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
         PlayerDeepLink.consume(intent)
-        com.music.bitchord.jmplayer.JmTabs.openPlayerOnLaunch(this, savedInstanceState) // JM: open on Now Playing
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
@@ -579,7 +578,7 @@ private fun BitChordApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(TAB_HOME) } // JM: Folders under the player
+    var selectedTab by rememberSaveable { mutableIntStateOf(com.music.bitchord.jmplayer.JmTabs.initialTab(context)) } // JM: Playing, or Folders
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -1398,7 +1397,7 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val jmMusicLabel = stringResource(R.string.jm_tab_music) // JM:
     val tabs = remember(jmMusicLabel, homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
-        com.music.bitchord.jmplayer.JmTabs.bottomTabs(context) // JM: Now Playing, Queues, Folders, Library
+        com.music.bitchord.jmplayer.JmTabs.bottomTabs(context) // JM: Playing, Queues, Folders, Library
     }
 
     val scope = rememberCoroutineScope()
@@ -3073,6 +3072,7 @@ private fun BitChordApp(
                     },
                     modifier = Modifier
                         .hazeSource(hazeState)
+                        .then(com.music.bitchord.jmplayer.JmTabs.swipe) // JM: swipe between tabs
                         .then(
                             if (glassActive) {
                                 Modifier
@@ -3565,7 +3565,8 @@ private fun BitChordApp(
                                 },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
-                            TAB_QUEUES -> com.music.bitchord.jmplayer.JmQueuesScreen(controller, player.queue, player.queueIndex, player.isPlaying, listPadding) // JM
+                            TAB_PLAYING -> com.music.bitchord.jmplayer.JmPlayingTab(playerSong, nowPlaying) // JM
+                            TAB_QUEUES -> com.music.bitchord.jmplayer.JmQueuesScreen(controller, player.queue, player.queueIndex, player.isPlaying, listPadding, openSongMenu) // JM
                             TAB_HOME -> HomeScreen(
                                 state = visibleHomeState,
                                 listState = homeListState,
@@ -3956,6 +3957,7 @@ private fun BitChordApp(
                     ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
+                val jmPlayingTab = route == null && detail == null && selectedTab == TAB_PLAYING // JM: the player draws its own top
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
                 val fadeStart = if (artistListState != null) TOP_FADE_START else 0f
                 val fadeRamp = if (artistListState != null) TOP_FADE_RAMP else 1f
@@ -3976,7 +3978,7 @@ private fun BitChordApp(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.gone(jmPlayingTab)), // JM:
                     )
                 } else {
                     TopFadeBlur(
@@ -3984,7 +3986,7 @@ private fun BitChordApp(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
+                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.gone(jmPlayingTab)), // JM:
                     )
                 }
 
@@ -4013,9 +4015,7 @@ private fun BitChordApp(
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
                             selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
-                                if (it.label == "Play") stringResource(R.string.listen_now) else it.label
-                            }
+                            else -> com.music.bitchord.jmplayer.JmTabs.title(tabs, selectedTab, context) // JM: Search has no tab
                         }
                     },
                     // Every page, in either material, uses separated floating
@@ -4047,7 +4047,7 @@ private fun BitChordApp(
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).then(com.music.bitchord.jmplayer.JmTabs.topBar(jmPlayingTab)), // JM: the player draws its own top; swipes change tabs
                     // Only on the Search tab itself, not on anything pushed over it.
                     accessory = if (
                         selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
@@ -4377,8 +4377,7 @@ private fun BitChordApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                val onTabSelected: (Int) -> Unit = tab@{ tapped ->
-                    val index = com.music.bitchord.jmplayer.JmTabs.route(tapped, player.song != null, context) ?: return@tab // JM: Now Playing opens the player
+                val onTabSelected: (Int) -> Unit = com.music.bitchord.jmplayer.JmTabs.register(route == null && (detail == null || jmMusicRoot)) { index -> // JM: swipes select tabs on a tab's own page
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -4414,7 +4413,7 @@ private fun BitChordApp(
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height; com.music.bitchord.jmplayer.JmTabs.barsHeightPx = it.height },
                 ) {
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
@@ -4423,10 +4422,10 @@ private fun BitChordApp(
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = com.music.bitchord.jmplayer.JmTabs.lit(selectedTab), // JM:
                         onTabSelected = onTabSelected,
                         scrollConnection = navBarScroll,
-                        song = player.song,
+                        song = com.music.bitchord.jmplayer.JmTabs.mini(player.song, jmPlayingTab), // JM: no mini player over the player
                         isPlaying = player.isPlaying,
                         isLoading = playPauseBusy,
                         animationsActive = !showNowPlaying,
@@ -4459,11 +4458,11 @@ private fun BitChordApp(
                         // already been bounded by the time it is applied.
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height; com.music.bitchord.jmplayer.JmTabs.barsHeightPx = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QueueActionNoticeHost(queueNotice)
-                    player.song?.let { song ->
+                    com.music.bitchord.jmplayer.JmTabs.mini(player.song, jmPlayingTab)?.let { song -> // JM:
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
@@ -4491,7 +4490,7 @@ private fun BitChordApp(
                     }
                     FloatingBottomBar(
                         tabs = tabs,
-                        selectedIndex = selectedTab,
+                        selectedIndex = com.music.bitchord.jmplayer.JmTabs.lit(selectedTab), // JM:
                         hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onActiveTabTap = onActiveTabTap,
@@ -6637,13 +6636,14 @@ private object PlayerSheetShape : Shape {
 }
 
 // JM: three tabs. Explore and Radio keep their code but are never selected.
-// JM: tabs are Now Playing, Queues, Folders (TAB_HOME), Library; Search has no tab (see jmplayer/JmTabs.kt).
+// JM: tabs are Playing, Queues, Folders (TAB_HOME), Library; Search has no tab (see jmplayer/JmTabs.kt).
 private const val TAB_HOME = com.music.bitchord.jmplayer.JmTabs.FOLDERS
 private const val TAB_EXPLORE = -2
 private const val TAB_RADIO = -3
 private const val TAB_LIBRARY = com.music.bitchord.jmplayer.JmTabs.LIBRARY
 private const val TAB_SEARCH = com.music.bitchord.jmplayer.JmTabs.SEARCH
 private const val TAB_QUEUES = com.music.bitchord.jmplayer.JmTabs.QUEUES
+private const val TAB_PLAYING = com.music.bitchord.jmplayer.JmTabs.PLAYING
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.

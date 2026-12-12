@@ -340,7 +340,7 @@ fun SongActionsMenu(
                 onClick = onAddToQueue,
             )
         }
-        com.music.bitchord.jmplayer.JmQueueMenuRows(jmMenu?.moveToNext, jmMenu?.moveToEnd, palette.accent) // JM: queue moves
+        com.music.bitchord.jmplayer.JmQueueMenuRows(jmMenu, palette.accent) // JM: queue moves, Add to a queue, Stop after this song
         DownloadRow(song, palette, isOffline, onDownload)
         onRemoveFromCache?.let {
             ActionRow(

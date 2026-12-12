@@ -3126,6 +3126,7 @@ fun NowPlayingScreen(
                         .fillMaxSize()
                         .windowInsetsPadding(stableStatusBarInsets())
                         .navigationBarsPadding()
+                        .padding(bottom = com.music.bitchord.jmplayer.LocalJmPlayerBottomInset.current) // JM: clear of the tab bar
                         // Observe unclaimed taps across the whole Canvas. Buttons and
                         // the compact metadata row consume their own taps first; empty
                         // video above or below them toggles the lower deck either way.

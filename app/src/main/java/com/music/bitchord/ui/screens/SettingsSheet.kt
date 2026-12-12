@@ -1801,6 +1801,10 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
                 )
             }
+            // JM: how many saved queues the Queues tab keeps (see jmplayer/JmSavedQueues.kt).
+            row(stringResource(R.string.jm_queues_keep_title), "queue", "queues", "saved", "keep") {
+                com.music.bitchord.jmplayer.JmKeepQueuesRow()
+            }
             val hideSongStatusTitle = stringResource(R.string.hide_song_status)
             row(hideSongStatusTitle, "player", "playing from", "played by") {
                 SettingsRow(

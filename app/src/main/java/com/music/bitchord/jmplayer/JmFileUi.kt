@@ -40,23 +40,25 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
-/** What a song menu offers for the song's file. The player's menu offers Delete only. */
-class JmFileMenu(val song: Song, val deleteOnly: Boolean, val close: () -> Unit)
+/** What a song menu offers for the song's file. */
+class JmFileMenu(val song: Song, val close: () -> Unit)
 
-/** File rows in BitChord's song menu: Rename, Move, Copy, Delete, Details. */
+/** File rows in every song menu: Share, Rename, Move, Copy, Delete, Details. */
 @Composable
 internal fun JmFileRows(menu: JmFileMenu?, accent: Color) {
     menu ?: return
+    val context = LocalContext.current
     fun ask(action: JmFiles.Ask) { menu.close(); JmFiles.request(action) }
-    if (!menu.deleteOnly) {
-        ActionRow(icon = SfIcons.Pencil, label = stringResource(R.string.jm_file_rename), accent = accent) { ask(JmFiles.Ask.Rename(menu.song)) }
-        ActionRow(icon = SfIcons.Folder, label = stringResource(R.string.jm_file_move), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = false)) }
-        ActionRow(icon = SfIcons.ContentCopy, label = stringResource(R.string.jm_file_copy), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = true)) }
+    if (menu.song.localUri != null) {
+        ActionRow(icon = SfIcons.Share, label = stringResource(R.string.jm_file_share), accent = accent) {
+            menu.close(); JmFiles.share(context, menu.song)
+        }
     }
+    ActionRow(icon = SfIcons.Pencil, label = stringResource(R.string.jm_file_rename), accent = accent) { ask(JmFiles.Ask.Rename(menu.song)) }
+    ActionRow(icon = SfIcons.Folder, label = stringResource(R.string.jm_file_move), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = false)) }
+    ActionRow(icon = SfIcons.ContentCopy, label = stringResource(R.string.jm_file_copy), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = true)) }
     ActionRow(icon = SfIcons.Trash, label = stringResource(R.string.jm_file_delete), accent = accent) { ask(JmFiles.Ask.Delete(menu.song)) }
-    if (!menu.deleteOnly) {
-        ActionRow(icon = SfIcons.Info, label = stringResource(R.string.jm_file_details), accent = accent) { ask(JmFiles.Ask.Details(menu.song)) }
-    }
+    ActionRow(icon = SfIcons.Info, label = stringResource(R.string.jm_file_details), accent = accent) { ask(JmFiles.Ask.Details(menu.song)) }
 }
 
 /** Every JM sheet and dialog the main screen hosts, in one call from BitChordApp. */
@@ -64,6 +66,7 @@ internal fun JmFileRows(menu: JmFileMenu?, accent: Color) {
 internal fun JmHosts(controller: MediaController?, playerQueue: List<Song>, viewModel: MainViewModel) {
     JmQueueSwitcherHost(controller, playerQueue)
     JmFilesHost(controller, viewModel)
+    JmQueueTargetHost(controller, playerQueue)
 }
 
 @Composable

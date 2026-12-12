@@ -188,6 +188,13 @@ object JmSavedQueues {
         }
     }
 
+    /** Adds [song] to the end of a saved queue that isn't playing. */
+    suspend fun append(key: String, song: Song) {
+        val snap = snapshot(key) ?: return
+        val entry = song.copy(queueEntryId = java.util.UUID.randomUUID().toString(), queueTier = QueueTier.CONTEXT)
+        saveEdited(key, snap.songs + entry, snap.index, snap.positionMs)
+    }
+
     /** Removes every queue but the one playing. */
     fun clearOthers() {
         val keep = _active.value

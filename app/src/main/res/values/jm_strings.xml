@@ -56,7 +56,7 @@
     <string name="jm_action_fast_forward">Fast-forward 10 s</string>
     <string name="jm_action_rewind">Rewind 10 s</string>
     <string name="jm_action_nothing">Nothing</string>
-    <string name="jm_tab_now_playing">Now Playing</string>
+    <string name="jm_tab_playing">Playing</string>
     <string name="jm_tab_queues">Queues</string>
     <string name="jm_tab_folders">Folders</string>
     <string name="jm_nothing_playing">Nothing played yet. Pick a song in Folders.</string>
@@ -103,4 +103,11 @@
     <string name="jm_access_old_android">File actions need Android 11 or newer.</string>
     <string name="jm_cancel">Cancel</string>
     <string name="jm_ok">OK</string>
+    <string name="jm_file_share">Share file</string>
+    <string name="jm_add_to_a_queue">Add to a queue</string>
+    <string name="jm_added_to_queue">Added to the queue</string>
+    <string name="jm_stop_after_song">Stop after this song</string>
+    <string name="jm_queue_jump">Show the playing song</string>
+    <string name="jm_queue_pick">Choose a queue</string>
+    <string name="jm_queues_keep_title">Saved queues</string>
 </resources>

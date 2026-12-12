@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.R
+import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.screens.SettingsRow
 import kotlinx.coroutines.launch
@@ -152,4 +153,25 @@ private fun JmHeadset.Action.label(): Int = when (this) {
     JmHeadset.Action.FAST_FORWARD -> R.string.jm_action_fast_forward
     JmHeadset.Action.REWIND -> R.string.jm_action_rewind
     JmHeadset.Action.NOTHING -> R.string.jm_action_nothing
+}
+
+/** Settings > Miscellaneous: how many queues the Queues tab keeps. */
+@Composable
+internal fun JmKeepQueuesRow() {
+    val max by JmSavedQueues.maxQueues.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = BitChordIcons.Queue,
+        title = stringResource(R.string.jm_queues_keep, max),
+        subtitle = stringResource(R.string.jm_queues_keep_subtitle),
+        trailing = {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                com.music.bitchord.ui.components.StepButton("\u2212", stringResource(R.string.less), enabled = max > JmSavedQueues.MIN_QUEUES) {
+                    JmSavedQueues.setMaxQueues(max - 1)
+                }
+                com.music.bitchord.ui.components.StepButton("+", stringResource(R.string.more), enabled = max < JmSavedQueues.MAX_QUEUES_LIMIT) {
+                    JmSavedQueues.setMaxQueues(max + 1)
+                }
+            }
+        },
+    )
 }

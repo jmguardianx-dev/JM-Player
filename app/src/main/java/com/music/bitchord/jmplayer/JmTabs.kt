@@ -1,59 +1,165 @@
 package com.music.bitchord.jmplayer
 
 import android.content.Context
-import android.os.Bundle
-import android.widget.Toast
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
-import com.music.bitchord.playback.PlayerDeepLink
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.jmplayer.LocalJmPlayerBottomInset
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
+import kotlin.math.abs
 
 /**
- * JM Player's main tabs (Phase 3): Now Playing, Queues, Folders, Library.
- * Search has no tab; it opens from a button on Library and Folders.
+ * JM Player's main tabs: Playing, Queues, Folders, Library. Search has no tab;
+ * it opens from a button on Library and Folders.
  *
- * Now Playing is BitChord's own full player: its tab opens the player sheet
- * rather than a page of its own, so the player, its gestures and its motion
- * stay exactly as BitChord ships them.
+ * Playing is BitChord's own full player drawn as a tab page, so a tab tap
+ * switches to it like any other tab. The player sheet still rises from the
+ * mini player on the other tabs. Swiping left or right on a tab page moves to
+ * the next or previous tab.
  */
 object JmTabs {
-    const val NOW_PLAYING = 0
+    const val PLAYING = 0
     const val QUEUES = 1
     const val FOLDERS = 2
     const val LIBRARY = 3
     /** Search is shown as a page of its own, with no tab lit. */
     const val SEARCH = -4
+    private const val LAST = LIBRARY
+
+    /** The tab handler BitChordApp builds; swipes go through it too. */
+    private var select: ((Int) -> Unit)? = null
+
+    /** The last real tab shown: Search keeps it lit. */
+    private var lastTab = FOLDERS
+
+    /** Height of the floating bars at the foot of the screen, in pixels. */
+    var barsHeightPx by mutableIntStateOf(0)
 
     fun bottomTabs(context: Context): List<BottomTab> = listOf(
-        BottomTab(context.getString(R.string.jm_tab_now_playing), BitChordIcons.Play),
+        BottomTab(context.getString(R.string.jm_tab_playing), BitChordIcons.Play),
         BottomTab(context.getString(R.string.jm_tab_queues), BitChordIcons.Queue),
         BottomTab(context.getString(R.string.jm_tab_folders), SfIcons.Folder),
         BottomTab(context.getString(R.string.library), BitChordIcons.TabLibrary),
     )
 
-    /**
-     * What a tab tap does. Returns the tab to show, or null when the tap was
-     * handled here: Now Playing opens the player. With nothing to play it says
-     * so and shows Folders instead.
-     */
-    fun route(index: Int, hasSong: Boolean, context: Context): Int? {
-        if (index != NOW_PLAYING) return index
-        if (hasSong) {
-            PlayerDeepLink.request()
-            return null
-        }
-        Toast.makeText(context, R.string.jm_nothing_playing, Toast.LENGTH_SHORT).show()
-        return FOLDERS
+    /** The app opens on Playing when there is a queue to resume, else on Folders. */
+    fun initialTab(context: Context): Int {
+        if (!JmOffline.ENABLED) return FOLDERS
+        val prefs = context.getSharedPreferences("bitchord_last_played", Context.MODE_PRIVATE)
+        return if (prefs.contains("queue")) PLAYING else FOLDERS
     }
 
+    /** Whether a tab's own page is showing, not a page pushed over it. */
+    private var onTabPage = true
+
+    /** Keeps BitChordApp's tab handler for swipes, and hands it back. */
+    fun register(tabPage: Boolean, handler: (Int) -> Unit): (Int) -> Unit {
+        onTabPage = tabPage
+        select = handler
+        return handler
+    }
+
+    /** The mini player's song: none on the Playing tab, where the player itself shows. */
+    fun mini(song: Song?, playingTab: Boolean): Song? = song.takeUnless { playingTab }
+
+    /** Takes a bar out of layout, drawing and touch while [gone]. */
+    fun gone(gone: Boolean): Modifier = if (!gone) Modifier else Modifier.layout { measurable, constraints ->
+        measurable.measure(constraints)
+        layout(0, 0) {}
+    }
+
+    /** The top bar: gone on the Playing tab, and swipeable like the page under it. */
+    fun topBar(gone: Boolean): Modifier = if (gone) gone(true) else swipe
+
+    /** Switches to [tab] the way a tab tap does. */
+    fun show(tab: Int) { select?.invoke(tab) }
+
+    /** The tab the bar lights: Search, which has none, keeps the one it came from. */
+    fun lit(selected: Int): Int {
+        if (selected in PLAYING..LAST) lastTab = selected
+        return lastTab
+    }
+
+    /** The bar title for a tab page. */
+    fun title(tabs: List<BottomTab>, selected: Int, context: Context): String =
+        tabs.getOrNull(selected)?.label ?: context.getString(R.string.search)
+
     /**
-     * The app opens on Now Playing: on a fresh launch with a queue to resume,
-     * the player sheet opens as soon as the player connects.
+     * Swipe left or right across a tab page for the next or previous tab.
+     * Rows that scroll sideways keep their own drags, and pages pushed over a
+     * tab are left alone.
      */
-    fun openPlayerOnLaunch(context: Context, savedInstanceState: Bundle?) {
-        if (!JmOffline.ENABLED || savedInstanceState != null) return
-        val prefs = context.getSharedPreferences("bitchord_last_played", Context.MODE_PRIVATE)
-        if (prefs.contains("queue")) PlayerDeepLink.request()
+    val swipe: Modifier = Modifier.pointerInput(Unit) {
+        val threshold = 72.dp.toPx()
+        var total = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onDragCancel = { total = 0f },
+            onHorizontalDrag = { _, dx -> total += dx },
+            onDragEnd = {
+                if (abs(total) >= threshold && onTabPage) {
+                    val next = (lastTab + if (total < 0) 1 else -1)
+                    if (next in PLAYING..LAST) select?.invoke(next)
+                }
+                total = 0f
+            },
+        )
+    }
+}
+
+/**
+ * The Playing tab: BitChord's player for the song playing or last played,
+ * kept clear of the tab bar. With nothing ever played, a short note pointing
+ * to Folders.
+ */
+@Composable
+internal fun JmPlayingTab(song: Song?, player: @Composable (Song) -> Unit) {
+    if (song == null) {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.jm_nothing_playing),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = { JmTabs.show(JmTabs.FOLDERS) }) {
+                Text(stringResource(R.string.jm_tab_folders))
+            }
+        }
+        return
+    }
+    val density = LocalDensity.current
+    val navBar = WindowInsets.navigationBars.getBottom(density)
+    val inset = with(density) { (JmTabs.barsHeightPx - navBar).coerceAtLeast(0).toDp() }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalJmPlayerBottomInset provides inset) { player(song) }
     }
 }

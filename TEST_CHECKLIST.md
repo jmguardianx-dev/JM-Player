@@ -74,12 +74,17 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] With crossfade and Automix off, "after this song" and "after N songs" fade the last seconds out instead of stopping dead
 - [ ] Headset (wired and Bluetooth): 1 press play/pause, 2 next, 3 previous, 4+ fast-forward; holding fast-forwards
 - [ ] Settings > Playback > Headset buttons: change 2 presses to Rewind 10 s and check it; car play button follows the same counts
-- [ ] The app opens on the player when something was playing before; tabs read Now Playing, Queues, Folders, Library
-- [ ] Now Playing with nothing ever played shows a short note and opens Folders
-- [ ] Queues tab: the playing queue is first; open another and tap Play: it resumes where it was
+- [ ] The app opens on Playing when something was playing before; tabs read Playing, Queues, Folders, Library
+- [ ] Tapping Playing switches to it like the other tabs (no rise from the bottom); the mini player still raises the player from other tabs
+- [ ] Playing with nothing ever played shows a short note and a Folders button
+- [ ] Swipe left or right on a tab's page, and on its top bar, to move between tabs; sideways rows and the player's artwork swipe still work
+- [ ] Notification shows a music note, not the BitChord logo
+- [ ] Queues tab opens on the playing queue, over the player's artwork background, with album art on each row
+- [ ] Queues tab: the dropdown on the queue's name lists every queue; pick another and tap Play: it resumes where it was
+- [ ] Queues tab: the pulsing play button scrolls to the playing song
 - [ ] Queues tab: search a queue, tap a result: the list jumps to that song and highlights it, nothing starts playing
 - [ ] Queues tab: drag a song by its handle, move to play next, move to end, remove; open the queue again: the changes are kept
-- [ ] Queues tab settings: keep up to N queues, show queue history, swipe target all take effect
+- [ ] Settings > Miscellaneous: Saved queues (keep up to N), Show queue history and Play next on swipe all take effect
 - [ ] Player queue: the search icon opens search; tapping a result scrolls the queue to it and tints it; Back closes search, not the player
 - [ ] Search button at the top of Library and Folders opens search
 - [ ] First launch asks for All files access once; Not now leaves playback working
@@ -87,4 +92,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Rename or move a song that's in a playlist and a saved queue: it still plays from both
 - [ ] Moving the song that is playing is refused with a note; copying it works
 - [ ] Player menu > Delete file: confirm; the file is gone, the next song plays, it's gone from queues and playlists
+- [ ] Every song menu (Playing, player queue, Queues, Folders, Library, search) has Stop after this song (songs in the playing queue), Add to a playlist, Add to a queue, Share file and Delete file
+- [ ] Stop after this song on a song further down the queue pauses when that song ends
+- [ ] Add to a queue adds the song to the end of the chosen queue; Share file opens Android's share sheet
 - [ ] No `.jm-*.tmp` files are left in music folders after moves and copies

@@ -35,7 +35,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The four main tabs (Now Playing, Queues, Folders, Library): Now Playing opens BitChord's player sheet; the app opens on it when there is a queue |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The four main tabs (Playing, Queues, Folders, Library): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
+| `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueuesScreen.kt` | Queues tab: every queue (playing first), delete one or all but the playing one, queue settings (how many kept, history, swipe target); review a queue with search, drag to reorder, move and remove |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueEdits.kt` | Where the current song ends up after a move or removal in a saved queue |
 | `sharedUi/.../jmplayer/JmQueueFind.kt` | Queue search (`JmQueueSearch`, also used by the Queues tab) and the player queue's search: a pick scrolls to the song and tints it, it does not play |
@@ -107,7 +109,11 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: Headset buttons rows (`JmHeadsetRows`) | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmHeadset.init(this)` | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs: the tab constants map to `JmTabs`, the bottom bar uses `JmTabs.bottomTabs`, a tap goes through `JmTabs.route`, the tab content gains `TAB_QUEUES`, the top bar gets a Search button on Library and Folders, `onCreate` calls `JmTabs.openPlayerOnLaunch`. `JmHosts` replaces the `JmQueueSwitcherHost` call | 3 |
-| `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet from the Now Playing tab | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet (unused since Playing became a tab page) | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Playing tab: `TAB_PLAYING` content is `JmPlayingTab`; the top bar and its fade are taken out on it (`JmTabs.gone`/`topBar`), the mini player too (`JmTabs.mini`); the tab handler goes through `JmTabs.register` for swipes; the content and top bar take `JmTabs.swipe`; the bars report their height; the bar title and lit tab come from `JmTabs.title` and `JmTabs.lit` (Search has no tab); the Queues tab gets `openSongMenu` | 3 |
+| `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls column pads for `LocalJmPlayerBottomInset` | 3 |
+| `app/src/main/res/drawable/ic_notification_logo.xml` | A music note instead of the BitChord mark (kept ours in upstream sync) | 3 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Miscellaneous: Saved queues row (`JmKeepQueuesRow`) | 3 |
 | `sharedUi/.../ui/player/PlayerQueue.kt` | Queue header gets a search button; the search panel is drawn over the list; rows take the search pick tint | 3 |
 | `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | `JmFileRows` after Song info | 3 |
 | `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmRelink` points playlist rows at a moved or renamed file | 3 |

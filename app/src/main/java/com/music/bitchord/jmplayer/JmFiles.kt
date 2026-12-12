@@ -66,6 +66,22 @@ object JmFiles {
     fun accessIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
 
+    /** Shares the song's file through Android's share sheet. */
+    fun share(context: Context, song: Song) {
+        val uri = song.localUri?.let(Uri::parse) ?: return
+        val mime = song.localPath?.substringAfterLast('.', "")?.lowercase()
+            ?.let { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) } ?: "audio/*"
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TITLE, song.title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(send, song.title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
     /** The same file, whichever of its ids a row kept. */
     fun same(a: Song, b: Song): Boolean =
         (a.localUri != null && a.localUri == b.localUri) ||

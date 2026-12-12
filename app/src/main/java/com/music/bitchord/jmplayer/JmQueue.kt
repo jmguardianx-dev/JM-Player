@@ -12,6 +12,7 @@ import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_ENTRY
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_INDEX
 import com.music.bitchord.playback.EXTRA_QUEUE_MOVE_MEDIA
+import com.music.bitchord.playback.toSong
 import com.music.bitchord.ui.player.QueueBulkAction
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,22 @@ class JmMenuActions(
     val openQueues: (() -> Unit)?,
     val abRepeat: (() -> Unit)? = null,
     val files: JmFileMenu? = null,
+    /** Remove this row from its queue (Queues tab). */
+    val removeFromQueue: (() -> Unit)? = null,
+    /** Pause once this song has played (it must be in the playing queue, now or ahead). */
+    val stopAfter: (() -> Unit)? = null,
+    /** Add the song to the playing queue or a saved one. */
+    val addToQueue: (() -> Unit)? = null,
+)
+
+/** A row of a queue in the Queues tab, whose menu was just asked for. */
+class JmTabRow(
+    val song: Song,
+    val index: Int,
+    val playing: Boolean,
+    val moveToNext: () -> Unit,
+    val moveToEnd: () -> Unit,
+    val remove: () -> Unit,
 )
 
 object JmQueue {
@@ -41,13 +58,18 @@ object JmQueue {
     /** Queue row the song menu was opened on. */
     var menuIndex: Int = -1
 
+    /** Queues tab row the song menu was opened on; matched by identity. */
+    var tabRow: JmTabRow? = null
+
     /** Whether the queue switcher sheet is open. */
     val switcherOpen = MutableStateFlow(false)
 
     /**
-     * The JM rows for a song menu. Queue rows move to play next or the end;
-     * the player's menu opens Queues and saves the whole queue as a playlist.
-     * Built here so BitChord's main screen function stays small.
+     * The JM rows for a song menu. Every song gets Stop after this song (when
+     * it is in the playing queue), Add to a queue and, for a device file, the
+     * file rows. Queue rows add their moves; the player's menu adds Queues,
+     * Save queue as playlist and A-B repeat. Built here so BitChord's main
+     * screen function stays small.
      */
     fun menuActions(
         controller: MediaController?,
@@ -60,15 +82,42 @@ object JmQueue {
     ): JmMenuActions? {
         if (!JmOffline.ENABLED) return null
         val index = menuIndex
-        return if (fromQueue) {
-            JmMenuActions(
+        val files = if (JmFiles.isFile(song)) JmFileMenu(song, close) else null
+        val tab = tabRow?.takeIf { it.song === song && !fromPlayer }
+        val queueIndex = when {
+            fromQueue -> index
+            tab != null -> if (tab.playing) tab.index else -1
+            else -> controller?.let { c ->
+                val current = c.currentMediaItemIndex
+                (current until c.mediaItemCount).firstOrNull { JmFiles.same(c.getMediaItemAt(it).toSong(), song) }
+            } ?: -1
+        }
+        val stopAfter = controller?.let { c ->
+            val current = c.currentMediaItemIndex
+            if (queueIndex >= current && queueIndex >= 0) ({ JmSleep.startSongs(queueIndex - current + 1); close() }) else null
+        }
+        val addToQueue = { close(); JmQueueTarget.pick(song) }
+        return when {
+            tab != null -> JmMenuActions(
+                moveToNext = { tab.moveToNext(); close() },
+                moveToEnd = { tab.moveToEnd(); close() },
+                saveQueue = null,
+                openQueues = null,
+                files = files,
+                removeFromQueue = { tab.remove(); close() },
+                stopAfter = stopAfter,
+                addToQueue = addToQueue,
+            )
+            fromQueue -> JmMenuActions(
                 moveToNext = { controller?.let { moveToNext(it, index, song) }; close() },
                 moveToEnd = { controller?.let { moveToEnd(it, index, song) }; close() },
                 saveQueue = null,
                 openQueues = null,
+                files = files,
+                stopAfter = stopAfter,
+                addToQueue = addToQueue,
             )
-        } else if (fromPlayer) {
-            JmMenuActions(
+            fromPlayer -> JmMenuActions(
                 moveToNext = null,
                 moveToEnd = null,
                 saveQueue = if (queue.isEmpty()) null else ({
@@ -80,12 +129,12 @@ object JmQueue {
                     controller?.let { JmLoop.abPress(it.currentPosition, it.currentMediaItem?.mediaId) }
                     close()
                 },
-                files = if (JmFiles.isFile(song)) JmFileMenu(song, deleteOnly = true, close) else null,
+                files = files,
+                stopAfter = stopAfter,
+                addToQueue = addToQueue,
             )
-        } else if (JmFiles.isFile(song)) {
-            // Folders, Library and search rows: the file actions.
-            JmMenuActions(null, null, null, null, files = JmFileMenu(song, deleteOnly = false, close))
-        } else null
+            else -> JmMenuActions(null, null, null, null, files = files, stopAfter = stopAfter, addToQueue = addToQueue)
+        }
     }
 
     /** How many songs a cold-start queue (headset play with nothing queued) may hold. */

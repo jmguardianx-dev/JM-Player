@@ -10,14 +10,28 @@ import com.music.bitchord.R
 import com.music.bitchord.ui.components.ActionRow
 import com.music.bitchord.ui.icons.SfIcons
 
-/** Queue song menu: Move to play next and Move to end of queue, in BitChord's menu rows. */
+/**
+ * JM rows in the "where it goes next" group of every song menu: queue moves
+ * and Remove from queue for queue rows, Add to a queue, and Stop after this
+ * song for a song in the playing queue.
+ */
 @Composable
-internal fun JmQueueMenuRows(onMoveToNext: (() -> Unit)?, onMoveToEnd: (() -> Unit)?, accent: Color) {
-    onMoveToNext?.let {
+internal fun JmQueueMenuRows(menu: JmMenuActions?, accent: Color) {
+    menu ?: return
+    menu.moveToNext?.let {
         ActionRow(icon = SfIcons.PlayNext, label = stringResource(R.string.jm_queue_move_next), accent = accent, onClick = it)
     }
-    onMoveToEnd?.let {
+    menu.moveToEnd?.let {
         ActionRow(icon = SfIcons.PlayLast, label = stringResource(R.string.jm_queue_move_end), accent = accent, onClick = it)
+    }
+    menu.removeFromQueue?.let {
+        ActionRow(icon = SfIcons.Trash, label = stringResource(R.string.jm_queue_remove_song), accent = accent, onClick = it)
+    }
+    menu.addToQueue?.let {
+        ActionRow(icon = BitChordIcons.Queue, label = stringResource(R.string.jm_add_to_a_queue), accent = accent, onClick = it)
+    }
+    menu.stopAfter?.let {
+        ActionRow(icon = SfIcons.SleepTimer, label = stringResource(R.string.jm_stop_after_song), accent = accent, onClick = it)
     }
 }
 

@@ -1,6 +1,18 @@
 package com.music.bitchord.jmplayer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.ui.graphics.Color
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.player.ArtworkMeshBackdrop
+import com.music.bitchord.ui.player.rememberArtworkMesh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -76,10 +88,11 @@ import kotlin.math.roundToInt
 private const val PLAYING = "\u0000playing"
 
 /**
- * The Queues tab (Phase 3): every saved queue, the playing one first, plus
- * queue settings. Opening a queue reviews it without switching playback:
- * search it, reorder by the handle, move or remove songs. Tapping a song in a
- * queue that isn't playing switches to that queue and plays from it.
+ * The Queues tab: opens on the playing queue, over the same artwork backdrop
+ * as the player. The title is a menu of every queue; the pulsing button finds
+ * the playing song. Search a queue, reorder by the handle, and use the song
+ * menu for everything else. Tapping a song in a queue that isn't playing
+ * switches to that queue and plays from it.
  */
 @Composable
 internal fun JmQueuesScreen(
@@ -88,126 +101,120 @@ internal fun JmQueuesScreen(
     playerIndex: Int,
     isPlaying: Boolean,
     contentPadding: PaddingValues,
+    openSongMenu: (Song) -> Unit,
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = openKey != null) { openKey = null }
     val active by JmSavedQueues.active.collectAsStateWithLifecycle()
-    val key = openKey
-    if (key == null) {
-        QueueList(playerQueue, playerIndex, contentPadding) { openKey = it }
-    } else {
-        val playing = key == PLAYING || key == active
-        QueueReview(
-            key = key,
-            playing = playing,
-            controller = controller,
-            playerQueue = playerQueue,
-            playerIndex = playerIndex,
-            isPlaying = isPlaying,
-            contentPadding = contentPadding,
-            onBack = { openKey = null },
+    val queues by JmSavedQueues.queues.collectAsStateWithLifecycle()
+    // A queue that was removed, or became the playing one, falls back to the playing queue.
+    val chosen = openKey?.takeIf { k -> k != active && queues.any { it.key == k } }
+    BackHandler(enabled = chosen != null) { openKey = null }
+    val key = chosen ?: active ?: PLAYING
+    val art = playerQueue.getOrNull(playerIndex)?.thumbnailUrl
+    val mesh = rememberArtworkMesh(art)
+    Box(Modifier.fillMaxSize()) {
+        ArtworkMeshBackdrop(mesh, Modifier.fillMaxSize())
+        // The player's colours: light text over the artwork's dark wash.
+        val scheme = MaterialTheme.colorScheme.copy(
+            background = Color.Transparent,
+            onBackground = Color.White,
+            onSurface = Color.White,
+            onSurfaceVariant = Color.White.copy(alpha = 0.7f),
+            outline = Color.White.copy(alpha = 0.2f),
         )
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+            QueueReview(
+                key = key,
+                playing = chosen == null,
+                controller = controller,
+                playerQueue = playerQueue,
+                playerIndex = playerIndex,
+                isPlaying = isPlaying,
+                contentPadding = contentPadding,
+                onChoose = { openKey = it },
+                openSongMenu = openSongMenu,
+            )
+        }
     }
 }
 
+/** The queue title as a menu of every queue: the playing one first, the rest with a bin. */
 @Composable
-private fun QueueList(
-    playerQueue: List<Song>,
-    playerIndex: Int,
-    contentPadding: PaddingValues,
-    onOpen: (String) -> Unit,
-) {
+private fun QueuePicker(title: String, currentKey: String, playerQueue: List<Song>, onChoose: (String?) -> Unit) {
     val queues by JmSavedQueues.queues.collectAsStateWithLifecycle()
     val active by JmSavedQueues.active.collectAsStateWithLifecycle()
-    val others = queues.filter { it.key != active }
-    val playingInfo = queues.firstOrNull { it.key == active }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item {
-            Text(
-                text = stringResource(R.string.jm_tab_queues),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 8.dp),
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable { open = true }.padding(vertical = 4.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(Icons.Rounded.ArrowDropDown, stringResource(R.string.jm_queue_pick), tint = Color.White)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val playingTitle = queues.firstOrNull { it.key == active }?.title
+                ?: playerQueue.firstOrNull()?.playbackSource ?: stringResource(R.string.jm_queue_untitled)
+            if (playerQueue.isNotEmpty()) DropdownMenuItem(
+                text = { QueueItemText(playingTitle, stringResource(R.string.jm_queue_playing, pluralStringResource(R.plurals.song_count_plural, playerQueue.size, playerQueue.size)), current = currentKey == (active ?: PLAYING)) },
+                onClick = { open = false; onChoose(null) },
             )
-        }
-        if (playerQueue.isNotEmpty()) {
-            item(key = "playing") {
-                QueueRow(
-                    title = playingInfo?.title ?: playerQueue.getOrNull(playerIndex)?.playbackSource
-                        ?: stringResource(R.string.jm_queue_untitled),
-                    detail = listOfNotNull(
-                        pluralStringResource(R.plurals.song_count_plural, playerQueue.size, playerQueue.size),
-                        playerQueue.getOrNull(playerIndex)?.title,
-                    ).joinToString(" · "),
-                    playing = true,
-                    onClick = { onOpen(active ?: PLAYING) },
-                    onRemove = null,
-                )
-                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-            }
-        }
-        itemsIndexed(others, key = { _, q -> q.key }) { _, queue ->
-            QueueRow(
-                title = queue.title,
-                detail = listOfNotNull(
-                    pluralStringResource(R.plurals.song_count_plural, queue.songCount, queue.songCount),
-                    queue.currentTitle,
-                ).joinToString(" · "),
-                playing = false,
-                onClick = { onOpen(queue.key) },
-                onRemove = { JmSavedQueues.remove(queue.key) },
-            )
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
-        }
-        if (playerQueue.isEmpty() && others.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.jm_queues_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+            val others = queues.filter { it.key != active }
+            others.forEach { queue ->
+                DropdownMenuItem(
+                    text = { QueueItemText(queue.title, listOfNotNull(pluralStringResource(R.plurals.song_count_plural, queue.songCount, queue.songCount), queue.currentTitle).joinToString(" · "), current = currentKey == queue.key) },
+                    onClick = { open = false; onChoose(queue.key) },
+                    trailingIcon = {
+                        IconButton(onClick = { JmSavedQueues.remove(queue.key); if (currentKey == queue.key) onChoose(null) }) {
+                            Icon(SfIcons.Trash, stringResource(R.string.jm_queue_remove), modifier = Modifier.size(18.dp))
+                        }
+                    },
                 )
             }
+            if (others.isNotEmpty()) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.jm_queues_clear_others)) },
+                    leadingIcon = { Icon(SfIcons.Trash, null, modifier = Modifier.size(18.dp)) },
+                    onClick = { open = false; JmSavedQueues.clearOthers(); onChoose(null) },
+                )
+            }
+            if (playerQueue.isEmpty() && others.isEmpty()) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.jm_queues_empty)) }, onClick = { open = false }, enabled = false)
+            }
         }
-        if (others.isNotEmpty()) {
-            item { ActionRow(SfIcons.Trash, stringResource(R.string.jm_queues_clear_others)) { JmSavedQueues.clearOthers() } }
-        }
-        item { QueueSettings() }
     }
 }
 
 @Composable
-private fun QueueSettings() {
-    val max by JmSavedQueues.maxQueues.collectAsStateWithLifecycle()
-    val showHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
-    val swipeNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
+private fun QueueItemText(title: String, detail: String, current: Boolean) {
     Column {
-        SheetHeading(stringResource(R.string.jm_queue_settings).uppercase(Locale.getDefault()))
-        SettingsRow(
-            title = stringResource(R.string.jm_queues_keep, max),
-            subtitle = stringResource(R.string.jm_queues_keep_subtitle),
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StepButton("−", stringResource(R.string.less), enabled = max > JmSavedQueues.MIN_QUEUES) {
-                        JmSavedQueues.setMaxQueues(max - 1)
-                    }
-                    StepButton("+", stringResource(R.string.more), enabled = max < JmSavedQueues.MAX_QUEUES_LIMIT) {
-                        JmSavedQueues.setMaxQueues(max + 1)
-                    }
-                }
-            },
-        )
-        SettingsRow(
-            title = stringResource(R.string.show_queue_history),
-            trailing = { IosSwitch(checked = showHistory, onCheckedChange = AppSettings::setShowQueueHistory) },
-            onClick = { AppSettings.setShowQueueHistory(!showHistory) },
-        )
-        SettingsRow(
-            title = stringResource(R.string.jm_queue_swipe),
-            value = stringResource(if (swipeNext) R.string.jm_queue_move_next else R.string.jm_queue_swipe_end),
-            onClick = { AppSettings.setSwipeToPlayNext(!swipeNext) },
-        )
+        Text(title, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A play button that pulses while music plays; it finds the playing song in the list. */
+@Composable
+private fun PulsingPlayButton(pulsing: Boolean, onClick: () -> Unit) {
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val scale by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "scale",
+    )
+    IconButton(onClick = onClick) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .graphicsLayer { val s = if (pulsing) scale else 1f; scaleX = s; scaleY = s }
+                .background(Color.White.copy(alpha = 0.22f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(BitChordIcons.Play, stringResource(R.string.jm_queue_jump), tint = Color.White, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
@@ -220,7 +227,8 @@ private fun QueueReview(
     playerIndex: Int,
     isPlaying: Boolean,
     contentPadding: PaddingValues,
-    onBack: () -> Unit,
+    onChoose: (String?) -> Unit,
+    openSongMenu: (Song) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val queues by JmSavedQueues.queues.collectAsStateWithLifecycle()
@@ -264,32 +272,43 @@ private fun QueueReview(
             val timeline = playerQueue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             JmSavedQueues.switchTo(key, c, timeline, startIndex = i, play = true)
+            onChoose(null)
         }
+    }
+    fun menu(i: Int, song: Song) {
+        JmQueue.tabRow = JmTabRow(
+            song = song,
+            index = i,
+            playing = playing,
+            moveToNext = {
+                if (playing) controller?.let { JmQueue.moveToNext(it, i, song) }
+                else move(i, if (i < current) current else current + 1)
+            },
+            moveToEnd = { if (playing) controller?.let { JmQueue.moveToEnd(it, i, song) } else move(i, songs.lastIndex) },
+            remove = { remove(i) },
+        )
+        openSongMenu(song)
     }
 
     val listState = rememberLazyListState()
     var query by rememberSaveable(key) { mutableStateOf("") }
     var highlight by remember(key) { mutableIntStateOf(-1) }
-    LaunchedEffect(highlight) {
+    var jumps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(highlight, jumps) {
         if (highlight >= 0) {
-            listState.animateScrollToItem(highlight)
+            listState.animateScrollToItem((highlight - 2).coerceAtLeast(0))
             delay(2_500)
             highlight = -1
         }
     }
-    LaunchedEffect(key) { if (current in songs.indices) listState.scrollToItem(current) }
-    var menuFor by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(key, songs.isNotEmpty()) { if (current in songs.indices) listState.scrollToItem((current - 2).coerceAtLeast(0)) }
     var dragFrom by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 22.dp, end = 10.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                QueuePicker(title, key, playerQueue, onChoose)
                 Text(
                     text = if (playing) stringResource(R.string.jm_queue_playing, pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size))
                     else pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size),
@@ -298,7 +317,10 @@ private fun QueueReview(
                 )
             }
             if (!playing && songs.isNotEmpty()) {
-                TextButton(onClick = { playFrom(current) }) { Text(stringResource(R.string.jm_queue_play_this)) }
+                TextButton(onClick = { playFrom(current) }) { Text(stringResource(R.string.jm_queue_play_this), color = Color.White) }
+            }
+            if (songs.isNotEmpty()) {
+                PulsingPlayButton(pulsing = playing && isPlaying) { query = ""; highlight = current; jumps++ }
             }
         }
         QueueSearchField(query) { query = it }
@@ -313,10 +335,11 @@ private fun QueueReview(
                     // Shows where the song is; never plays it.
                     SongRow(
                         song = songs[i],
-                        trackNumber = i + 1,
+                        rowBackground = Color.Transparent,
                         isCurrent = i == current,
                         isPlaying = playing && isPlaying,
-                        onClick = { query = ""; highlight = i },
+                        activeTint = Color.White,
+                        onClick = { query = ""; highlight = i; jumps++ },
                     )
                 }
             }
@@ -333,18 +356,22 @@ private fun QueueReview(
                             .zIndex(if (dragging) 1f else 0f)
                             .graphicsLayer { translationY = if (dragging) dragOffset else 0f }
                             .background(
-                                if (i == highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                else MaterialTheme.colorScheme.background,
+                                when {
+                                    i == highlight -> Color.White.copy(alpha = 0.22f)
+                                    dragging -> Color.Black.copy(alpha = 0.35f)
+                                    else -> Color.Transparent
+                                },
                             ),
                     ) {
                         SongRow(
                             song = song,
-                            trackNumber = i + 1,
+                            rowBackground = Color.Transparent,
                             isCurrent = i == current,
                             isPlaying = playing && isPlaying,
+                            activeTint = Color.White,
                             onClick = { playFrom(i) },
-                            onLongPress = { menuFor = i },
-                            onMore = { menuFor = i },
+                            onLongPress = { menu(i, song) },
+                            onMore = { menu(i, song) },
                             trailing = {
                                 Icon(
                                     Icons.Rounded.DragHandle,
@@ -370,23 +397,6 @@ private fun QueueReview(
                                 )
                             },
                         )
-                        DropdownMenu(expanded = menuFor == i, onDismissRequest = { menuFor = -1 }) {
-                            if (i != current) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.jm_queue_move_next)) }, onClick = {
-                                    menuFor = -1
-                                    if (playing) controller?.let { JmQueue.moveToNext(it, i, song) }
-                                    else move(i, if (i < current) current else current + 1)
-                                })
-                            }
-                            DropdownMenuItem(text = { Text(stringResource(R.string.jm_queue_move_end)) }, onClick = {
-                                menuFor = -1
-                                if (playing) controller?.let { JmQueue.moveToEnd(it, i, song) } else move(i, songs.lastIndex)
-                            })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.jm_queue_remove_song)) }, onClick = {
-                                menuFor = -1
-                                remove(i)
-                            })
-                        }
                     }
                 }
             }
