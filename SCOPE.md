@@ -36,9 +36,11 @@ The bottom bar is rebuilt around listening, Musicolet-style. Each tab reuses Bit
    - Delete queues, or clear all but the one playing
    - Set queue options: how many queues to keep, whether played songs stay visible, what a swipe on a queue row does
    - The player's own queue view stays as it is, for the queue playing now
-3. **Folders.** The local folder browser, which is today's first tab, moved here. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (always with confirmation), and see file details. Any change to a song file uses the safe write flow.
+3. **Folders.** The local folder browser, which is today's first tab, moved here. Besides browsing and playing, you can work with the files: rename, move or copy them to another music folder, delete them (deleted straight away after a confirmation; there is no recycle bin), and see file details. Any change to a song file uses the safe write flow.
 
-The mini player stays on the other tabs; tapping it goes to Now Playing. Library (Songs, Albums, Artists, Playlists) and Search stay as further tabs after these three (see Open questions).
+4. **Library.** Songs, Albums, Artists and Playlists, as today. There is no Search tab: search is a button at the top of Library and Folders, and still searches only the local library.
+
+The mini player stays on the other tabs; tapping it goes to Now Playing.
 
 Settings tabs kept in full: **Appearance** and **Performance**, along with every playback, crossfade and Automix setting. Only settings for removed features (accounts, YouTube, Spotify, Discord, Listen Together, Drive) are hidden.
 
@@ -52,7 +54,7 @@ The local library becomes the home screen, with folders as the main way in.
 | Songs, Albums, Artists | Exists | Kept as is |
 | Playlists | Exists | Kept, plus the additions under Playlists |
 | Home screen | YouTube feed today | Replaced by the local library |
-| Search | Searches YouTube | Searches only the local library |
+| Search | Searches YouTube | Searches only the local library, from a button at the top of Library and Folders rather than its own tab |
 | Genre view | Not in BitChord | Not added; genre stays available in auto playlists, rules and filters |
 | Library scan | Exists | Kept; reads tags from Android's media index |
 
@@ -266,7 +268,7 @@ Phases 1 and 2 come first, while a Claude subscription is still active. Each pha
 
 1. **Foundation:** fork, new app ID and name, auto-update and build Action, signing key with backup, crash logs, test checklist, `JM_CHANGES.md`
 2. **Offline build:** switch off everything under Removed, make the local library the home screen, folders first, 32-bit float default, ReplayGain, EQ per output device
-3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls, then the main tabs: Now Playing first, Queues second, Folders third with file actions
+3. **Queues:** full-length queue, multiple saved queues, queue switcher, A-B repeat and lyric line loop, both sleep timer types, headset button controls, then the main tabs: Now Playing, Queues, Folders with file actions, Library with search
 4. **Playlists:** M3U import and export, folder to playlist, auto playlists, auto-mapping with match report, backup export, automatic backups and restore
 5. **Lyrics:** sidecar `.lrc` support, bulk embed, word-by-word then line-timed lookup, lyrics editor that writes to the file, tag editor, library health check, duplicate finder
 6. **Artwork:** permanent motion art store, cover fetching, Download for offline
@@ -274,7 +276,5 @@ Phases 1 and 2 come first, while a Claude subscription is still active. Each pha
 
 ## Open questions
 
-- [ ] Main tabs: keep Library and Search as the fourth and fifth tabs, or fold them into Folders (for example, Search at the top of Folders)?
-- [ ] Folders file actions: should Delete move files to a JM Player recycle bin first, so a mistake can be undone?
 
 - [ ] Lyrics stuck in Musicolet: try LRCLIB for the pending 400–500 songs, and redo what it can't find?
