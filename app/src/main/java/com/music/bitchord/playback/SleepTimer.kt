@@ -53,6 +53,7 @@ object SleepTimer {
     val isRunning: Boolean get() = deadline.value != null || afterTrack.value
 
     fun start(minutes: Int) {
+        com.music.bitchord.jmplayer.JmSleep.reset() // JM: ends a song count
         afterTrack.value = false
         this.minutes.value = minutes
         deadline.value = SystemClock.elapsedRealtime() + minutes * 60_000L
@@ -60,12 +61,14 @@ object SleepTimer {
 
     /** Pause once the track playing right now finishes. */
     fun startAfterTrack() {
+        com.music.bitchord.jmplayer.JmSleep.reset() // JM: ends a song count
         minutes.value = null
         deadline.value = null
         afterTrack.value = true
     }
 
     fun cancel() {
+        com.music.bitchord.jmplayer.JmSleep.reset() // JM: ends a song count
         minutes.value = null
         deadline.value = null
         afterTrack.value = false

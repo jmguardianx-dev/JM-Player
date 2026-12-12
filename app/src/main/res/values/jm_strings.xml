@@ -34,5 +34,27 @@
     <string name="jm_ab_set_b">A-B repeat: set B here</string>
     <string name="jm_ab_stop">Stop repeating</string>
     <string name="jm_ab_line">Line %1$s</string>
+    <string name="jm_sleep_after_songs">After a number of songs</string>
+    <string name="jm_sleep_songs_subtitle">The song playing now counts as the first</string>
+    <plurals name="jm_songs_left">
+        <item quantity="one">%d song left</item>
+        <item quantity="other">%d songs left</item>
+    </plurals>
+    <plurals name="jm_song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="jm_headset_buttons">Headset buttons</string>
+    <string name="jm_headset_subtitle">Wired and Bluetooth headsets, and car play buttons. Tap a row to change it. Holding the button fast-forwards.</string>
+    <string name="jm_headset_1">Headset button: 1 press</string>
+    <string name="jm_headset_2">2 presses</string>
+    <string name="jm_headset_3">3 presses</string>
+    <string name="jm_headset_4">4 or more presses</string>
+    <string name="jm_action_play_pause">Play or pause</string>
+    <string name="jm_action_next">Next song</string>
+    <string name="jm_action_previous">Previous song</string>
+    <string name="jm_action_fast_forward">Fast-forward 10 s</string>
+    <string name="jm_action_rewind">Rewind 10 s</string>
+    <string name="jm_action_nothing">Nothing</string>
     <string name="jm_eq_for">For %1$s. Each output keeps its own equalizer.</string>
 </resources>

@@ -69,3 +69,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] A-B repeat ends when another song starts
 - [ ] Lyrics: tap the line being sung: it repeats; tap it again: it stops; tap another line: it jumps there as before
 - [ ] A line loop still lines up with a lyrics offset set
+- [ ] Sleep timer > After a number of songs > 3: the menu row counts down (3, 2 songs left, then After this song) and playback pauses after the third song
+- [ ] Sleep timer by time (presets or Custom, set in hours and minutes) fades out and pauses
+- [ ] With crossfade and Automix off, "after this song" and "after N songs" fade the last seconds out instead of stopping dead
+- [ ] Headset (wired and Bluetooth): 1 press play/pause, 2 next, 3 previous, 4+ fast-forward; holding fast-forwards
+- [ ] Settings > Playback > Headset buttons: change 2 presses to Rewind 10 s and check it; car play button follows the same counts

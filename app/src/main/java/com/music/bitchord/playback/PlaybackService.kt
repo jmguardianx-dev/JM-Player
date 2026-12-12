@@ -1434,6 +1434,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         com.music.bitchord.jmplayer.JmLoopDriver.attach(scope) { mediaSession?.player } // JM: A-B repeat and lyric line loop
+        com.music.bitchord.jmplayer.JmSleep.attach(scope) { mediaSession?.player } // JM: sleep fade when crossfade is off
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
             com.music.bitchord.data.innertube.Innertube.cookie = com.music.bitchord.auth.AuthStore(this).cookie
@@ -4560,7 +4561,7 @@ class PlaybackService : MediaLibraryService() {
         if (ended && SleepTimer.afterTrack.value) {
             pauseActiveForSleep()
             SleepTimer.cancel()
-        }
+        } else if (ended) com.music.bitchord.jmplayer.JmSleep.onSongEnded() // JM: sleep after N songs
         if (exoPlayer.isPlaying) registerCurrentPlay()
         savePlaybackState(exoPlayer)
         convertVideosAround(exoPlayer)
@@ -8662,6 +8663,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         com.music.bitchord.jmplayer.JmLoopDriver.detach() // JM
+        com.music.bitchord.jmplayer.JmSleep.detach() // JM
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
         queueUndoRestoreBatch = null
@@ -9518,6 +9520,14 @@ class PlaybackService : MediaLibraryService() {
      * Handles browsing and content resolution for Android Auto and other MediaBrowser clients.
      */
     private inner class MediaLibraryCallback : MediaLibrarySession.Callback {
+
+        // JM: headset button press counts (see jmplayer/JmHeadset.kt)
+        override fun onMediaButtonEvent(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            intent: Intent,
+        ): Boolean = com.music.bitchord.jmplayer.JmHeadset.handle(intent, session.player) ||
+            super.onMediaButtonEvent(session, controllerInfo, intent)
 
         override fun onConnect(
             session: MediaSession,

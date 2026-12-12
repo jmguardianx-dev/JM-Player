@@ -155,6 +155,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
         AppSettings.init(this, authStore)
         com.music.bitchord.jmplayer.JmSavedQueues.init(this) // JM: saved queues
+        com.music.bitchord.jmplayer.JmHeadset.init(this) // JM: headset buttons
         com.music.bitchord.jmplayer.JmEqProfiles.start(this) // JM: EQ per output device (after AppSettings)
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.

@@ -793,6 +793,10 @@ fun SettingsScreen(
             row(jmReplayGainTitle, "replaygain", "loudness", "volume", "album", "track") {
                 BypassedByBitPerfect(bitPerfectReady) { com.music.bitchord.jmplayer.JmReplayGainRow() }
             }
+            // JM: headset button press counts (see jmplayer/JmHeadset.kt).
+            row(stringResource(R.string.jm_headset_buttons), "headset", "button", "bluetooth", "car", "press") {
+                com.music.bitchord.jmplayer.JmHeadsetRows()
+            }
             val loudnessSpeakerTitle = stringResource(R.string.loudness_off_on_speaker)
             row(loudnessSpeakerTitle, "loudness", "speaker", "normalize") {
                 BypassedByBitPerfect(bitPerfectReady) {

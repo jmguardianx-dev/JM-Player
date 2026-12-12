@@ -619,7 +619,12 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
     // A running timer no preset matches is a custom one: the row ticks and names it.
     val custom = chosen?.takeIf { it !in SleepTimer.PRESETS }
     var pickingCustom by remember { mutableStateOf(false) }
+    var jmPickingSongs by remember { mutableStateOf(false) } // JM: sleep after N songs
 
+    if (jmPickingSongs) {
+        com.music.bitchord.jmplayer.JmSleepSongsPage(palette.divider, palette.accent, onBack = { jmPickingSongs = false }, onStarted = onBack) // JM
+        return
+    }
     if (pickingCustom) {
         CustomSleepTimerPage(
             palette = palette,
@@ -655,6 +660,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             SleepTimer.startAfterTrack()
             onBack()
         }
+        com.music.bitchord.jmplayer.JmSleepSongsOption(palette.accent) { jmPickingSongs = true } // JM: sleep after N songs
         SleepTimer.PRESETS.forEach { minutes ->
             SleepOption(
                 label = if (minutes == 60) {
@@ -686,7 +692,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             iconTint = palette.accent,
         )
 
-        if (chosen != null || afterTrack) {
+        if (chosen != null || afterTrack || com.music.bitchord.jmplayer.JmSleep.songsLeft.value > 1) { // JM: or a song count
             ActionRow(SfIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
                 SleepTimer.cancel()
                 onBack()
@@ -701,7 +707,8 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
  * sub-page, not a page's.
  */
 @Composable
-private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit) {
+// JM: internal, reused by the songs page
+internal fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit) {
     val colors = iosMenuColors()
     Row(
         modifier = Modifier
@@ -807,7 +814,8 @@ private fun CustomSleepTimerPage(
 }
 
 @Composable
-private fun StepButton(
+// JM: internal, reused by the songs page
+internal fun StepButton(
     label: String,
     contentDescription: String,
     enabled: Boolean,
@@ -853,6 +861,7 @@ private fun SleepOption(
 /** What the sleep timer row shows on the right, or null when none is armed. */
 @Composable
 private fun sleepTimerStatus(): String? {
+    com.music.bitchord.jmplayer.jmSleepSongsStatus()?.let { return it } // JM: songs left
     val afterTrack by SleepTimer.afterTrack.collectAsStateWithLifecycle()
     return sleepTimerCountdown() ?: stringResource(R.string.after_this_song).takeIf { afterTrack }
 }

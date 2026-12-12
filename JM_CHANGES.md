@@ -31,6 +31,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLoop.kt` | A-B repeat and lyric line loop: what is looped, in player time, and the rules for menu presses and line taps. In the shared UI module so the lyrics panel can reach it. Tests: `JmLoopTest.kt` |
 | `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLyricTap.kt` | Wraps BitChord's tap-to-seek on a synced line: tap the sung line to loop it, again to stop |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmLoopDriver.kt` | Runs the loop in the playback service (works with the screen off): seeks back to A at B; another song ends the loop |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSleep.kt` | Sleep after N songs: counts finished songs and hands the last one to BitChord's "after this song". Fades the last 8 s out when crossfade and Automix are off (BitChord fades only through the crossfade). Tests: `JmSleepHeadsetTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
 
 ## Hooks into BitChord files
@@ -91,6 +94,11 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmSavedQueues.init(this)` | 3 |
 | `sharedUi/.../ui/player/PlayerLyrics.kt` | `LyricPlayhead.jmOffsetMs` exposes the lyrics offset; `LyricsPanel` wraps `onSeekToLine` with `jmLyricTap` | 3 |
 | `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | `onCreate` attaches `JmLoopDriver` to the session's player; `onDestroy` detaches it | 3 |
+| `app/src/main/java/com/music/bitchord/playback/SleepTimer.kt` | `start`, `startAfterTrack` and `cancel` end a JM song count | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | A song ending moves the song count on (after BitChord's own after-this-song check); `JmSleep` fade attached in `onCreate`; `MediaLibraryCallback.onMediaButtonEvent` hands play/pause presses to `JmHeadset` | 3 |
+| `app/src/main/java/com/music/bitchord/ui/components/SongActionsMenu.kt` | Sleep timer picker: "After a number of songs" row, its page, its value on the menu row, and Turn off timer for a count; `SleepTimerHeader` and `StepButton` made `internal` for the JM page | 3 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: Headset buttons rows (`JmHeadsetRows`) | 3 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmHeadset.init(this)` | 3 |
 
 ## Versioning and releases
 

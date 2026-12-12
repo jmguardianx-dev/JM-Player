@@ -120,3 +120,36 @@ internal fun JmReplayGainRow() {
 @Composable
 internal fun jmEqForLabel(): String? =
     JmEqProfiles.currentLabel.collectAsStateWithLifecycle().value?.let { stringResource(R.string.jm_eq_for, it) }
+
+/**
+ * Settings > Playback: what 1, 2, 3 and 4+ presses of the headset button do.
+ * Tapping a row moves it to the next action.
+ */
+@Composable
+internal fun JmHeadsetRows() {
+    val actions by JmHeadset.actions.collectAsStateWithLifecycle()
+    val titles = listOf(
+        R.string.jm_headset_1, R.string.jm_headset_2, R.string.jm_headset_3, R.string.jm_headset_4,
+    )
+    actions.forEachIndexed { i, action ->
+        SettingsRow(
+            icon = if (i == 0) SfIcons.SmartButton else null,
+            title = stringResource(titles[i]),
+            subtitle = if (i == 0) stringResource(R.string.jm_headset_subtitle) else null,
+            value = stringResource(action.label()),
+            onClick = {
+                val all = JmHeadset.Action.entries
+                JmHeadset.set(i + 1, all[(all.indexOf(action) + 1) % all.size])
+            },
+        )
+    }
+}
+
+private fun JmHeadset.Action.label(): Int = when (this) {
+    JmHeadset.Action.PLAY_PAUSE -> R.string.jm_action_play_pause
+    JmHeadset.Action.NEXT -> R.string.jm_action_next
+    JmHeadset.Action.PREVIOUS -> R.string.jm_action_previous
+    JmHeadset.Action.FAST_FORWARD -> R.string.jm_action_fast_forward
+    JmHeadset.Action.REWIND -> R.string.jm_action_rewind
+    JmHeadset.Action.NOTHING -> R.string.jm_action_nothing
+}
