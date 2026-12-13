@@ -122,8 +122,16 @@ object JmTabs {
      */
     fun fadeGone(playingTab: Boolean): Modifier = gone(playingTab || queuesOnTop)
 
-    /** The top bar: gone on the Playing tab, and swipeable like the page under it. */
-    fun topBar(gone: Boolean): Modifier = if (gone) gone(true) else swipe
+    /**
+     * The top bar: gone on the Playing tab, and swipeable like the page under
+     * it. Not on the Queues tab: its header (the queue picker) sits in the
+     * bar's row, and the bar's swipe handler took the taps meant for it.
+     */
+    fun topBar(gone: Boolean): Modifier = when {
+        gone -> gone(true)
+        queuesOnTop -> Modifier
+        else -> swipe
+    }
 
     /** Switches to [tab] the way a tab tap does. */
     fun show(tab: Int) { select?.invoke(tab) }

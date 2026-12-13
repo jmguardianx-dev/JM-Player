@@ -10,6 +10,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,7 +74,15 @@ internal object JmTagFields {
     fun common(values: List<String?>): String? = values.map { it.orEmpty() }.distinct().singleOrNull()
 }
 
-private fun decodeSmall(bytes: ByteArray, px: Int = 400): Bitmap? = runCatching {
+/** "W × H" of a picture; the size is read from the image itself when the tag's own fields are 0 (common). */
+private fun sizeOf(pic: JmFlacTags.Picture): String {
+    if (pic.width > 0 && pic.height > 0) return "${pic.width} × ${pic.height}"
+    val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    runCatching { BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, b) }
+    return if (b.outWidth > 0 && b.outHeight > 0) "${b.outWidth} × ${b.outHeight}" else ""
+}
+
+private fun decodeSmall(bytes: ByteArray, px: Int = 1000): Bitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     var sample = 1
@@ -77,6 +91,7 @@ private fun decodeSmall(bytes: ByteArray, px: Int = 400): Bitmap? = runCatching 
 }.getOrNull()
 
 /** Tag editor for one song or many; each change is written into the FLAC files. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     val context = LocalContext.current
@@ -108,7 +123,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             }
             val firstCover = flacs.firstOrNull()?.let { JmFlacTags.read(File(it))?.cover }
             currentCover = firstCover?.let { decodeSmall(it.data) }
-            coverText = firstCover?.let { "${it.width} × ${it.height}" }
+            coverText = firstCover?.let(::sizeOf)
             paths = flacs
         }
     }
@@ -156,54 +171,58 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     }) {
         progress?.let { (done, total) -> LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth()) }
         if (paths == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@JmToolScreen }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            if (paths?.isEmpty() == true) {
-                Text(stringResource(R.string.jm_tools_not_flac), color = MaterialTheme.colorScheme.error)
-                return@Column
-            }
+        if (paths?.isEmpty() == true) {
+            Text(stringResource(R.string.jm_tools_not_flac), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
+            return@JmToolScreen
+        }
+        // Cover, fixed at the top and big; it shrinks while the keyboard is up so the field being typed stays in view.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (skipped > 0) {
                 Text(stringResource(R.string.jm_tag_skipped, skipped), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!many) {
                 Text(songs.first().localPath?.substringAfterLast('/').orEmpty(), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
             }
-            // Cover.
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val shown = if (removeCover) null else newCoverBitmap ?: currentCover
-                Surface(Modifier.size(112.dp).clip(RoundedCornerShape(10.dp)), color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (shown != null) Image(shown.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(112.dp))
-                        else Text(stringResource(R.string.jm_tag_no_cover), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val size = when {
-                        removeCover -> stringResource(R.string.jm_tag_cover_removed)
-                        newCover != null -> "${newCover!!.width} × ${newCover!!.height} · " + stringResource(R.string.jm_tag_cover_new)
-                        else -> coverText.orEmpty()
-                    }
-                    if (size.isNotEmpty()) Text(size, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
-                    OutlinedButton(enabled = !finding, onClick = {
-                        finding = true
-                        scope.launch {
-                            val s = songs.first()
-                            val artist = values["ALBUMARTIST"].orEmpty().ifBlank { values["ARTIST"].orEmpty() }.ifBlank { s.artist }
-                            val album = values["ALBUM"].orEmpty().ifBlank { s.albumName.orEmpty() }
-                            val pic = JmCoverFetch.find(artist, album, values["TITLE"].orEmpty().ifBlank { s.title })
-                            finding = false
-                            if (pic == null) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
-                            else { newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false }
-                        }
-                    }) { Text(stringResource(if (finding) R.string.jm_tag_cover_finding else R.string.jm_tag_cover_find)) }
-                    if (currentCover != null || newCover != null) {
-                        TextButton(onClick = { removeCover = true; newCover = null; newCoverBitmap = null }) {
-                            Text(stringResource(R.string.jm_tag_cover_remove), color = MaterialTheme.colorScheme.error)
-                        }
-                    }
+            val shown = if (removeCover) null else newCoverBitmap ?: currentCover
+            val side = if (WindowInsets.isImeVisible) 96.dp else 300.dp
+            Surface(Modifier.padding(top = 4.dp).size(side).clip(RoundedCornerShape(12.dp)), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (shown != null) Image(shown.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    else Text(stringResource(R.string.jm_tag_no_cover), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            val size = when {
+                removeCover -> stringResource(R.string.jm_tag_cover_removed)
+                newCover != null -> listOf(sizeOf(newCover!!), stringResource(R.string.jm_tag_cover_new)).filter { it.isNotEmpty() }.joinToString(" · ")
+                else -> coverText.orEmpty()
+            }
+            if (size.isNotEmpty()) Text(size, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp))
+            FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
+                OutlinedButton(enabled = !finding, onClick = {
+                    finding = true
+                    scope.launch {
+                        val s = songs.first()
+                        val artist = values["ALBUMARTIST"].orEmpty().ifBlank { values["ARTIST"].orEmpty() }.ifBlank { s.artist }
+                        val album = values["ALBUM"].orEmpty().ifBlank { s.albumName.orEmpty() }
+                        val pic = JmCoverFetch.find(artist, album, values["TITLE"].orEmpty().ifBlank { s.title })
+                        finding = false
+                        if (pic == null) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
+                        else { newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false }
+                    }
+                }) { Text(stringResource(if (finding) R.string.jm_tag_cover_finding else R.string.jm_tag_cover_find)) }
+                if (currentCover != null || newCover != null) {
+                    TextButton(onClick = { removeCover = true; newCover = null; newCoverBitmap = null }) {
+                        Text(stringResource(R.string.jm_tag_cover_remove), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+        HorizontalDivider()
+        // Fields scroll on their own below the cover.
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             for (f in JmTagFields.all) {
                 if (many && f.onlyOne) continue
                 OutlinedTextField(

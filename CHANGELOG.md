@@ -2,6 +2,11 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.1 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Queues tab: the queue name drop-down at the top opens again (the tab swipe on the bar was catching the tap).
+- Tag editor: the cover shows its real size instead of 0 × 0, the picture is much bigger (it shrinks while you type), and the tag fields scroll on their own under it.
+
 ## 1.3.1 (13 December 2026)
 
 ### ReplayGain scanner
