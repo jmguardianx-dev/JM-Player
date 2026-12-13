@@ -39,8 +39,9 @@ import java.util.Locale
  * figures are read when the app goes to or comes back from the background
  * (a few cheap reads of the process's own counters), and every two seconds
  * only while the Performance page is open. When the app isn't running there
- * is no process, so nothing is read at all. Everything is about the current
- * run and is forgotten when the app closes.
+ * is no process, so nothing is read at all. The figures for this run are
+ * forgotten when the app closes; each stretch also goes into [JmPerfLog],
+ * the by-day history.
  *
  * Android only lets its own battery screen split battery use by app. What
  * can be shown here is how far the phone's battery fell while JM Player was
@@ -105,23 +106,40 @@ object JmPerf {
 
     /** Ends the stretch that was on screen ([wasForeground]) or in the background, and starts the other. */
     @Synchronized
-    private fun closeStretch(wasForeground: Boolean) {
+    private fun closeStretch(wasForeground: Boolean, sampleMemory: Boolean = wasForeground) {
         val now = SystemClock.elapsedRealtime()
+        val wallEnd = System.currentTimeMillis()
         val cpu = Process.getElapsedCpuTime()
         val context = app
         val level = context?.let(::battery)
+        val ms = now - stretchStart
+        val cpuUsed = cpu - stretchCpu
         if (wasForeground) {
-            foregroundMs += now - stretchStart; cpuForegroundMs += cpu - stretchCpu
+            foregroundMs += ms; cpuForegroundMs += cpuUsed
         } else {
-            backgroundMs += now - stretchStart; cpuBackgroundMs += cpu - stretchCpu
+            backgroundMs += ms; cpuBackgroundMs += cpuUsed
         }
         val drop = batteryDrop(level)
         if (wasForeground) batteryForeground += drop else batteryBackground += drop
         stretchStart = now
         stretchCpu = cpu
         stretchBattery = level?.first
-        // Off the main thread: reading memory can take a few milliseconds.
-        if (wasForeground) kotlinx.coroutines.GlobalScope.launch(Dispatchers.Default) { samplePss() }
+        // Off the main thread: reading memory and writing the day log can take a few milliseconds.
+        if (context != null) kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+            JmPerfLog.init(context)
+            JmPerfLog.add(wallEnd - ms, wallEnd, wasForeground, cpuUsed, drop.toFloat())
+            if (sampleMemory) samplePss()
+            JmPerfLog.save()
+        }
+    }
+
+    /**
+     * Hands the stretch so far to the day log without changing anything else:
+     * at each song change, when the player closes, and every half minute while
+     * the Performance page is open. Nothing runs on a timer otherwise.
+     */
+    fun checkpoint() {
+        if (app != null) closeStretch(wasForeground = started > 0, sampleMemory = false)
     }
 
     /** Battery fallen since the stretch began; a phone on charge counts nothing. */
@@ -137,6 +155,7 @@ object JmPerf {
         Debug.getMemoryInfo(info)
         val pss = info.totalPss.toLong()
         if (pss > peakPssKb) peakPssKb = pss
+        JmPerfLog.peak(pss)
         return pss
     }
 
@@ -208,8 +227,10 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var snap by remember { mutableStateOf<JmPerf.Snapshot?>(null) }
     LaunchedEffect(Unit) {
-        // Refreshed only while this page is open.
+        // Refreshed only while this page is open; the day log gets the time so far every half minute.
+        var tick = 0
         while (true) {
+            if (tick++ % 15 == 0) JmPerf.checkpoint()
             snap = withContext(Dispatchers.Default) { JmPerf.snapshot(context.applicationContext) }
             delay(2000)
         }
@@ -237,9 +258,12 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
                 }
             }
         }
+        item(key = "history") {
+            Box(Modifier.jmAppear(1)) { JmPerfHistory() }
+        }
         item(key = "memory") {
-            Column(Modifier.jmAppear(1)) {
-                JmHeader(stringResource(R.string.jm_perf_memory))
+            Column(Modifier.jmAppear(2)) {
+                JmHeader(stringResource(R.string.jm_perf_this_run_memory))
                 JmCard {
                     PerfRow(R.string.jm_perf_ram_now, JmPerf.mb(s.pssKb))
                     JmDivider(16.dp)
@@ -252,8 +276,8 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
             }
         }
         item(key = "cpu") {
-            Column(Modifier.jmAppear(2)) {
-                JmHeader(stringResource(R.string.jm_perf_cpu))
+            Column(Modifier.jmAppear(3)) {
+                JmHeader(stringResource(R.string.jm_perf_this_run_cpu))
                 JmCard {
                     PerfRow(R.string.jm_perf_cpu_total, JmPerf.duration(s.cpuMs), JmPerf.load(s.cpuMs, s.runMs))
                     JmDivider(16.dp)
@@ -265,8 +289,8 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
             }
         }
         item(key = "battery") {
-            Column(Modifier.jmAppear(3)) {
-                JmHeader(stringResource(R.string.jm_perf_battery))
+            Column(Modifier.jmAppear(4)) {
+                JmHeader(stringResource(R.string.jm_perf_this_run_battery))
                 JmCard {
                     s.batteryNow?.let { PerfRow(R.string.jm_perf_battery_now, "$it%") ; JmDivider(16.dp) }
                     PerfRow(R.string.jm_perf_battery_fell, "${s.batteryUsed}%", JmPerf.duration(s.runMs))
@@ -295,7 +319,7 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
             }
         }
         item(key = "how") {
-            Box(Modifier.jmAppear(4).padding(bottom = 24.dp)) { JmFooter(stringResource(R.string.jm_perf_how)) }
+            Box(Modifier.jmAppear(5).padding(bottom = 24.dp)) { JmFooter(stringResource(R.string.jm_perf_how)) }
         }
     }
 }

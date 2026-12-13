@@ -66,6 +66,7 @@ object JmTagWriter {
      */
     fun onTrack(context: Context, item: androidx.media3.common.MediaItem?) {
         val app = context.applicationContext
+        JmPerf.checkpoint() // the Performance page's day log, at each song change and when the player closes
         serviceScope.launch {
             val path = item?.let(::pathOfItem) ?: item?.mediaMetadata?.extras
                 ?.getString(com.music.bitchord.playback.EXTRA_LOCAL_URI)?.let { JmLrc.pathOf(app, android.net.Uri.parse(it)) }

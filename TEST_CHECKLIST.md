@@ -229,3 +229,12 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Not found songs open the tag editor
 - [ ] Select three songs in No genre > Find genre looks up only those three
 - [ ] Offline: Find genres says nothing was found and writes nothing
+
+## Next release additions (performance history)
+
+- [ ] Settings > About > Performance: History card shows Week by default with today's bar highlighted
+- [ ] Use the app and play music for a while, reopen the page: today's bar grows; on screen (blue) and background (teal) both show
+- [ ] Day: 24 hourly bars; Month: calendar shaded by use, today in bold; tapping a day opens its Day view
+- [ ] Arrows move back and forward; forward is greyed on the current period; back is greyed before the first recorded day
+- [ ] Battery switch shows battery points instead of time; totals below match the shown period
+- [ ] Force-stop the app, reopen: earlier days are still there

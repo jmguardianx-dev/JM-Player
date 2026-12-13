@@ -515,7 +515,7 @@
     <string name="jm_perf_battery_android">Android\'s battery use for JM Player</string>
     <string name="jm_perf_battery_foot">How far the phone\'s battery fell while JM Player was running, which includes the screen and other apps. Only Android\'s own page can say how much was JM Player\'s.</string>
     <string name="jm_perf_battery_foot_charged">How far the phone\'s battery fell while JM Player was running, leaving out time on charge. It includes the screen and other apps; only Android\'s own page can say how much was JM Player\'s.</string>
-    <string name="jm_perf_how">These figures cover this run of the app and are read only when you switch to or away from it, and every two seconds while this page is open. Nothing is measured when JM Player isn\'t running.</string>
+    <string name="jm_perf_how">The This run figures cover the app since it last started. Everything is read only when you switch to or away from the app, at each song change, and every two seconds while this page is open. Nothing is measured when JM Player isn\'t running.</string>
     <string name="jm_motion_section">Motion art</string>
     <string name="jm_motion_with">Albums with motion art</string>
     <string name="jm_motion_without">Albums without motion art</string>
@@ -614,4 +614,27 @@
     <string name="jm_genre_looking">Looking up %1$d of %2$d</string>
     <string name="jm_genre_find">Find genres online (%1$d songs)</string>
     <string name="jm_genre_find_sub">Looks each song up in Apple Music and keeps only its genre. Nothing is saved until you check them.</string>
+
+    <!-- Performance history -->
+    <string name="jm_perf_history">History</string>
+    <string name="jm_perf_span_day">Day</string>
+    <string name="jm_perf_span_week">Week</string>
+    <string name="jm_perf_span_month">Month</string>
+    <string name="jm_perf_measure_time">Time</string>
+    <string name="jm_perf_measure_battery">Battery</string>
+    <string name="jm_perf_earlier">Earlier</string>
+    <string name="jm_perf_later">Later</string>
+    <string name="jm_perf_today">Today</string>
+    <string name="jm_perf_yesterday">Yesterday</string>
+    <string name="jm_perf_this_week">This week</string>
+    <string name="jm_perf_this_month">This month</string>
+    <string name="jm_perf_total">Total</string>
+    <string name="jm_perf_daily_average">Daily average</string>
+    <string name="jm_perf_avg_line">Average %1$s</string>
+    <string name="jm_perf_battery_fell_total">Battery fell</string>
+    <string name="jm_perf_cpu_time">Processor time</string>
+    <string name="jm_perf_this_run_memory">Memory, this run</string>
+    <string name="jm_perf_this_run_cpu">Processor, this run</string>
+    <string name="jm_perf_this_run_battery">Battery, this run</string>
+    <string name="jm_perf_history_foot">Time JM Player was running, on screen and in the background (mostly playing music), and how far the phone\'s battery fell meanwhile, which includes the screen and other apps. Time on charge counts no battery. Tap a day in the week or month to open it. Kept on this phone for 400 days.</string>
 </resources>

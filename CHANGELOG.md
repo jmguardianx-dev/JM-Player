@@ -12,6 +12,19 @@ Library health > Tags > No genre has a new Find genres online row (and a Find ge
 
 Nothing is written until you check the results. The Genres found page lists each song with its genre and how it was matched (exact recording, same artist and title, or same album). Tap a genre to change it, from Apple's other genres for that song, the genres already in your library, or by typing; it can apply to the whole album. Untick any you don't want, then Save. Songs with no match are listed separately and open the tag editor.
 
+### Performance history
+
+The Performance page (Settings > About) now keeps a history by day, like the phone's screen time page. Choose Day, Week or Month and move back with the arrows.
+
+- **Day:** a bar for each hour.
+- **Week:** a bar for each day, with a dashed line for the average.
+- **Month:** a calendar where each day is shaded by how much it was used.
+- **Tap a day** in the week or month to open it.
+- **Time and Battery switch** the chart between time JM Player was running (on screen in blue, in the background in teal) and how far the battery fell meanwhile.
+- **Totals for the shown period:** time on screen and in the background, the battery each took, processor time and the most memory used. Week and month show the daily average at the top.
+
+The history is kept on the phone for 400 days. It is updated when you switch to or away from the app, at each song change, when the player closes, and every half minute while the page is open; there's no timer otherwise. The figures for the current run are still there, now headed "this run".
+
 ## 1.3.0 (13 December 2026)
 
 The first release of the 1.3 series.

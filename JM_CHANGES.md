@@ -234,6 +234,8 @@ Other 1.3 changes inside `jmplayer`: `JmFlacTags.lyricsFields` writes LYRICS, UN
 
 Find genres: new `JmGenreFetch` (Apple Music catalogue by ISRC, then artist and title, then the public iTunes search; keeps only the genre; album-mates share a genre) and `JmGenreReview` (review page and change-genre dialog), shown from `JmHealthScreen`'s No genre list. Writes go through `JmTagWriter.write` with only `GENRE` set. `JmMotionFinder.artistOk` is now `internal` so both share the artist gate. No hooks in BitChord files. Test `JmGenreFetchTest`.
 
+Performance history: new `JmPerfLog` (by-day and by-hour log in `files/jm_perf_days.json`, 400 days, stretches split by hour and midnight) and `JmPerfHistory` (Day / Week / Month charts and calendar) on `JmPerformanceScreen`. `JmPerf.closeStretch` hands each stretch to the log on IO; new `JmPerf.checkpoint()` is called from `JmTagWriter.onTrack` (song changes and player close, through the existing PlaybackService hook) and every 30 s while the page is open. No new hooks in BitChord files. Test `JmPerfLogTest`.
+
 ## Versioning and releases
 
 - Version is `<versionName from jmplayer.properties>.<patch>`, for example `1.1.0`. The workflow sets the patch to one more than the highest `v<versionName>.N` release, or 0 for the first, so releases go 1.1.0, 1.1.1, ... Raising `versionName` starts a new series at .0. Releases up to v1.0.15 used the build number as the last part instead.
