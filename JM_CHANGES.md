@@ -275,7 +275,10 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 - Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
 - Voice search on the phone itself ("Play … on JM Player" through the Assistant, `MEDIA_PLAY_FROM_SEARCH` into MainActivity) still goes through BitChord's YouTube search. In the car it is local since Phase 7.
 
-### Next release
+### 1.4.0
+
+`jmplayer.properties` `versionName=1.4`.
+
 
 Network gate: `Http.kt` (shared) gains `jmGate`, `jmLog`, `jmGateInterceptor` (first interceptor on `baseClient`, so `Http.client` and `Http.transportClient` and everything built from them) and `jmOffInterceptor(feature)` (`// JM:`). The gate interceptor is added to Coil's client (`BitChordApplication`), `QuickJsExecutor.syncHttpClient` and the JioSaavn Ktor engine; the off interceptor to Listen Together, Last.fm and Kizzy (Discord: `KizzyRPC` both clients, `DiscordWebSocket`, now `HttpClient(OkHttp)`). `SpotifyToken.harvestViaWebView` asks `JmNet.check` before its web page. New `JmNet` (installed in `BitChordApplication.onCreate` right after `JmCrashLog`): decides (always-off hosts, `JmNet.Pass` tag, else `JmOnline.enabled`), logs to `files/jm_network_log.json` (2,000, path without query), `featureOf` by host; `JmOnline.read` reads the switch without touching settings (for the early install). `JmUpdateCheck` tags its request with `Pass`; `JmCoverFetch` and `JmGenreFetch` (HttpURLConnection) call `JmNet.check` / `done`. `JmNetScreen` (Network activity, `JmTools.Tool.Network`, row in `JmOnlineRows`). Dead integrations kept as code (woven through `PlaybackService` and `MainActivity`), refused by the gate.
 
