@@ -99,6 +99,11 @@ object JmReplayGain {
         cache.remove(mediaId)
     }
 
+    /** Forget every file's tags (after ReplayGain tags were written), so they are read again. */
+    fun forgetAll() {
+        cache.clear()
+    }
+
     private fun isLocal(id: String): Boolean = id.startsWith("content://") || id.startsWith("file://")
 
     /** The gain to apply in dB, peak-limited so the result never clips. */

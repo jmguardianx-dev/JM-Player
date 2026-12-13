@@ -96,6 +96,10 @@ object JmTagWriter {
             val ok = result.isSuccess
             if (ok) {
                 pendingFile(path)?.let { it.delete(); coverFile(path)?.delete() }
+                // Only the tags changed: sound quality results and loudness measurements still hold.
+                JmQuality.restamp(path)
+                JmLoudness.restamp(path)
+                if (edit.set.keys.any { it.startsWith("REPLAYGAIN_", ignoreCase = true) }) JmReplayGain.forgetAll()
                 rescan(context, listOf(path))
             }
             if (ok) Outcome.SAVED else Outcome.FAILED

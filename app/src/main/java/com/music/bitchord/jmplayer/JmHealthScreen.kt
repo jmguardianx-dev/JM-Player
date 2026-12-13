@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,7 +97,7 @@ private val sections = listOf(
     R.string.jm_health_sec_art to listOf(JmHealth.Issue.NO_COVER, JmHealth.Issue.SMALL_COVER),
     R.string.jm_health_sec_tags to listOf(
         JmHealth.Issue.NO_ARTIST, JmHealth.Issue.NO_ALBUM, JmHealth.Issue.NO_GENRE,
-        JmHealth.Issue.NO_YEAR, JmHealth.Issue.NO_TRACK, JmHealth.Issue.NO_REPLAYGAIN,
+        JmHealth.Issue.NO_YEAR, JmHealth.Issue.NO_TRACK,
     ),
 )
 
@@ -120,6 +121,9 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val scanning by JmLibraryScan.progress.collectAsStateWithLifecycle()
     val quality by JmQuality.results.collectAsStateWithLifecycle()
     val checking by JmQuality.progress.collectAsStateWithLifecycle()
+    val rgRun by JmLoudness.progress.collectAsStateWithLifecycle()
+    val rgLast by JmLoudness.last.collectAsStateWithLifecycle()
+    LaunchedEffect(rgLast) { rgLast?.let { report(context, it); JmLoudness.clearLast() } }
     var coverMin by remember { mutableStateOf(500) }
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
@@ -249,6 +253,41 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                         }
                     }
                 }
+            }
+        }
+
+        item(key = "replaygain") {
+            Column(Modifier.jmAppear(5).animateContentSize()) {
+                JmHeader(stringResource(R.string.jm_rg_section))
+                JmCard {
+                    val missing = counts[JmHealth.Issue.NO_REPLAYGAIN] ?: 0
+                    IssueRow(JmHealth.Issue.NO_REPLAYGAIN, missing) { open = JmHealth.Issue.NO_REPLAYGAIN }
+                    JmDivider(58.dp)
+                    val run = rgRun
+                    if (run != null) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.jm_rg_measuring, run.done, run.total), style = MaterialTheme.typography.bodyLarge)
+                                    Text(stringResource(R.string.jm_rg_written, run.written), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                TextButton(onClick = { JmLoudness.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
+                            }
+                            val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "rg")
+                            LinearProgressIndicator(progress = { p }, color = JmTint.Green, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
+                        }
+                    } else if (missing == 0) {
+                        JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_rg_all), null)
+                    } else {
+                        JmRowShell(
+                            SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
+                            stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
+                            accent = true,
+                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
+                    }
+                }
+                JmFooter(stringResource(R.string.jm_rg_footer))
             }
         }
 

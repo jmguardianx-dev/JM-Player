@@ -137,6 +137,13 @@ object JmQuality {
 
     fun stop() { job?.cancel() }
 
+    /** After [JmTagWriter] changed only [path]'s tags: the result still holds for the new file date. */
+    fun restamp(path: String) {
+        val r = _results.value[path] ?: return
+        _results.value = _results.value + (path to r.copy(stamp = stamp(File(path))))
+        scope.launch { save() }
+    }
+
     /** Checks one song now (the detail page's Check again). */
     suspend fun checkOne(context: Context, item: JmLibraryScan.Item): Result? = withContext(Dispatchers.IO) {
         init(context)
@@ -328,6 +335,65 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
             }
         }
         return if (got == 0 && ended) null else out to got
+    }
+
+    /**
+     * Decodes the whole song from the start and hands each buffer to [onBlock]
+     * as interleaved samples in -1..1 (frames, channels). Stops early when
+     * [stop] says so. False when the decoder failed or was stopped.
+     */
+    fun stream(stop: () -> Boolean, onBlock: (FloatArray, Int, Int) -> Unit): Boolean {
+        extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        codec.flush()
+        var scratch = FloatArray(8192)
+        var inputDone = false
+        val info = MediaCodec.BufferInfo()
+        var idle = 0
+        while (true) {
+            if (stop()) return false
+            if (!inputDone) {
+                val i = codec.dequeueInputBuffer(5_000)
+                if (i >= 0) {
+                    val buf = codec.getInputBuffer(i)!!
+                    val size = extractor.readSampleData(buf, 0)
+                    if (size < 0) {
+                        codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        inputDone = true
+                    } else {
+                        codec.queueInputBuffer(i, 0, size, extractor.sampleTime, 0)
+                        extractor.advance()
+                    }
+                }
+            }
+            val o = codec.dequeueOutputBuffer(info, 5_000)
+            when {
+                o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> takeFormat(codec.outputFormat)
+                o >= 0 -> {
+                    idle = 0
+                    if (info.size > 0) {
+                        val b = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
+                        b.position(info.offset); b.limit(info.offset + info.size)
+                        val bytesPer = when (encoding) { AudioFormat.ENCODING_PCM_FLOAT, 22 -> 4; 21 -> 3; else -> 2 }
+                        val count = info.size / bytesPer
+                        if (scratch.size < count) scratch = FloatArray(count)
+                        when (encoding) {
+                            AudioFormat.ENCODING_PCM_FLOAT -> b.asFloatBuffer().get(scratch, 0, count)
+                            22 -> { val ib = b.asIntBuffer(); for (k in 0 until count) scratch[k] = ib.get() / 2147483648f }
+                            21 -> for (k in 0 until count) {
+                                val lo = b.get().toInt() and 0xFF; val mid = b.get().toInt() and 0xFF; val hi = b.get().toInt()
+                                scratch[k] = ((hi shl 16) or (mid shl 8) or lo) / 8388608f
+                            }
+                            else -> { val sb = b.asShortBuffer(); for (k in 0 until count) scratch[k] = sb.get() / 32768f }
+                        }
+                        onBlock(scratch, count / channels, channels)
+                    }
+                    val end = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    codec.releaseOutputBuffer(o, false)
+                    if (end) return true
+                }
+                else -> if (inputDone && ++idle > 400) return false // the decoder stopped answering
+            }
+        }
     }
 
     private fun copy(b: java.nio.ByteBuffer, out: FloatArray, start: Int): Int {
