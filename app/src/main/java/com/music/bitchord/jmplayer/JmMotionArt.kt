@@ -91,6 +91,43 @@ object JmMotionArt {
         _index.value = runCatching { json.decodeFromString(Index.serializer(), indexFile(context).readText()) }.getOrDefault(Index())
         dropBorrowed(context)
         if (JmOnline.enabled.value) scheduleBackground(context)
+        scope.launch { runCatching { remuxSaved(context.applicationContext) } }
+    }
+
+    /**
+     * Clips saved before 1.4.0 are the stream's pieces joined, slow to start
+     * and sometimes not starting at all; each is rewritten once as a plain MP4
+     * (see [JmMotionRemux]) and the index pointed at it.
+     */
+    private suspend fun remuxSaved(context: Context) = lock.withLock {
+        val names = (_index.value.albums.values + _index.value.songs.values).mapNotNull { it.file }.toSet()
+        var changed = false
+        val prefs = context.getSharedPreferences("jm_motion_remux", Context.MODE_PRIVATE)
+        val failed = prefs.getStringSet("failed", emptySet()).orEmpty()
+        for (name in names) {
+            if (name in failed) continue // tried before and couldn't be read; plays as it is
+            val file = fileOf(name) ?: continue
+            if (!JmMotionRemux.needs(file)) continue
+            val temp = File(file.parentFile, ".remux-" + System.nanoTime() + ".mp4")
+            if (!JmMotionRemux.remux(file, temp)) {
+                prefs.edit().putStringSet("failed", prefs.getStringSet("failed", emptySet()).orEmpty() + name).apply()
+                continue
+            }
+            val target = if (file.extension.equals("mp4", ignoreCase = true)) file else unique(file.parentFile!!, file.nameWithoutExtension, "mp4")
+            if (target == file) file.delete()
+            if (!temp.renameTo(target)) { temp.delete(); continue }
+            if (target != file) {
+                file.delete()
+                val idx = _index.value
+                _index.value = Index(
+                    albums = idx.albums.mapValues { (_, c) -> if (c.file == name) c.copy(file = target.name) else c },
+                    songs = idx.songs.mapValues { (_, c) -> if (c.file == name) c.copy(file = target.name) else c },
+                )
+                known.remove(name)
+            }
+            changed = true
+        }
+        if (changed) save(context)
     }
 
     /**
@@ -372,8 +409,16 @@ object JmMotionArt {
         val base = (prior ?: Clip()).copy(checked = now)
         found ?: return base
         if (prior?.url == found.url && fileOf(prior.file) != null) return base
-        val (temp, ext) = download(context, found) ?: return base
-        val hash = sha256(temp)
+        var (temp, ext) = download(context, found) ?: return base
+        val hash = sha256(temp) // of the download, so an unchanged clip is still recognised next check
+        if (JmMotionRemux.needs(temp)) {
+            val plain = File(temp.parentFile, temp.name + ".mp4")
+            if (JmMotionRemux.remux(temp, plain)) {
+                temp.delete()
+                temp = plain
+                ext = "mp4"
+            }
+        }
         if (hash == prior?.hash && fileOf(prior.file) != null) {
             temp.delete()
             return base.copy(url = found.url)

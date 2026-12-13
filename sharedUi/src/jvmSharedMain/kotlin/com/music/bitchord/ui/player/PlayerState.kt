@@ -61,7 +61,8 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     var canvas by remember(song.title, song.artist) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(song.videoId, song.albumName, canvasAllowedNow, prioritizeSpotifyCanvas, disableSpotifyCanvas) {
         if (!canvasAllowedNow) {
-            canvas = null
+            // JM: a clip saved on the phone uses no data, so mobile data doesn't hold it back.
+            canvas = if (canvasEnabled) PlayerPlatform.host.cachedCanvas(song)?.takeIf { it.url.startsWith("file:") } else null
             return@LaunchedEffect
         }
         // Anything already settled for this track paints immediately: a
@@ -90,7 +91,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         canvas = PlayerPlatform.host.canvasFor(song) ?: canvas
     }
 
-    return canvas?.takeIf { canvasAllowedNow && (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) }
+    return canvas?.takeIf { (canvasAllowedNow || (canvasEnabled && it.url.startsWith("file:"))) /* JM: saved clips */ && (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) }
 }
 
 /**
