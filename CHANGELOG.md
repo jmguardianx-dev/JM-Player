@@ -8,6 +8,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Settings > Playback > Show queue history: the text no longer says "up to 25". JM Player keeps every played song in the queue; the 25 was BitChord's limit, which JM Player has never used.
 - Queues tab: the Search this queue box is now a glass capsule like the app's bars and the jump button beside it (translucent, with the glass edge), instead of a solid dark box.
 - Motion art: on an album's page, open a release with motion art and tap Not this album when it's a wrong match (the song isn't on it, or it isn't linked). That release stops counting for the album, here and in Could have motion art, and stays that way on later searches; any other release found later still counts. Unlinked releases are listed at the bottom of the page with Link again.
+- ReplayGain scanner: fixed songs coming back unmeasured ("0 measured" after a whole run). The decoder is no longer reset before it has read the song's header, and if a song still fails it is tried again with the decoder's own output.
+- ReplayGain scanner: a song that can't be measured is counted and the reason is shown ("N couldn't be measured: ...", and a row after the run); it is skipped by later runs until the app restarts, and the first few are written to Export crash logs.
+- ReplayGain scanner: tapping it asks how many songs to do this time (25, 50, 100, 250, all, or a number of your own). The run stops after that many and opens the review; the next run carries on from there.
+- ReplayGain scanner: keeps running when you leave Library health or the app, with a progress notification and a Pause button. Stop is now "Pause and review": measurements are kept and the next run picks up where it paused.
 
 ## 1.3.6 (13 December 2026)
 

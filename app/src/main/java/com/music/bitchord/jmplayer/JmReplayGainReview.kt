@@ -132,3 +132,64 @@ internal fun JmReplayGainReview(found: List<JmLoudness.Proposal>, onDone: () -> 
         }
     }
 }
+
+/**
+ * Asked before each ReplayGain run: how many songs to measure this time
+ * (presets, a number of your own, or all of them). The run ends after that
+ * many and opens the review.
+ */
+@Composable
+internal fun JmReplayGainBatchDialog(waiting: Int, last: Int, onStart: (Int) -> Unit, onDismiss: () -> Unit) {
+    val presets = listOf(25, 50, 100, 250).filter { it < waiting }
+    var pick by remember { mutableStateOf(if (last == 0 || last in presets) last else -1) }
+    var own by remember { mutableStateOf(if (last > 0 && last !in presets) last.toString() else "") }
+    val n = when (pick) { -1 -> own.toIntOrNull()?.coerceIn(1, waiting) ?: 0; 0 -> waiting; else -> pick }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.jm_rg_batch_title)) },
+        text = {
+            Column {
+                Text(
+                    pluralStringResource(R.plurals.jm_rg_batch_waiting, waiting, waiting),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                @Composable
+                fun choice(value: Int, label: String) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { pick = value }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = pick == value, onClick = { pick = value })
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                presets.forEach { choice(it, pluralStringResource(R.plurals.jm_rg_batch_songs, it, it)) }
+                choice(0, stringResource(R.string.jm_rg_batch_all, waiting))
+                choice(-1, stringResource(R.string.jm_rg_batch_own))
+                if (pick == -1) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = own,
+                        onValueChange = { v -> own = v.filter(Char::isDigit).take(6) },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.jm_rg_batch_hint)) },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                }
+                if (n > 0) {
+                    Text(
+                        stringResource(R.string.jm_rg_batch_time, ((n * 2.5) / 60).toInt().coerceAtLeast(1)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = n > 0, onClick = { onStart(if (pick == 0) 0 else n) }) { Text(stringResource(R.string.jm_rg_batch_start)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}

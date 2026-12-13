@@ -231,7 +231,7 @@ object JmQuality {
  * Asks the decoder for float output, which keeps 24-bit samples whole so
  * padding can be told; older decoders give 16-bit, and then it can't.
  */
-internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable {
+internal class JmPcmReader(path: String, private val wantBits: Int, askFloat: Boolean = true) : Closeable {
     private val extractor = MediaExtractor()
     private val codec: MediaCodec
     val rate: Int
@@ -241,6 +241,13 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
         private set
     private var channels: Int
     private var encoding = AudioFormat.ENCODING_PCM_16BIT
+
+    /** Nothing fed to the decoder yet: no flush needed (a flush straight after start can drop the codec's setup data). */
+    private var fresh = true
+
+    /** Why the last [stream] returned false, for the log and the screen. */
+    var failure: String? = null
+        private set
 
     private var nonZero = 0L
     private var notPadded = false
@@ -265,11 +272,11 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
         channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
         durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
         kbps = if (format.containsKey(MediaFormat.KEY_BIT_RATE)) format.getInteger(MediaFormat.KEY_BIT_RATE) / 1000 else null
-        codec = start(mime, format)
+        codec = start(mime, format, askFloat)
     }
 
-    private fun start(mime: String, format: MediaFormat): MediaCodec {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+    private fun start(mime: String, format: MediaFormat, askFloat: Boolean): MediaCodec {
+        if (askFloat && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val c = MediaCodec.createDecoderByType(mime)
             val asked = MediaFormat(format).apply { setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT) }
             if (runCatching { c.configure(asked, null, null, 0); c.start() }.isSuccess) return c
@@ -298,7 +305,8 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
      */
     fun read(atUs: Long, frames: Int): Pair<FloatArray, Int>? {
         extractor.seekTo(atUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        codec.flush()
+        if (!fresh) codec.flush()
+        fresh = false
         val out = FloatArray(frames)
         var got = 0
         var inputDone = false
@@ -343,14 +351,19 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
      * [stop] says so. False when the decoder failed or was stopped.
      */
     fun stream(stop: () -> Boolean, onBlock: (FloatArray, Int, Int) -> Unit): Boolean {
-        extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        codec.flush()
+        failure = null
+        if (!fresh) {
+            extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            codec.flush()
+        }
+        fresh = false
         var scratch = FloatArray(8192)
         var inputDone = false
         val info = MediaCodec.BufferInfo()
-        var idle = 0
+        var frames = 0L
+        var quietSince = System.nanoTime()
         while (true) {
-            if (stop()) return false
+            if (stop()) { failure = "stopped"; return false }
             if (!inputDone) {
                 val i = codec.dequeueInputBuffer(5_000)
                 if (i >= 0) {
@@ -369,12 +382,12 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
             when {
                 o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> takeFormat(codec.outputFormat)
                 o >= 0 -> {
-                    idle = 0
+                    quietSince = System.nanoTime()
                     if (info.size > 0) {
                         val b = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
                         b.position(info.offset); b.limit(info.offset + info.size)
                         val bytesPer = when (encoding) { AudioFormat.ENCODING_PCM_FLOAT, 22 -> 4; 21 -> 3; else -> 2 }
-                        val count = info.size / bytesPer
+                        val count = (info.size / bytesPer) / channels * channels
                         if (scratch.size < count) scratch = FloatArray(count)
                         when (encoding) {
                             AudioFormat.ENCODING_PCM_FLOAT -> b.asFloatBuffer().get(scratch, 0, count)
@@ -385,15 +398,27 @@ internal class JmPcmReader(path: String, private val wantBits: Int) : Closeable 
                             }
                             else -> { val sb = b.asShortBuffer(); for (k in 0 until count) scratch[k] = sb.get() / 32768f }
                         }
+                        frames += count / channels
                         onBlock(scratch, count / channels, channels)
                     }
                     val end = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     codec.releaseOutputBuffer(o, false)
                     if (end) return true
                 }
-                else -> if (inputDone && ++idle > 400) return false // the decoder stopped answering
+                else -> if (System.nanoTime() - quietSince > 8_000_000_000L) {
+                    // The decoder stopped answering. Nearly the whole song decoded counts as done.
+                    val gotUs = if (rate > 0) frames * 1_000_000L / rate else 0L
+                    if (inputDone && durationUs > 0 && gotUs >= durationUs * 98 / 100) return true
+                    failure = "decoder stopped answering after ${gotUs / 1_000_000} s of ${durationUs / 1_000_000} s" +
+                        (if (inputDone) "" else " (input not finished)") + ", output ${encodingName()}"
+                    return false
+                }
             }
         }
+    }
+
+    private fun encodingName() = when (encoding) {
+        AudioFormat.ENCODING_PCM_FLOAT -> "float"; 22 -> "32-bit"; 21 -> "24-bit"; AudioFormat.ENCODING_PCM_8BIT -> "8-bit"; else -> "16-bit"
     }
 
     private fun copy(b: java.nio.ByteBuffer, out: FloatArray, start: Int): Int {

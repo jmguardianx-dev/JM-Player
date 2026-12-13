@@ -559,6 +559,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- JM: keeps a ReplayGain scan going when the screen or app is left. -->
+        <service
+            android:name="com.music.bitchord.jmplayer.JmLoudnessService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- WorkManager promotes the recovery worker before it starts the
              download service. Android 14+ requires the type to be declared on
              the library's service as well. -->

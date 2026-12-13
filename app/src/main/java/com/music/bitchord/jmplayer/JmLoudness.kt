@@ -1,6 +1,7 @@
 package com.music.bitchord.jmplayer
 
 import android.content.Context
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,11 @@ object JmLoudness {
     @Serializable
     data class Measure(val stamp: String, val lufs: Double, val peak: Double, val hist: String)
 
-    data class Progress(val done: Int, val total: Int, val ready: Int)
+    /** A run: [done] of [total] songs tried, [ready] measured and waiting for review, [failed] that couldn't be measured. */
+    data class Progress(val done: Int, val total: Int, val ready: Int, val failed: Int = 0)
+
+    /** Songs that couldn't be measured, and why (the first reason seen). Cleared when a run starts. */
+    data class Problem(val count: Int, val song: String, val reason: String)
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -51,6 +56,30 @@ object JmLoudness {
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
+
+    private val _problem = MutableStateFlow<Problem?>(null)
+    val problem: StateFlow<Problem?> = _problem.asStateFlow()
+
+    /** Songs that failed this session (path to stamp), skipped by later runs so a batch isn't spent on them again. */
+    private val failedPaths = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** How many songs [run] would measure now (no ReplayGain, not measured yet, not failed this session). */
+    suspend fun toMeasureCount(context: Context, items: List<JmLibraryScan.Item>): Int = withContext(Dispatchers.IO) {
+        load(context.applicationContext)
+        items.count { it.info != null && needsTags(it) && wanted(it) }
+    }
+
+    private fun wanted(item: JmLibraryScan.Item): Boolean {
+        val stamp = stampOf(item.path)
+        return cache[item.path]?.stamp != stamp && failedPaths[item.path] != stamp
+    }
+
+    /** The batch size asked last time (0 = all). */
+    fun lastBatch(context: Context): Int =
+        context.getSharedPreferences("jm_loudness", Context.MODE_PRIVATE).getInt("batch", 50)
+
+    private fun keepBatch(context: Context, n: Int) =
+        context.getSharedPreferences("jm_loudness", Context.MODE_PRIVATE).edit().putInt("batch", n).apply()
 
 
     private fun load(context: Context) {
@@ -173,36 +202,53 @@ object JmLoudness {
     }
 
     /**
-     * Measures every FLAC in [items] that has no ReplayGain, album by album,
-     * in the background. Nothing is written: measurements are kept, and the
-     * review (opened when the run ends or is stopped, or from Review at any
-     * time) lists what they give, to be saved from there.
+     * Measures up to [batch] FLACs in [items] that have no ReplayGain (0 = all
+     * of them), album by album, in the background (a foreground service keeps
+     * it going when the screen or the app is left). Nothing is written:
+     * measurements are kept, and the review (opened when the batch ends or is
+     * paused, or from Review at any time) lists what they give.
      */
-    fun run(context: Context, items: List<JmLibraryScan.Item>) {
+    fun run(context: Context, items: List<JmLibraryScan.Item>, batch: Int = 0) {
         if (job?.isActive == true) return
         val app = context.applicationContext
+        keepBatch(app, batch)
         _review.value = null
+        _problem.value = null
         job = scope.launch {
             withContext(Dispatchers.IO) { load(app) }
             val flacs = items.filter { it.info != null }
             val targets = flacs.filter(::needsTags)
             val albums = flacs.groupBy(::albumKey).filter { (_, songs) -> songs.any(::needsTags) }
-            val toMeasure = targets.count { cache[it.path]?.stamp != stampOf(it.path) }
+            val waiting = withContext(Dispatchers.IO) { targets.count(::wanted) }
+            val total = if (batch > 0) minOf(batch, waiting) else waiting
             var done = 0
+            var failed = 0
             fun ready() = targets.count { cache[it.path]?.stamp == stampOf(it.path) }
-            _progress.value = Progress(0, toMeasure, ready())
+            _progress.value = Progress(0, total, ready())
+            JmLoudnessService.start(app)
             try {
-                for ((_, songs) in albums) {
-                    if (!isActive) break
-                    val fresh = songs.filter { needsTags(it) && cache[it.path]?.stamp != stampOf(it.path) }
+                outer@ for ((_, songs) in albums) {
+                    if (!isActive || done >= total) break
+                    val fresh = withContext(Dispatchers.IO) { songs.filter { needsTags(it) && wanted(it) } }
                     // Two at a time; each result is kept as soon as it's in.
                     for (pair in fresh.chunked(2)) {
-                        if (!isActive) break
-                        pair.map { item -> async(Dispatchers.IO) { item.path to runCatching { measure(item.path) { !isActive } }.getOrNull() } }
+                        if (!isActive || done >= total) break@outer
+                        val take = pair.take(total - done)
+                        take.map { item -> async(Dispatchers.IO) { item to measure(item.path) { !isActive } } }
                             .awaitAll()
-                            .forEach { (path, m) -> if (m != null) cache = cache + (path to m) }
-                        done += pair.size
-                        _progress.value = Progress(done, toMeasure, ready())
+                            .forEach { (item, out) ->
+                                val (m, why) = out
+                                if (m != null) cache = cache + (item.path to m)
+                                else if (why != STOPPED) {
+                                    failed++
+                                    failedPaths[item.path] = stampOf(item.path)
+                                    val first = _problem.value
+                                    _problem.value = Problem(failed, first?.song ?: item.title, first?.reason ?: why.orEmpty())
+                                    if (failed <= 5) JmCrashLog.recordError("JmLoudness", "Couldn't measure ${item.path}: $why")
+                                }
+                            }
+                        done += take.size
+                        _progress.value = Progress(done, total, ready(), failed)
                     }
                     save()
                 }
@@ -236,8 +282,9 @@ object JmLoudness {
     fun stop() { job?.cancel() }
 
     /**
-     * Stop: the run ends after the song being measured, and the review opens
-     * at once with every song measured so far, to be saved from there.
+     * Pause: the run ends after the song being measured, and the review opens
+     * at once with every song measured so far. Measurements are kept, so the
+     * next run carries on where this one paused.
      */
     suspend fun stopAndReview(context: Context, items: List<JmLibraryScan.Item>) {
         job?.cancelAndJoin()
@@ -245,19 +292,38 @@ object JmLoudness {
     }
 
 
-    /** Decodes [path] in full and measures it (blocking). */
-    internal fun measure(path: String, stop: () -> Boolean): Measure? {
+    private const val STOPPED = "stopped"
+
+    /**
+     * Decodes [path] in full and measures it (blocking): the measurement, or
+     * null and why not. Asks for float output first and, if that fails, tries
+     * once more with the decoder's own output.
+     */
+    internal fun measure(path: String, stop: () -> Boolean): Pair<Measure?, String?> {
+        var why: String? = null
+        for (askFloat in booleanArrayOf(true, false)) {
+            if (!askFloat && Build.VERSION.SDK_INT < Build.VERSION_CODES.N) break
+            val out = runCatching { measureOnce(path, askFloat, stop) }
+                .getOrElse { e -> null to (e::class.java.simpleName + (e.message?.let { ": $it" } ?: "")) }
+            if (out.first != null) return out
+            if (stop()) return null to STOPPED
+            why = why ?: out.second
+        }
+        return null to why
+    }
+
+    private fun measureOnce(path: String, askFloat: Boolean, stop: () -> Boolean): Pair<Measure?, String?> {
         val stamp = stampOf(path)
-        JmPcmReader(path, wantBits = 0).use { r ->
+        JmPcmReader(path, wantBits = 0, askFloat = askFloat).use { r ->
             var meter: JmLoudnessMath.Meter? = null
             val ok = r.stream(stop) { data, frames, channels ->
                 val m = meter ?: JmLoudnessMath.Meter(r.rate, channels).also { meter = it }
                 m.add(data, frames, channels)
             }
-            if (!ok) return null
-            val m = meter ?: return null
-            val (lufs, peak) = m.result() ?: return null
-            return Measure(stamp, lufs, peak, JmLoudnessMath.pack(m.histogram))
+            if (!ok) return null to (r.failure ?: "decoder failed")
+            val m = meter ?: return null to "the decoder gave no sound"
+            val (lufs, peak) = m.result() ?: return null to "silent or shorter than half a second"
+            return Measure(stamp, lufs, peak, JmLoudnessMath.pack(m.histogram)) to null
         }
     }
 

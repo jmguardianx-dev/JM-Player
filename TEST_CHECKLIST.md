@@ -300,3 +300,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Queues tab: the search box is a see-through glass capsule matching the bar and the round play button, not black
 - [ ] Settings: no Online and artwork page; "Library, online and artwork" holds music folders, tools, online switches and artwork; search still finds Motion art and Online features
 - [ ] Settings > Playback: Show queue history says no limit
+- [ ] Library health > ReplayGain: tapping the row asks how many songs (presets, All, Another number); Start measures that many, then the review opens with them
+- [ ] During a run the measured count goes up (not stuck at 0); if any fail, the red line says why
+- [ ] Leave Library health and the app during a run: a notification shows progress and the run keeps going; Pause in the notification ends it and the review is waiting in Library health
+- [ ] Pause and review keeps what was measured; the next run starts with the rest

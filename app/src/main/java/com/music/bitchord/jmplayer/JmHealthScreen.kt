@@ -129,6 +129,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val rgReady by produceState(0, items, rgRun == null, rgReview == null) {
         value = if (rgRun == null) JmLoudness.readyCount(context, items.orEmpty()) else 0
     }
+    val rgProblem by JmLoudness.problem.collectAsStateWithLifecycle()
+    var rgAsk by remember { mutableStateOf<Int?>(null) } // songs waiting, while the batch size is asked
     var coverMin by remember { mutableStateOf(500) }
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
@@ -278,6 +280,10 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                     Text(stringResource(R.string.jm_rg_measuring, run.done, run.total), style = MaterialTheme.typography.bodyLarge)
                                     Text(stringResource(R.string.jm_rg_ready, run.ready), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    rgProblem?.let { pr ->
+                                        Text(pluralStringResource(R.plurals.jm_rg_failed, pr.count, pr.count, pr.reason),
+                                            style = MaterialTheme.typography.bodySmall, color = JmTint.Red)
+                                    }
                                 }
                                 if (run.ready > 0) {
                                     TextButton(onClick = { scope.launch { JmLoudness.openReview(context, list) } }) {
@@ -289,7 +295,15 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "rg")
                             LinearProgressIndicator(progress = { p }, color = JmTint.Green, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
                         }
-                    } else if (rgReady > 0) {
+                    } else {
+                    rgProblem?.let { pr ->
+                        JmRowShell(
+                            SfIcons.VolumeUp, JmTint.Red, pluralStringResource(R.plurals.jm_rg_failed_row, pr.count, pr.count),
+                            stringResource(R.string.jm_rg_failed_sub, pr.song, pr.reason),
+                        )
+                        JmDivider(58.dp)
+                    }
+                    if (rgReady > 0) {
                         JmRowShell(
                             SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_review_row, rgReady, rgReady),
                             stringResource(R.string.jm_rg_review_row_sub), accent = true,
@@ -300,13 +314,13 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                 SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
                                 stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
                                 accent = true,
-                            ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
+                            ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
                         }
                     } else if (missing == 0 && rgAlbum > 0) {
                         JmRowShell(
                             SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_album_left, rgAlbum, rgAlbum),
                             stringResource(R.string.jm_rg_album_left_sub), accent = true,
-                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
+                        ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
                     } else if (missing == 0) {
                         JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_rg_all), null)
                     } else {
@@ -314,7 +328,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
                             stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
                             accent = true,
-                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
+                        ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
+                    }
                     }
                 }
                 JmFooter(stringResource(R.string.jm_rg_footer))
@@ -346,6 +361,14 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             coverMin = coverMin,
             onCoverMin = { coverMin = it },
             onDone = { open = null },
+        )
+    }
+    rgAsk?.let { waiting ->
+        JmReplayGainBatchDialog(
+            waiting = waiting,
+            last = remember { JmLoudness.lastBatch(context) },
+            onStart = { n -> rgAsk = null; JmLoudness.run(context.applicationContext, list, n) },
+            onDismiss = { rgAsk = null },
         )
     }
     rgReview?.let { JmReplayGainReview(it, onDone = { JmLoudness.dismissReview() }) }
