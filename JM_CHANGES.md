@@ -80,6 +80,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmRulePlaylists.kt` | Phase 4. Rule playlists: folder (path part, subfolders too), genre (any of a comma list), artist (part of the credit), year range; every filled rule must hold. Stored in `jm_rule_playlists`, rebuilt at start and on Refresh; deleting the playlist deletes the rule. Tests: `JmRulePlaylistsTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmRuleDialog.kt` | Phase 4. The Rule playlists dialog (list, edit, delete) and the rule editor |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmRelink.kt` | Phase 4. Re-link songs moved outside the app: playlist songs whose file is gone are matched to the Library like an import (sure matches only) and every playlist and play count follows. Runs on Refresh and from the Playlists tab. Tests: `JmRulePlaylistsTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmOnline.kt` | Phase 6. Use the internet (off on fresh installs, on for upgrades) and Wi-Fi only; `allowed()` / `blocked()` gate lyrics and artwork fetches |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmHls.kt` | Phase 6. Minimal HLS reader: picks an H.264 rendition up to 1080p and lists init map and segments so a clip is saved as one file. Tests: `JmHlsTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmMotionArt.kt` | Phase 6. Permanent motion art store in `JM Player/Cache/Motion art` (app folder without All files access), index `files/jm_motion_art.json`, one file per album, per-song files only when different, SHA-256 dedupe, 7-day re-check on play, daily background check (Wi-Fi + charging, WorkManager), replace only after full download. Apple, Tidal, community; no Spotify |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmArtwork.kt` | Phase 6. Download for offline (motion art, folder `cover.jpg`, lyrics into the store; Wi-Fi only, skips what's saved), `JmOnlineRows`, `JmArtworkRows` |
 
 ## Hooks into BitChord files
 
@@ -190,6 +194,14 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Selection bar adds `JmSelectActions`; holding an album, artist or playlist keeps its menu instead of selecting it | 1.2.1 |
 | `app/src/main/java/com/music/bitchord/data/stats/Backup.kt` | `readFrom` split into `jmParse` (read and check) and `jmApply` (listening and/or chosen settings keys; the rest keep this phone's values) | 1.2.1 |
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | BitChord's Import data row hidden; `JmBackupRows` has Import data (JSON) with a choice of parts | 1.2.1 |
+| `app/src/main/java/com/music/bitchord/data/canvas/CanvasRepository.kt` | `canvasFor`, `cached`: phone songs go to `JmMotionArt`; other songs only when `JmOnline.allowed()`. `canvasForAlbum` goes to `JmMotionArt` | 6 |
+| `app/src/main/java/com/music/bitchord/ui/player/CanvasArtworkPlayer.kt` | `newCanvasDecoder` wraps its source in `DefaultDataSource` so `file://` clips play | 6 |
+| `app/src/main/java/com/music/bitchord/ui/MainViewModel.kt` | Online lyrics lookup skipped when `JmOnline.blocked()` (file and kept lyrics still show) | 6 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmArtwork.init` (online switch, motion art store; sets BitChord's canvas-over-cellular on, since fetching is what Wi-Fi only governs) | 6 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Settings regrouped: `SettingsCategory` is Sound, Playback, Now Playing, Appearance, Library, Online and artwork, Backup and data, About (Downloads and Content preferences stay, hidden). Each page is several `SearchableSettingsGroup`s with `subheader = true` (new parameter: the card's header shows on its page). Rows are BitChord's blocks moved unchanged; hidden in JM: song cache rows, Show cache folder, Spotify Canvas, Don't repeat songs, Smart version alignment. Footer: JM Player version, repo link, "Built on BitChord" | 1.2.2 |
+| `app/src/main/res/values*/strings.xml`, `sharedUi/.../composeResources/values*/strings.xml` | "BitChord" replaced by "JM Player" in user-visible strings (not the Music/BitChord download folder, the official Listen Together server or tester text) | 1.2.2 |
+| `ReplayStories.kt`, `ReplayYearStories.kt`, `ReplayPoster.kt`, `LyricsShareCard.kt`, `ReplayShareSheet.kt`, `LyricsShareVideo.kt`, `data/stats/Backup.kt` | Brand text and share folders say JM Player | 1.2.2 |
+| `app/src/main/res/drawable/ic_logo.xml`, `sharedUi/.../drawable/ic_logo.xml` | The music note instead of the BitChord mark (share cards, Replay, onboarding) | 1.2.2 |
 
 ## Versioning and releases
 

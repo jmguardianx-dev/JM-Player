@@ -323,8 +323,8 @@
     <string name="jm_part_pins_desc">Which playlists are pinned, and how the Library is sorted</string>
     <string name="jm_part_settings">Settings</string>
     <string name="jm_part_settings_desc">Everything else in Settings: sound, EQ, music folders, headset buttons and so on</string>
-    <string name="jm_part_lyrics">Kept lyrics</string>
-    <string name="jm_part_lyrics_desc">Lyrics fetched online and kept on the phone</string>
+    <string name="jm_part_lyrics">Kept lyrics and motion art list</string>
+    <string name="jm_part_lyrics_desc">Lyrics fetched online and kept on the phone, and which saved motion art clip goes with which album</string>
     <!-- Settings pages and cards (1.2.2 regroup) -->
     <string name="jm_cat_sound">Sound</string>
     <string name="jm_cat_now_playing">Now Playing</string>
@@ -351,4 +351,20 @@
     <string name="jm_set_storage">Storage</string>
     <string name="jm_tag_waiting_failed">Couldn\'t write the waiting change into %1$s (%2$s). It\'s kept and tried again at the next song.</string>
     <string name="jm_tag_waiting_failed_card">Couldn\'t write the waiting change into %1$s, which looks like it\'s on an SD card (%2$s). It\'s kept in JM Player.</string>
+    <!-- Phase 6: online switch, motion art, Download for offline -->
+    <string name="jm_online_features">Use the internet</string>
+    <string name="jm_online_on">For lyrics, motion art and covers. What was fetched stays on the phone.</string>
+    <string name="jm_online_off">Off: no lyrics, motion art or covers are fetched. What was saved before still shows.</string>
+    <string name="jm_online_wifi_only">Only on Wi-Fi</string>
+    <string name="jm_offline_download">Download for offline</string>
+    <string name="jm_offline_download_subtitle">Fetches missing motion art, folder covers and lyrics for the whole library on Wi-Fi, skipping what\'s already saved</string>
+    <string name="jm_offline_reading">Reading the library…</string>
+    <string name="jm_offline_progress">%1$d of %2$d done. Tap to stop.</string>
+    <string name="jm_offline_stop">Stop</string>
+    <string name="jm_offline_needs_online">Switch on Use the internet first</string>
+    <string name="jm_offline_wifi_needed">Connect to Wi-Fi to download for offline</string>
+    <string name="jm_offline_done">Last run: %1$d motion art clips, %2$d covers, %3$d lyrics</string>
+    <string name="jm_offline_done_wifi">Stopped when Wi-Fi went: %1$d motion art clips, %2$d covers, %3$d lyrics so far</string>
+    <string name="jm_motion_saved">Saved motion art</string>
+    <string name="jm_motion_saved_subtitle">%1$d clips, %2$s, in %3$s</string>
 </resources>

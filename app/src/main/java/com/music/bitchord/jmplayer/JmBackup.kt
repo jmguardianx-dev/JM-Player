@@ -109,6 +109,8 @@ object JmBackup {
             File(context.filesDir, "jm_lyrics").listFiles()?.filter { it.isFile && it.name.endsWith(".json") }?.forEach { f ->
                 put("lyrics/${f.name}", f.readBytes())
             }
+            // Which saved motion-art clip belongs to which album or song (the clips stay in JM Player/Cache/Motion art).
+            JmMotionArt.indexFile(context).takeIf { it.isFile }?.let { put("motion_art.json", it.readBytes()) }
             put("play_counts.json", JmPlayCounts.encode(JmPlayCounts.snapshot()))
             put("jm_settings.json", jmSettings(context).toString(2))
         }
@@ -164,7 +166,7 @@ object JmBackup {
             val other = bitchord?.settings?.keys.orEmpty().count { it !in PIN_KEYS } +
                 jmNames.count { it.startsWith("jm_") && it != PREFS && it !in PIN_PREFS && it !in PLAYLIST_PREFS }
             if (other > 0) counts[Part.SETTINGS] = other
-            entries.keys.count { it.startsWith("lyrics/") && it.endsWith(".json") }.takeIf { it > 0 }?.let { counts[Part.LYRICS] = it }
+            (entries.keys.count { it.startsWith("lyrics/") && it.endsWith(".json") } + (if ("motion_art.json" in entries) 1 else 0)).takeIf { it > 0 }?.let { counts[Part.LYRICS] = it }
             Opened(entries, bitchord, counts)
         }
     }
@@ -213,6 +215,12 @@ object JmBackup {
                 anyLyrics = true
             }
             if (anyLyrics) JmLyricsStore.init(context)
+            // The motion-art index travels with the kept lyrics: both are what was fetched online.
+            entries["motion_art.json"]?.let { bytes ->
+                val f = JmMotionArt.indexFile(context)
+                File(f.parentFile, f.name + ".tmp").apply { writeBytes(bytes); renameTo(f) }
+                JmMotionArt.reload(context)
+            }
         }
         val playlists = if (Part.PLAYLISTS in parts) restorePlaylists(context, entries) else Restored(0, 0, 0)
         playlists.copy(months = months, parts = parts.size)

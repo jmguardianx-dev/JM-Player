@@ -153,6 +153,21 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] After any of the edits above, no `.jm-*.tmp` or `.jm-*.bak` file is left beside the song
 - [ ] Back up everything includes `lyrics/`; restoring it brings the kept lyrics back
 
+## Phase 6 and next release additions
+
+- [ ] Fresh install: Settings > Online and artwork > Use the internet is off and no lyrics are fetched; after updating from 1.2.0 it's on
+- [ ] Wi-Fi only on, mobile data only: nothing is fetched, saved lyrics and motion art still show
+- [ ] Play a song from an album Apple Music has motion art for: the clip plays, and a file named after the album appears in `JM Player/Cache/Motion art`
+- [ ] Airplane mode: the same song still shows its motion art (Motion art shows offline from the cache folder)
+- [ ] Another song from the same album uses the same clip; no second file appears
+- [ ] Download for offline on Wi-Fi: progress counts up, Stop stops it; turning Wi-Fi off stops it with a note; a second run skips what was saved
+- [ ] An album folder with no cover anywhere gets a `cover.jpg` and its songs show it
+- [ ] Back up everything, restore with "Kept lyrics and motion art list" ticked: saved clips still play
+- [ ] Settings pages: Sound, Playback, Now Playing, Appearance, Library, Online and artwork, Backup and data, About; every group has at least two settings; searching Settings still finds rows
+- [ ] Replay card says "JM Player listener"; no "BitChord" text left in Settings, Replay or share cards (the footer's "Built on BitChord" credit stays)
+- [ ] Embed lyrics for the playing song: it's marked embedded only after the song changes and the words are in the file (check in another player)
+- [ ] Old Genre: playlists are left alone at start and can be deleted by hand
+
 ## 1.2.1 additions
 
 - [ ] Library page: one search button in the top bar; album and folder pages still have their own "search this list"

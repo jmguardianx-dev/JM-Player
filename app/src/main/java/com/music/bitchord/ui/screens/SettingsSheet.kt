@@ -1651,7 +1651,7 @@ fun SettingsScreen(
                 )
             }
             val showCacheFolderTitle = stringResource(R.string.show_cache_folder)
-            row(showCacheFolderTitle, "cache", "cached songs", "library", "folder") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(showCacheFolderTitle, "cache", "cached songs", "library", "folder") {
                 SettingsRow(
                     icon = SfIcons.Cached,
                     title = showCacheFolderTitle,
@@ -1755,6 +1755,21 @@ fun SettingsScreen(
             // JM: motion art store, cover fetching and Download for offline (see jmplayer/JmArtwork.kt).
             row(stringResource(R.string.jm_offline_download), "download", "offline", "cover", "motion", "artwork", "lyrics") {
                 com.music.bitchord.jmplayer.JmArtworkRows()
+            }
+            // JM: moved here from Storage, the only cache row left (cover thumbnails).
+            val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
+            row(clearImageCacheTitle, "cache", "artwork", "free space") {
+                SettingsRow(
+                    icon = SfIcons.DeleteSweep,
+                    title = clearImageCacheTitle,
+                    subtitle = stringResource(R.string.clear_image_cache_subtitle),
+                    onClick = {
+                        val loader = SingletonImageLoader.get(context)
+                        loader.memoryCache?.clear()
+                        loader.diskCache?.clear()
+                        Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
+                    },
+                )
             }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
@@ -1860,7 +1875,8 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_storage), subheader = true) {
+        // JM: the song cache is only for streamed YouTube songs, which the owner doesn't keep; hidden.
+        if (!com.music.bitchord.jmplayer.JmOffline.ENABLED && shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_storage), subheader = true) {
             val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
             row(songCacheLimitTitle, "cache", "space", "unlimited") {
                 SliderRow(
@@ -1889,20 +1905,6 @@ fun SettingsScreen(
                     title = clearSongCacheTitle,
                     subtitle = stringResource(R.string.clear_song_cache_subtitle),
                     onClick = { confirmClearSongCache = true },
-                )
-            }
-            val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
-            row(clearImageCacheTitle, "cache", "artwork", "free space") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = clearImageCacheTitle,
-                    subtitle = stringResource(R.string.clear_image_cache_subtitle),
-                    onClick = {
-                        val loader = SingletonImageLoader.get(context)
-                        loader.memoryCache?.clear()
-                        loader.diskCache?.clear()
-                        Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
-                    },
                 )
             }
         }

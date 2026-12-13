@@ -74,6 +74,11 @@ object CanvasRepository {
      * ([NowPlayingScreen], which checks [AppSettings.canvasOverCellular]).
      */
     suspend fun canvasFor(song: Song): CanvasArtwork? {
+        // JM: songs on the phone use JM Player's permanent store; nothing goes online unless allowed.
+        if (com.music.bitchord.jmplayer.JmOffline.ENABLED) {
+            if (song.localUri != null || song.localPath != null) return com.music.bitchord.jmplayer.JmMotionArt.canvasFor(song)
+            if (!com.music.bitchord.jmplayer.JmOnline.allowed()) return null
+        }
         // Only skip when there is no catalogue identity to search on.
         if (song.videoId.isBlank() && (song.localUri != null || song.localPath != null)) return null
 
@@ -157,6 +162,9 @@ object CanvasRepository {
      * through the settling delay again to arrive back at the same clip.
      */
     fun cached(song: Song): CanvasArtwork? {
+        if (com.music.bitchord.jmplayer.JmOffline.ENABLED && (song.localUri != null || song.localPath != null)) {
+            return com.music.bitchord.jmplayer.JmMotionArt.local(song) // JM: saved clips paint at once, offline too
+        }
         val key = cacheKey(
             base = "song|${song.videoId}",
             spotifyFirst = AppSettings.effectivePrioritizeSpotifyCanvas.value,
@@ -175,6 +183,8 @@ object CanvasRepository {
      * the right edition.
      */
     suspend fun canvasForAlbum(album: String, artist: String): CanvasArtwork? {
+        // JM: album pages use (and fill) JM Player's permanent store.
+        if (com.music.bitchord.jmplayer.JmOffline.ENABLED) return com.music.bitchord.jmplayer.JmMotionArt.canvasForAlbum(album, artist)
         val name = album.cleaned()
         val credit = artist.cleaned()
         if (name.isBlank() || credit.isBlank()) return null

@@ -1101,7 +1101,8 @@ internal fun mimeTypeOf(url: String): String? {
 internal fun newCanvasDecoder(context: Context): ExoPlayer {
     val player = ExoPlayer.Builder(context)
         .setMediaSourceFactory(
-            DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),
+            // JM: DefaultDataSource so saved clips (file://, JM Player's motion art store) play too.
+            DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context, CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client)))),
         )
         .build()
     try {

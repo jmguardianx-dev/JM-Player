@@ -166,6 +166,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.jmplayer.JmRulePlaylists.refresh(this) // JM: rule playlists rebuilt at start
         com.music.bitchord.jmplayer.JmHeadset.init(this) // JM: headset buttons
         com.music.bitchord.jmplayer.JmEqProfiles.start(this) // JM: EQ per output device (after AppSettings)
+        runCatching { com.music.bitchord.jmplayer.JmArtwork.init(this) } // JM: online switch, motion art store (after AppSettings)
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)

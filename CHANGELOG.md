@@ -4,6 +4,39 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+### Motion art, covers and Download for offline (Phase 6)
+
+Settings > Online and artwork > Use the internet is the one switch for everything JM Player fetches: lyrics, motion art and covers. It can be set to Wi-Fi only. When it's off nothing is fetched, but what was saved before still shows. If you already had JM Player installed it starts switched on, so your lyrics keep coming; a fresh install starts with it off.
+
+Motion art now works for the songs on your phone, not just YouTube pages, and it's kept for good in `JM Player/Cache/Motion art`. Each album gets one clip file named after the album, and a song only gets its own file when there's a clip made for that song alone. Identical clips are kept once. Once a clip is saved it plays with no internet. Apple Music is asked first, then Tidal, then the community clips; Spotify isn't asked any more.
+
+Saved clips are checked for newer versions: when a song plays and its album was last checked over a week ago, and once a day in the background while the phone is charging on Wi-Fi. Albums with no clip yet are checked again too. A new clip only replaces the old one after it has fully downloaded. Without motion art the player keeps its moving colour background, and like before the clip pauses whenever the app isn't on screen.
+
+Download for offline (Settings > Online and artwork) goes through the whole library on Wi-Fi in one go. It saves motion art for albums that have none, a `cover.jpg` for album folders whose songs have no cover at all, and lyrics for songs without timed lyrics of their own. Anything already saved is skipped, and it stops by itself if Wi-Fi drops. Fetched lyrics go to Fetched lyrics for checking; nothing is written into a song file. Small covers that are already in the songs are still upgraded from the health check, where you see them before they're saved.
+
+The backup now includes the list of which motion art clip goes with which album (under "Kept lyrics and motion art list"). The clips themselves stay in their folder.
+
+### Settings, rearranged
+
+Settings is reorganised into pages that each hold a few named groups, with nothing left on its own:
+
+- Sound: Output, Volume (loudness, ReplayGain), Effects (EQ, spatial audio, skip silence)
+- Playback: Song transitions (crossfade, Automix), Controls (headset buttons, swipe, sleep timer fade, stop on close), Queues
+- Now Playing: Player screen, Lyrics
+- Appearance: Theme and language, Motion and effects (glass, animation, blur, high refresh rate)
+- Library: Music on this phone, Library tools
+- Online and artwork: Internet use, Artwork
+- Backup and data: Replay, Backup and restore
+- About: Check for updates, Export crash logs, the version
+
+The song cache settings are gone: they were only for songs streamed from YouTube. Clear image cache moved to Artwork. Rows for features JM Player removed (Spotify Canvas, AutoPlay's don't-repeat, YouTube version alignment) are hidden.
+
+### JM Player everywhere
+
+The app no longer calls itself BitChord. Replay says "JM Player listener", share cards and Replay posters carry the JM Player name and music note, shared images and videos go to `Pictures/JM Player` and `Movies/JM Player`, and every message that said BitChord now says JM Player. The Settings footer shows JM Player's version and links to BitChord, which JM Player is built on.
+
+### Fixes
+
 Genre playlists left over from before 1.2.1 are no longer deleted when the app starts. They're still not made any more; delete the old ones by hand from Library > Playlists. (1.2.1 closed itself on launch on the owner's phone, and the automatic delete was the one 1.2.1 change that ran at every start, so it's out while the crash is looked into.)
 
 Lyrics you embed for the song that's playing are now marked as embedded only once they're really in the file. Before, if the delayed write failed, they showed as embedded but never reached the FLAC. A failed write is now kept, tried again at the next song, and you get a message saying why.
