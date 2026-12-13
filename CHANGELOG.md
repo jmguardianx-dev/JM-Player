@@ -24,6 +24,8 @@ The Queues tab had an empty band at the top. The queue name now sits level with 
 
 Upgrade quality is gone from the song menu for YouTube songs. It looked for a better copy on the streaming services JM Player removed, so tapping it did nothing.
 
+Library opens on Songs again when you start the app, where 1.1.1 reopened it on whichever tab you had last. While the app is open it still stays on the tab you were using.
+
 None of this has been tried on a phone yet.
 
 ## 1.1.1 (13 December 2026)

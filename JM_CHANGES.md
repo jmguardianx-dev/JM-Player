@@ -47,7 +47,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
 | `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueuesScreen.kt` | Queues tab: every queue (playing first), delete one or all but the playing one, queue settings (how many kept, history, swipe target); review a queue with search, drag to reorder, move and remove |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmFolderView.kt` | The Library's sort orders Folders, Artists and Albums too (by name, or by newest song for the date sorts); the Library reopens on the tab last shown |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFolderView.kt` | The Library's sort orders Folders, Artists and Albums too (by name, or by newest song for the date sorts); the Library opens on Songs when the app starts and returns to the tab last shown while it runs (1.1.1 kept it across restarts; that saved value is cleared) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueEdits.kt` | Where the current song ends up after a move or removal in a saved queue |
 | `sharedUi/.../jmplayer/JmQueueFind.kt` | Queue search (`JmQueueSearch`, also used by the Queues tab) and the player queue's search: a pick scrolls to the song and tints it, it does not play |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSafeFile.kt` | Safe file moves: verified copy to a temp file, swap into place, leftovers deleted; atomic rename; never overwrites |

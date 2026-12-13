@@ -1,7 +1,6 @@
 package com.music.bitchord.jmplayer
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.music.bitchord.data.LocalGroup
 import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.ui.screens.LocalFolderTab
@@ -12,22 +11,18 @@ import java.util.Locale
  *
  * The sort picked from the Library's menu orders every tab: Songs as before,
  * and now Folders, Artists and Albums too (by name, or by their newest song
- * for the date sorts). The Library tab also reopens on the tab last shown.
+ * for the date sorts). The Library opens on Songs when the app starts, and
+ * while the app runs it returns to the tab last shown.
  */
 object JmFolderView {
     private const val PREFS = "jm_folder_view"
-    private const val KEY_ROOT_TAB = "root_tab"
     private const val ROOT_ID = "local:all"
 
-    private var prefs: SharedPreferences? = null
-    private var rootTab = LocalFolderTab.FOLDERS
+    private var rootTab = LocalFolderTab.SONGS
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs = p
-        rootTab = p.getString(KEY_ROOT_TAB, null)
-            ?.let { saved -> LocalFolderTab.entries.firstOrNull { it.name == saved } }
-            ?: LocalFolderTab.FOLDERS
+        // 1.1.1 kept the last tab across restarts; the Library now always starts on Songs.
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     /** The tab the Library's root page opens on. */
@@ -37,7 +32,6 @@ object JmFolderView {
     fun shown(browseId: String, tab: LocalFolderTab) {
         if (browseId != ROOT_ID || tab == rootTab) return
         rootTab = tab
-        prefs?.edit()?.putString(KEY_ROOT_TAB, tab.name)?.apply()
     }
 
     /** [groups] in the folder's sort order. */
