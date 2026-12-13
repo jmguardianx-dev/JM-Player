@@ -92,8 +92,11 @@ object JmLibraryScan {
         fun of(path: String): File? {
             val song = File(path)
             val dir = song.parentFile ?: return null
-            val lrcs = byFolder.getOrPut(dir.path) {
-                dir.listFiles()?.filter { it.isFile && it.extension.equals("lrc", true) }
+            val lrcs = byFolder.computeIfAbsent(dir.path) {
+                val files = dir.listFiles()
+                // Leftovers of a tag write the app was killed in the middle of.
+                if (files?.any { it.name.startsWith(".jm-") } == true) runCatching { JmFlacTags.sweepLeftovers(dir, files) }
+                files?.filter { it.isFile && it.extension.equals("lrc", true) }
                     ?.associateBy { it.nameWithoutExtension }.orEmpty()
             }
             return lrcs[song.nameWithoutExtension]

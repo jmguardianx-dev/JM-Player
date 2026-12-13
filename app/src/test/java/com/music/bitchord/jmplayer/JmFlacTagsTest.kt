@@ -126,4 +126,31 @@ class JmFlacTagsTest {
         assertEquals(3000 to 3000, JmFlacTags.imageSize(jpeg(3000, 3000)))
         assertNull(JmFlacTags.imageSize(ByteArray(40)))
     }
+
+    @Test fun sweepRemovesLeftoversAndRestoresAHalfWrittenSong() {
+        val bytes = flac(listOf("TITLE" to "Whole"))
+        val song = temp(bytes)
+        val dir = song.parentFile
+        val old = System.currentTimeMillis() - 3_600_000L
+        // A temp copy, and a full backup beside a song cut short mid-copy.
+        File(dir, ".jm-song.flac.tmp").apply { writeBytes(ByteArray(10)); setLastModified(old) }
+        File(dir, ".jm-song.flac.bak").apply { writeBytes(bytes); setLastModified(old) }
+        song.writeBytes(bytes.copyOf(bytes.size - 20_000))
+        assertEquals(2, JmFlacTags.sweepLeftovers(dir))
+        assertArrayEquals(bytes, song.readBytes())
+        assertTrue(dir.listFiles()!!.none { it.name.startsWith(".jm-") })
+    }
+
+    @Test fun sweepLeavesRecentLeftoversAndDropsBackupOfAWholeSong() {
+        val bytes = flac(listOf("TITLE" to "Whole"))
+        val song = temp(bytes)
+        val dir = song.parentFile
+        val fresh = File(dir, ".jm-song.flac.tmp").apply { writeBytes(ByteArray(10)) }
+        assertEquals(0, JmFlacTags.sweepLeftovers(dir))
+        assertTrue(fresh.exists())
+        File(dir, ".jm-song.flac.bak").apply { writeBytes(bytes); setLastModified(System.currentTimeMillis() - 3_600_000L) }
+        fresh.setLastModified(System.currentTimeMillis() - 3_600_000L)
+        assertEquals(2, JmFlacTags.sweepLeftovers(dir))
+        assertArrayEquals(bytes, song.readBytes())
+    }
 }

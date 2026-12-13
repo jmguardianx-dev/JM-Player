@@ -379,6 +379,49 @@ object JmFlacTags {
         }
     }
 
+    /**
+     * Clears what a write cut short (the app killed mid-write) left in [dir]:
+     * `.jm-<song>.tmp` copies go (the song or its backup is always whole
+     * without them). A `.jm-<song>.bak` goes once the song reads as a whole
+     * FLAC with all its audio; if the song doesn't, the backup is put back
+     * first. Files touched in the last [minAgeMs] are left alone, as a write
+     * may still be running. Returns how many leftovers were removed.
+     */
+    fun sweepLeftovers(dir: File, files: Array<File>? = dir.listFiles(), now: Long = System.currentTimeMillis(), minAgeMs: Long = 10 * 60_000L): Int {
+        var removed = 0
+        for (f in files.orEmpty()) {
+            val name = f.name
+            if (!name.startsWith(".jm-") || !f.isFile || now - f.lastModified() < minAgeMs) continue
+            when {
+                name.endsWith(".tmp") -> if (f.delete()) removed++
+                name.endsWith(".bak") -> {
+                    val song = File(dir, name.removePrefix(".jm-").removeSuffix(".bak"))
+                    if (runCatching { settleBackup(song, f) }.getOrDefault(false) && f.delete()) removed++
+                }
+            }
+        }
+        return removed
+    }
+
+    /** Whether [song] is whole (after putting [backup] back if it wasn't), so the backup can go. */
+    private fun settleBackup(song: File, backup: File): Boolean {
+        // A backup that doesn't read was itself cut short, before the song was touched.
+        val bak = read(backup) ?: return song.isFile && read(song) != null
+        val headOnly = backup.length() == bak.audioStart
+        fun whole(): Boolean {
+            val now = read(song) ?: return false
+            return if (headOnly) now.audioStart == bak.audioStart else song.length() - now.audioStart == backup.length() - bak.audioStart
+        }
+        if (song.isFile && whole()) return true
+        if (!song.isFile && !headOnly) return false
+        if (headOnly) {
+            RandomAccessFile(song, "rw").use { raf -> raf.seek(0); raf.write(backup.readBytes()); raf.fd.sync() }
+        } else {
+            copy(backup, song)
+        }
+        return whole()
+    }
+
     private fun matches(f: File, comments: List<Pair<String, String>>, audioLength: Long, digest: ByteArray): Boolean {
         val check = read(f) ?: return false
         return check.comments == comments &&

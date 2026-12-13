@@ -7,6 +7,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Library health opens fast after the app was closed: what the last scan read is kept on the phone, and only new or changed files are read again. Lyrics files next to songs are found with one look per folder instead of one per song.
 - Song info and Library health show the cover's real size when the file says 0 × 0 (read from the image itself), so those covers are no longer counted as too small.
 - ReplayGain scanner: Stop no longer loses work. Every song measured so far gets its track gain written straight away; the next run carries on with the rest and adds album gain once each album is fully measured (a "Finish album gain" row appears when only that is left).
+- Tag writes: if the app is killed in the middle of saving tags, the hidden copy it was working on (.jm-…tmp / .bak beside the song) is now cleared the next time Library health scans that folder. A song left half-written is put back from its backup first.
 - Song menu: Convert to video is gone (it swapped a YouTube song for its music video, which does nothing for your own files).
 - Performance page: Motion art start shows, for the last 10 songs, how long each step took before the clip appeared (found, opened, first frame).
 
