@@ -101,16 +101,36 @@ object JmLyricsCompare {
         return out
     }
 
-    /** How many of the fetched words are in the current lyrics, as a percentage (word counts, not order). */
-    fun similarity(current: List<LyricLine>, fetched: List<LyricLine>): Int {
-        val a = words(current).groupingBy { it }.eachCount().toMutableMap()
-        val b = words(fetched)
-        if (a.isEmpty() || b.isEmpty()) return 0
-        var hit = 0
-        for (w in b) { val n = a[w] ?: 0; if (n > 0) { hit++; a[w] = n - 1 } }
-        val total = maxOf(b.size, a.values.sum() + hit)
-        return (hit * 100 / total).coerceIn(0, 100)
+    /**
+     * How well the fetched lyrics follow the song's own, which are the
+     * reference: [matched] of the [reference] words appear in the fetched copy
+     * in the same order (longest common run of words), [missing] don't, and
+     * the fetched copy has [extra] words the reference doesn't.
+     */
+    data class Match(val reference: Int, val matched: Int, val extra: Int) {
+        val missing: Int get() = reference - matched
+        /** Matched words over the reference, each extra word counting half against. */
+        val percent: Int get() = if (reference == 0) 0 else (matched * 100.0 / (reference + extra / 2.0)).toInt().coerceIn(0, 100)
     }
+
+    fun match(current: List<LyricLine>, fetched: List<LyricLine>): Match {
+        val a = words(current)
+        val b = words(fetched)
+        if (a.isEmpty() || b.isEmpty()) return Match(a.size, 0, b.size)
+        // Longest common subsequence of words, two rows at a time.
+        var prev = IntArray(b.size + 1)
+        var row = IntArray(b.size + 1)
+        for (x in a) {
+            for (j in 1..b.size) row[j] = if (x == b[j - 1]) prev[j - 1] + 1 else maxOf(prev[j], row[j - 1])
+            val t = prev; prev = row; row = t
+            row.fill(0)
+        }
+        val common = prev[b.size]
+        return Match(a.size, common, b.size - common)
+    }
+
+    /** [match]'s percentage. */
+    fun similarity(current: List<LyricLine>, fetched: List<LyricLine>): Int = match(current, fetched).percent
 
     private fun words(lines: List<LyricLine>) = lines.flatMap { l -> norm(l.text).split(' ').filter { it.isNotEmpty() } }
 
@@ -225,7 +245,8 @@ internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Uni
                     }
                     if (has) {
                         JmDivider(0.dp)
-                        val pct = JmLyricsCompare.similarity(current.orEmpty(), fetched)
+                        val m = JmLyricsCompare.match(current.orEmpty(), fetched)
+                        val pct = m.percent
                         val timing = when {
                             newKind.ordinal > curKind.ordinal -> Triple(R.string.jm_compare_better_timing, JmTint.Green, SfIcons.Check)
                             newKind.ordinal < curKind.ordinal -> Triple(R.string.jm_compare_worse_timing, JmTint.Orange, SfIcons.Warning)
@@ -235,6 +256,10 @@ internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Uni
                             Box(Modifier.width(56.dp)) { JmCount(pct, MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (pct >= 80) JmTint.Green else JmTint.Orange) }
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.jm_compare_same, pct), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    stringResource(R.string.jm_compare_word_counts, m.matched, m.reference, m.missing, m.extra),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                                     JmIconTile(timing.third, timing.second, size = 18.dp)
                                     Spacer(Modifier.width(6.dp))

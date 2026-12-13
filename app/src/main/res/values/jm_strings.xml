@@ -487,7 +487,7 @@
     <string name="jm_compare_lines">Line by line</string>
     <string name="jm_compare_plain">Not timed</string>
     <string name="jm_compare_n_lines">%1$d lines</string>
-    <string name="jm_compare_same">%1$d%% of the words match</string>
+    <string name="jm_compare_same">%1$d%% match with your lyrics</string>
     <string name="jm_compare_better_timing">Fetched lyrics have better timing</string>
     <string name="jm_compare_worse_timing">The file already has better timing</string>
     <string name="jm_compare_same_timing">Same kind of timing</string>
@@ -858,4 +858,6 @@
     <string name="jm_lyrics_reject">Reject</string>
     <string name="jm_lyrics_reject_all_body">Throw away %1$d fetched lyrics shown here? Nothing in the songs\' files changes. A song can get new lyrics again only if a later fetch finds a better kind.</string>
     <string name="jm_lyrics_rejected">%1$d fetched lyrics rejected</string>
+    <string name="jm_compare_word_counts">%1$d of your %2$d words in the same order · %3$d missing · %4$d extra (each counts half against)</string>
+    <string name="jm_review_match">%1$d%% match</string>
 </resources>
