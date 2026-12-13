@@ -141,9 +141,18 @@ object JmFlacTags {
                         val descLen = be(input.readN(4) ?: return null, 0)
                         input.skipFully(descLen.toLong())
                         val dims = input.readN(16) ?: return null
-                        val size = be(dims, 0) to be(dims, 4)
+                        var size = be(dims, 0) to be(dims, 4)
+                        var rest = length - 8L - mimeLen - 4L - descLen - 16L
+                        // Some taggers write 0 × 0 here: then the size comes from the image's own header.
+                        if ((size.first <= 0 || size.second <= 0) && rest > 4) {
+                            val dataLen = be(input.readN(4) ?: return null, 0)
+                            rest -= 4
+                            val head = input.readN(minOf(dataLen.toLong(), rest, IMAGE_HEAD.toLong()).toInt()) ?: return null
+                            rest -= head.size
+                            imageSize(head)?.let { size = it }
+                        }
                         if (picType == 3 && front == null) front = size else if (other == null) other = size
-                        input.skipFully(length - 8L - mimeLen - 4L - descLen - 16L)
+                        input.skipFully(rest)
                     }
                     else -> input.skipFully(length.toLong())
                 }
@@ -152,6 +161,32 @@ object JmFlacTags {
             Info(comments, front ?: other, rate, bits)
         }
     }.getOrNull()
+
+    private const val IMAGE_HEAD = 256 * 1024
+
+    /** Width and height from the start of a PNG or JPEG file, or null. */
+    internal fun imageSize(d: ByteArray): Pair<Int, Int>? {
+        fun u8(i: Int) = d[i].toInt() and 0xFF
+        fun u16(i: Int) = (u8(i) shl 8) or u8(i + 1)
+        if (d.size >= 24 && u8(0) == 0x89 && d[1] == 'P'.code.toByte() && d[2] == 'N'.code.toByte() && d[3] == 'G'.code.toByte()) {
+            return (be(d, 16) to be(d, 20)).takeIf { it.first > 0 && it.second > 0 }
+        }
+        if (d.size < 4 || u8(0) != 0xFF || u8(1) != 0xD8) return null
+        var i = 2
+        while (i + 9 < d.size) {
+            if (u8(i) != 0xFF) { i++; continue }
+            val marker = u8(i + 1)
+            when {
+                marker == 0xFF -> { i++; continue }
+                marker == 0xD8 || marker == 0x01 || marker in 0xD0..0xD7 -> { i += 2; continue }
+                marker in 0xC0..0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC ->
+                    return (u16(i + 7) to u16(i + 5)).takeIf { it.first > 0 && it.second > 0 }
+                marker == 0xD9 || marker == 0xDA -> return null
+            }
+            i += 2 + u16(i + 2)
+        }
+        return null
+    }
 
     private fun be(d: ByteArray, at: Int): Int =
         ((d[at].toInt() and 0xFF) shl 24) or ((d[at + 1].toInt() and 0xFF) shl 16) or ((d[at + 2].toInt() and 0xFF) shl 8) or (d[at + 3].toInt() and 0xFF)

@@ -277,7 +277,7 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 
 ### Next release
 
-`JmScanCache` (new): the health scan kept in `files/jm_library_scan.json` (path, size, date, FLAC tags, cover size, rate, bits); `JmLibraryScan.scan` uses it when nothing is in memory, and saves after each scan (`reread` saves 2 s later). `JmLibraryScan.Sidecars`: `.lrc` files listed once per folder per scan (`JmLrc.sidecarFor` listed the folder for every song without one). `JmMotionTiming` (new) with the Performance page's Motion art start card.
+`JmScanCache` (new): the health scan kept in `files/jm_library_scan.json` (path, size, date, FLAC tags, cover size, rate, bits); `JmLibraryScan.scan` uses it when nothing is in memory, and saves after each scan (`reread` saves 2 s later). `JmLibraryScan.Sidecars`: `.lrc` files listed once per folder per scan (`JmLrc.sidecarFor` listed the folder for every song without one). `JmFlacTags.info`: a picture block that says 0 × 0 gets its size from the image header (`imageSize`, PNG and JPEG); scan cache version 2. `JmMotionTiming` (new) with the Performance page's Motion art start card.
 
 | File | Hook |
 |---|---|

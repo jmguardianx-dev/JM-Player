@@ -279,3 +279,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Edit a tag, then reopen Library health: the change shows
 - [ ] Song menu (three dots) on the playing song: no Convert to video
 - [ ] Play 5 songs with saved motion art, then Settings > Performance: Motion art start lists them with the time of each step
+- [ ] Song info on the song whose cover showed 0 × 0: Cover shows the real size; Library health no longer lists it under small covers

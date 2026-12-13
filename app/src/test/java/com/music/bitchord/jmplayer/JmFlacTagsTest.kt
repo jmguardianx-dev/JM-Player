@@ -12,7 +12,12 @@ import java.nio.file.Files
 class JmFlacTagsTest {
     private val audio = ByteArray(50_000) { (it * 31 % 251).toByte() }
 
-    private fun flac(comments: List<Pair<String, String>>, withCover: Boolean = true, padding: Int = 10): ByteArray {
+    private fun flac(
+        comments: List<Pair<String, String>>,
+        withCover: Boolean = true,
+        padding: Int = 10,
+        cover: JmFlacTags.Picture = JmFlacTags.Picture(3, "image/jpeg", "", 600, 600, 24, 0, ByteArray(300) { 7 }),
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         out.write("fLaC".toByteArray())
         val streamInfo = ByteArray(34).also {
@@ -21,7 +26,7 @@ class JmFlacTagsTest {
             it[10] = (v shr 24).toByte(); it[11] = (v shr 16).toByte(); it[12] = (v shr 8).toByte(); it[13] = v.toByte()
         }
         val blocks = mutableListOf(0 to streamInfo, 4 to JmFlacTags.commentBlock("ref libFLAC", comments))
-        if (withCover) blocks += 6 to JmFlacTags.pictureBlock(JmFlacTags.Picture(3, "image/jpeg", "", 600, 600, 24, 0, ByteArray(300) { 7 }))
+        if (withCover) blocks += 6 to JmFlacTags.pictureBlock(cover)
         blocks += 1 to ByteArray(padding)
         blocks.forEachIndexed { i, (t, d) ->
             out.write((if (i == blocks.lastIndex) 0x80 else 0) or t)
@@ -95,5 +100,30 @@ class JmFlacTagsTest {
         assertEquals(44100, info.rate)
         assertEquals(24, info.bits)
         assertNull(JmFlacTags.info(temp(flac(listOf("TITLE" to "A"), withCover = false)))!!.cover)
+    }
+
+    private fun jpeg(w: Int, h: Int): ByteArray = byteArrayOf(
+        0xFF.toByte(), 0xD8.toByte(),
+        0xFF.toByte(), 0xE0.toByte(), 0, 6, 1, 2, 3, 4, // APP0, 4 bytes of data
+        0xFF.toByte(), 0xC0.toByte(), 0, 11, 8, (h shr 8).toByte(), h.toByte(), (w shr 8).toByte(), w.toByte(), 3, 0, 0, 0,
+    ) + ByteArray(100)
+
+    @Test fun coverSizeFromTheImageWhenTheTagSaysZero() {
+        val pic = JmFlacTags.Picture(3, "image/jpeg", "", 0, 0, 0, 0, jpeg(1400, 1200))
+        val info = JmFlacTags.info(temp(flac(listOf("TITLE" to "A"), cover = pic)))!!
+        assertEquals(1400 to 1200, info.cover)
+        assertEquals("A", info.get("TITLE"))
+        assertEquals(44100, info.rate)
+    }
+
+    @Test fun imageSizeReadsPngAndJpeg() {
+        val png = ByteArray(30).also {
+            byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte()).copyInto(it)
+            it[18] = 0x05; it[19] = 0xDC.toByte() // width 1500
+            it[22] = 0x03; it[23] = 0xE8.toByte() // height 1000
+        }
+        assertEquals(1500 to 1000, JmFlacTags.imageSize(png))
+        assertEquals(3000 to 3000, JmFlacTags.imageSize(jpeg(3000, 3000)))
+        assertNull(JmFlacTags.imageSize(ByteArray(40)))
     }
 }
