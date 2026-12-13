@@ -343,6 +343,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * available" only once it actually means that.
      */
     private val _lyricsChecked = MutableStateFlow(false)
+
+    /** JM: the lyrics editor saved new lyrics for the song playing; show them now (see jmplayer/JmLyricsEditor.kt). */
+    fun jmShowLyrics(lines: List<LyricLine>) {
+        _lyrics.value = lines
+        _lyricsSource.value = null
+        _lyricsChecked.value = true
+    }
     val lyricsChecked: StateFlow<Boolean> = _lyricsChecked.asStateFlow()
 
     private var lyricsJob: Job? = null

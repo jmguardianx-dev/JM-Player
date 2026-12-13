@@ -1,7 +1,6 @@
 package com.music.bitchord.jmplayer
 
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.net.Uri
 import com.music.bitchord.data.lyrics.EmbeddedLyrics
 import com.music.bitchord.data.lyrics.LyricLine
@@ -58,7 +57,12 @@ object JmLyricsStore {
         EmbeddedLyrics.linesOf(e.words)
     }
 
-    fun entryFor(localUri: String?): Entry? = localUri?.let(::load)
+    /** What was fetched for [localUri], from memory (no file read). */
+    fun entryFor(localUri: String?): Entry? = localUri?.let { all.value[it] }
+
+    private val all = MutableStateFlow<Map<String, Entry>>(emptyMap())
+    /** Every kept entry by song URI, embedded or not. */
+    val entries: StateFlow<Map<String, Entry>> = all.asStateFlow()
 
     /** Keeps what the network found for a song on the phone. */
     suspend fun fetched(localUri: String?, title: String, artist: String, result: LyricsRepository.Result?) {
@@ -76,27 +80,28 @@ object JmLyricsStore {
      * Writes [entry] into its FLAC with the safe write flow: LYRICS gets the
      * line-timed LRC every player reads, BITCHORD_LYRICS the word timings.
      */
-    suspend fun embed(context: Context, entry: Entry): Boolean = withContext(Dispatchers.IO) {
-        val path = JmLrc.pathOf(context, Uri.parse(entry.uri)) ?: return@withContext false
-        val ok = runCatching {
-            JmFlacTags.write(File(path), JmFlacTags.Edit(set = mapOf("LYRICS" to entry.lrc, WORD_LYRICS_FIELD to entry.words.ifEmpty { null })))
-        }.isSuccess
-        if (ok) {
-            save(entry.copy(embedded = true))
-            rescan(context, path)
+    suspend fun embed(context: Context, entry: Entry): JmTagWriter.Outcome {
+        val path = withContext(Dispatchers.IO) { JmLrc.pathOf(context, Uri.parse(entry.uri)) } ?: return JmTagWriter.Outcome.NOT_FLAC
+        val outcome = JmTagWriter.write(
+            context, path,
+            JmFlacTags.Edit(set = mapOf("LYRICS" to entry.lrc, WORD_LYRICS_FIELD to entry.words.ifEmpty { null })),
+        )
+        if (outcome == JmTagWriter.Outcome.SAVED || outcome == JmTagWriter.Outcome.LATER) {
+            withContext(Dispatchers.IO) { save(entry.copy(embedded = true)) }
         }
-        ok
+        return outcome
+    }
+
+    /** The song's own lyrics were edited by hand: what was fetched no longer stands in for them. */
+    suspend fun forget(localUri: String?) {
+        localUri ?: return
+        withContext(Dispatchers.IO) { file(localUri)?.delete(); refreshPending() }
     }
 
     /** Forgets fetched lyrics the listener decided against. */
     fun discard(entry: Entry) {
         file(entry.uri)?.delete()
         refreshPending()
-    }
-
-    fun rescan(context: Context, path: String) {
-        MediaScannerConnection.scanFile(context.applicationContext, arrayOf(path), null, null)
-        JmLocalLibrary.invalidate()
     }
 
     private fun file(uri: String): File? = dir?.let { File(it, sha1(uri) + ".json") }
@@ -126,6 +131,7 @@ object JmLyricsStore {
     private fun refreshPending() {
         val all = dir?.listFiles { f -> f.name.endsWith(".json") }.orEmpty()
             .mapNotNull { runCatching { decode(JSONObject(it.readText())) }.getOrNull() }
+        this.all.value = all.associateBy { it.uri }
         _pending.value = all.filterNot { it.embedded }.sortedByDescending { it.fetchedAt }
     }
 

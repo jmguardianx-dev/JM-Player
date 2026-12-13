@@ -1,0 +1,116 @@
+package com.music.bitchord.jmplayer
+
+import android.content.Context
+import android.media.MediaScannerConnection
+import com.music.bitchord.data.model.Song
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * Every write into a song file from the lyrics and tag tools goes through here
+ * ([JmFlacTags.write] does the safe write itself).
+ *
+ * The song that is playing is read from its file as it plays. An edit that
+ * fits in the file's tag area changes nothing under the player and is written
+ * at once; one that needs the whole file rewritten (a bigger cover, long
+ * lyrics in a file with little room) waits until that song stops playing, and
+ * is kept on the phone until then so closing the app doesn't lose it.
+ */
+object JmTagWriter {
+    enum class Outcome { SAVED, LATER, NOT_FLAC, FAILED }
+
+    /** Path of the song the player has loaded, kept up to date by the tools host. */
+    @Volatile var playingPath: String? = null
+        private set
+
+    private val lock = Mutex()
+    private var dir: File? = null
+
+    fun init(context: Context) {
+        dir = File(context.filesDir, "jm_pending_tags").apply { mkdirs() }
+    }
+
+    fun pathOf(song: Song): String? = song.localPath?.takeIf { it.isNotBlank() }
+
+    suspend fun write(context: Context, song: Song, edit: JmFlacTags.Edit): Outcome =
+        pathOf(song)?.let { write(context, it, edit) } ?: Outcome.NOT_FLAC
+
+    suspend fun write(context: Context, path: String, edit: JmFlacTags.Edit): Outcome = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val file = File(path)
+            if (!JmFlacTags.isFlac(file)) return@withLock Outcome.NOT_FLAC
+            if (path == playingPath && !JmFlacTags.fitsInPlace(file, edit)) {
+                hold(path, edit)
+                return@withLock Outcome.LATER
+            }
+            val ok = runCatching { JmFlacTags.write(file, edit) }.isSuccess
+            if (ok) {
+                pendingFile(path)?.let { it.delete(); coverFile(path)?.delete() }
+                rescan(context, listOf(path))
+            }
+            if (ok) Outcome.SAVED else Outcome.FAILED
+        }
+    }
+
+    /** The player moved on: writes what was waiting for songs that aren't playing now. */
+    suspend fun playing(context: Context, path: String?) {
+        playingPath = path
+        val waiting = withContext(Dispatchers.IO) { dir?.listFiles { f -> f.name.endsWith(".json") }.orEmpty().toList() }
+        for (f in waiting) {
+            val (target, edit) = withContext(Dispatchers.IO) { runCatching { load(f) }.getOrNull() } ?: continue
+            if (target == path) continue
+            val outcome = write(context, target, edit)
+            if (outcome != Outcome.SAVED) withContext(Dispatchers.IO) { f.delete(); coverFile(target)?.delete() }
+        }
+    }
+
+    fun rescan(context: Context, paths: List<String>) {
+        if (paths.isEmpty()) return
+        MediaScannerConnection.scanFile(context.applicationContext, paths.toTypedArray(), null, null)
+        JmLocalLibrary.invalidate()
+        JmFiles.changes.value++
+    }
+
+    private fun hold(path: String, edit: JmFlacTags.Edit) {
+        // Two edits waiting for one song are merged, the newer winning.
+        val prior = pendingFile(path)?.takeIf { it.isFile }?.let { runCatching { load(it) }.getOrNull()?.second }
+        val merged = if (prior == null) edit else JmFlacTags.Edit(
+            set = prior.set + edit.set,
+            cover = edit.cover ?: prior.cover.takeUnless { edit.removeCover },
+            removeCover = edit.removeCover || (prior.removeCover && edit.cover == null),
+        )
+        val set = JSONObject()
+        merged.set.forEach { (k, v) -> set.put(k, v ?: JSONObject.NULL) }
+        val o = JSONObject().put("path", path).put("removeCover", merged.removeCover).put("set", set)
+        val cover = coverFile(path)
+        val picture = merged.cover
+        if (picture != null) {
+            cover?.writeBytes(picture.data)
+            o.put("cover", JSONObject().put("mime", picture.mime).put("w", picture.width).put("h", picture.height).put("depth", picture.depth))
+        } else {
+            cover?.delete()
+        }
+        pendingFile(path)?.writeText(o.toString())
+    }
+
+    private fun load(f: File): Pair<String, JmFlacTags.Edit> {
+        val o = JSONObject(f.readText())
+        val path = o.getString("path")
+        val setObj = o.getJSONObject("set")
+        val set = setObj.keys().asSequence().associateWith { k -> if (setObj.isNull(k)) null else setObj.getString(k) }
+        val cover = o.optJSONObject("cover")?.let { c ->
+            val bytes = coverFile(path)?.takeIf { it.isFile }?.readBytes() ?: return@let null
+            JmFlacTags.Picture(3, c.optString("mime", "image/jpeg"), "", c.optInt("w"), c.optInt("h"), c.optInt("depth", 24), 0, bytes)
+        }
+        return path to JmFlacTags.Edit(set = set, cover = cover, removeCover = o.optBoolean("removeCover"))
+    }
+
+    private fun pendingFile(path: String): File? = dir?.let { File(it, sha1(path) + ".json") }
+    private fun coverFile(path: String): File? = dir?.let { File(it, sha1(path) + ".img") }
+    private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+}

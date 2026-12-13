@@ -1,0 +1,241 @@
+package com.music.bitchord.jmplayer
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.music.bitchord.R
+import com.music.bitchord.data.model.Song
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** The fields the tag editor edits, by Vorbis comment name. */
+internal object JmTagFields {
+    data class Field(val key: String, val label: Int, val onlyOne: Boolean = false, val number: Boolean = false)
+
+    val all = listOf(
+        Field("TITLE", R.string.jm_tag_title, onlyOne = true),
+        Field("ARTIST", R.string.jm_tag_artist),
+        Field("ALBUMARTIST", R.string.jm_tag_album_artist),
+        Field("ALBUM", R.string.jm_tag_album),
+        Field("GENRE", R.string.jm_tag_genre),
+        Field("DATE", R.string.jm_tag_year, number = true),
+        Field("TRACKNUMBER", R.string.jm_tag_track, onlyOne = true, number = true),
+    )
+
+    /** The value every song shares, or null when they differ ("keep each song's own"). */
+    fun common(values: List<String?>): String? = values.map { it.orEmpty() }.distinct().singleOrNull()
+}
+
+private fun decodeSmall(bytes: ByteArray, px: Int = 400): Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+}.getOrNull()
+
+/** Tag editor for one song or many; each change is written into the FLAC files. */
+@Composable
+internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var paths by remember { mutableStateOf<List<String>?>(null) }
+    var skipped by remember { mutableStateOf(0) }
+    val values = remember { mutableStateMapOf<String, String>() }
+    val mixed = remember { mutableStateMapOf<String, Boolean>() }
+    val touched = remember { mutableStateMapOf<String, Boolean>() }
+    var currentCover by remember { mutableStateOf<Bitmap?>(null) }
+    var coverText by remember { mutableStateOf<String?>(null) }
+    var newCover by remember { mutableStateOf<JmFlacTags.Picture?>(null) }
+    var newCoverBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var removeCover by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    val many = songs.size > 1
+
+    LaunchedEffect(songs) {
+        withContext(Dispatchers.IO) {
+            val flacs = songs.mapNotNull { s -> s.localPath?.takeIf { JmFlacTags.isFlac(File(it)) } }
+            skipped = songs.size - flacs.size
+            val infos = flacs.map { JmFlacTags.info(File(it)) }
+            for (f in JmTagFields.all) {
+                val common = JmTagFields.common(infos.map { it?.get(f.key) })
+                values[f.key] = common.orEmpty()
+                mixed[f.key] = common == null
+            }
+            val firstCover = flacs.firstOrNull()?.let { JmFlacTags.read(File(it))?.cover }
+            currentCover = firstCover?.let { decodeSmall(it.data) }
+            coverText = firstCover?.let { "${it.width} × ${it.height}" }
+            paths = flacs
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val pic = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()?.let(JmCoverFetch::picture)
+            }
+            if (pic == null) Toast.makeText(context, R.string.jm_tag_cover_bad, Toast.LENGTH_SHORT).show()
+            else { newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false }
+        }
+    }
+
+    fun edit(): JmFlacTags.Edit = JmFlacTags.Edit(
+        set = JmTagFields.all.filter { touched[it.key] == true }.associate { it.key to values[it.key].orEmpty().trim().ifBlank { null } },
+        cover = newCover,
+        removeCover = removeCover,
+    )
+
+    fun save() {
+        val list = paths ?: return
+        val e = edit()
+        if (e.set.isEmpty() && e.cover == null && !e.removeCover) { onDone(); return }
+        if (!JmTools.canWrite()) return
+        scope.launch {
+            val tally = IntArray(JmTagWriter.Outcome.entries.size)
+            list.forEachIndexed { i, path ->
+                progress = i to list.size
+                tally[JmTagWriter.write(context.applicationContext, path, e).ordinal]++
+            }
+            progress = null
+            if (list.size == 1) JmTools.toast(context, JmTagWriter.Outcome.entries[tally.indexOfFirst { it > 0 }])
+            else report(context, tally)
+            onDone()
+        }
+    }
+
+    val title = if (many) stringResource(R.string.jm_tags_edit_many, songs.size) else stringResource(R.string.jm_tags_edit)
+    JmToolScreen(title, onDone, actions = {
+        TextButton(enabled = paths?.isNotEmpty() == true && progress == null, onClick = { if (many) confirm = true else save() }) {
+            Text(stringResource(R.string.jm_tools_save))
+        }
+    }) {
+        progress?.let { (done, total) -> LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth()) }
+        if (paths == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@JmToolScreen }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            if (paths?.isEmpty() == true) {
+                Text(stringResource(R.string.jm_tools_not_flac), color = MaterialTheme.colorScheme.error)
+                return@Column
+            }
+            if (skipped > 0) {
+                Text(stringResource(R.string.jm_tag_skipped, skipped), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!many) {
+                Text(songs.first().localPath?.substringAfterLast('/').orEmpty(), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            // Cover.
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val shown = if (removeCover) null else newCoverBitmap ?: currentCover
+                Surface(Modifier.size(112.dp).clip(RoundedCornerShape(10.dp)), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (shown != null) Image(shown.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(112.dp))
+                        else Text(stringResource(R.string.jm_tag_no_cover), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val size = when {
+                        removeCover -> stringResource(R.string.jm_tag_cover_removed)
+                        newCover != null -> "${newCover!!.width} × ${newCover!!.height} · " + stringResource(R.string.jm_tag_cover_new)
+                        else -> coverText.orEmpty()
+                    }
+                    if (size.isNotEmpty()) Text(size, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
+                    OutlinedButton(enabled = !finding, onClick = {
+                        finding = true
+                        scope.launch {
+                            val s = songs.first()
+                            val artist = values["ALBUMARTIST"].orEmpty().ifBlank { values["ARTIST"].orEmpty() }.ifBlank { s.artist }
+                            val album = values["ALBUM"].orEmpty().ifBlank { s.albumName.orEmpty() }
+                            val pic = JmCoverFetch.find(artist, album, values["TITLE"].orEmpty().ifBlank { s.title })
+                            finding = false
+                            if (pic == null) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
+                            else { newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false }
+                        }
+                    }) { Text(stringResource(if (finding) R.string.jm_tag_cover_finding else R.string.jm_tag_cover_find)) }
+                    if (currentCover != null || newCover != null) {
+                        TextButton(onClick = { removeCover = true; newCover = null; newCoverBitmap = null }) {
+                            Text(stringResource(R.string.jm_tag_cover_remove), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+            for (f in JmTagFields.all) {
+                if (many && f.onlyOne) continue
+                OutlinedTextField(
+                    value = values[f.key].orEmpty(),
+                    onValueChange = { values[f.key] = it; touched[f.key] = true },
+                    label = { Text(stringResource(f.label)) },
+                    placeholder = if (mixed[f.key] == true && touched[f.key] != true) ({ Text(stringResource(R.string.jm_tag_mixed)) }) else null,
+                    singleLine = true,
+                    keyboardOptions = if (f.number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            }
+            Text(stringResource(R.string.jm_tag_writes_file), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+        }
+    }
+
+    if (confirm) {
+        val e = edit()
+        val lines = buildList {
+            JmTagFields.all.filter { it.key in e.set }.forEach { f ->
+                add(stringResource(f.label) + ": " + (e.set[f.key] ?: stringResource(R.string.jm_tag_cleared)))
+            }
+            if (e.cover != null) add(stringResource(R.string.jm_tag_cover_new))
+            if (e.removeCover) add(stringResource(R.string.jm_tag_cover_removed))
+        }
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.jm_tag_confirm_title, paths?.size ?: 0)) },
+            text = { Text(if (lines.isEmpty()) stringResource(R.string.jm_tag_nothing) else lines.joinToString("\n")) },
+            confirmButton = { TextButton(onClick = { confirm = false; save() }) { Text(stringResource(R.string.jm_tools_save)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.jm_cancel)) } },
+        )
+    }
+}

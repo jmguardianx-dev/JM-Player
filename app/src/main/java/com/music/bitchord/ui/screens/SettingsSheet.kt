@@ -1529,6 +1529,10 @@ fun SettingsScreen(
             row(jmMusicFoldersTitle, "folder", "offline", "files", "library") {
                 com.music.bitchord.jmplayer.JmMusicFoldersRows()
             }
+            // JM: library health check, duplicate finder, fetched lyrics and .lrc embed (see jmplayer/JmTools.kt).
+            row(stringResource(R.string.jm_health), "health", "duplicates", "lyrics", "lrc", "tags", "cover", "embed") {
+                com.music.bitchord.jmplayer.JmLibraryToolsRows()
+            }
             val localMusicFolderTitle = stringResource(R.string.local_music_folder)
             if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(localMusicFolderTitle, "folder", "offline", "files") {
                 SettingsRow(

@@ -12,7 +12,7 @@ import java.nio.file.Files
 class JmFlacTagsTest {
     private val audio = ByteArray(50_000) { (it * 31 % 251).toByte() }
 
-    private fun flac(comments: List<Pair<String, String>>, withCover: Boolean = true): ByteArray {
+    private fun flac(comments: List<Pair<String, String>>, withCover: Boolean = true, padding: Int = 10): ByteArray {
         val out = ByteArrayOutputStream()
         out.write("fLaC".toByteArray())
         val streamInfo = ByteArray(34).also {
@@ -22,7 +22,7 @@ class JmFlacTagsTest {
         }
         val blocks = mutableListOf(0 to streamInfo, 4 to JmFlacTags.commentBlock("ref libFLAC", comments))
         if (withCover) blocks += 6 to JmFlacTags.pictureBlock(JmFlacTags.Picture(3, "image/jpeg", "", 600, 600, 24, 0, ByteArray(300) { 7 }))
-        blocks += 1 to ByteArray(10)
+        blocks += 1 to ByteArray(padding)
         blocks.forEachIndexed { i, (t, d) ->
             out.write((if (i == blocks.lastIndex) 0x80 else 0) or t)
             out.write(d.size shr 16); out.write(d.size shr 8 and 0xFF); out.write(d.size and 0xFF); out.write(d)
@@ -65,5 +65,35 @@ class JmFlacTagsTest {
         assertNull(JmFlacTags.read(file))
         assertTrue(runCatching { JmFlacTags.write(file, JmFlacTags.Edit(set = mapOf("A" to "b"))) }.isFailure)
         assertEquals("ID3 not a flac", file.readText())
+    }
+
+    @Test fun smallEditStaysInsideTheTagArea() {
+        val file = temp(flac(listOf("TITLE" to "A"), padding = 8000))
+        val before = file.length()
+        val start = JmFlacTags.read(file)!!.audioStart
+        JmFlacTags.write(file, JmFlacTags.Edit(set = mapOf("GENRE" to "Malayalam")))
+        val meta = JmFlacTags.read(file)!!
+        assertEquals("Malayalam", meta.get("GENRE"))
+        assertEquals(before, file.length())
+        assertEquals(start, meta.audioStart)
+        assertEquals(listOf("song.flac"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test fun refusesWhileAnOldBackupIsThere() {
+        val file = temp(flac(listOf("TITLE" to "A")))
+        java.io.File(file.parentFile, ".jm-song.flac.bak").writeText("x")
+        assertTrue(runCatching { JmFlacTags.write(file, JmFlacTags.Edit(set = mapOf("GENRE" to "Rock"))) }.isFailure)
+        assertEquals("A", JmFlacTags.read(file)!!.get("TITLE"))
+        assertNull(JmFlacTags.read(file)!!.get("GENRE"))
+    }
+
+    @Test fun infoReadsTagsAndCoverSizeOnly() {
+        val info = JmFlacTags.info(temp(flac(listOf("TITLE" to "Clocks", "GENRE" to ""))))!!
+        assertEquals("Clocks", info.get("title"))
+        assertNull(info.get("GENRE"))
+        assertEquals(600 to 600, info.cover)
+        assertEquals(44100, info.rate)
+        assertEquals(24, info.bits)
+        assertNull(JmFlacTags.info(temp(flac(listOf("TITLE" to "A"), withCover = false)))!!.cover)
     }
 }

@@ -43,7 +43,7 @@ import java.util.Date
 /** What a song menu offers for the song's file. */
 class JmFileMenu(val song: Song, val close: () -> Unit)
 
-/** File rows in every song menu: Share, Rename, Move, Copy, Delete, Details. */
+/** File rows in every song menu: Share, the lyrics and tag tools, Rename, Move, Copy, Delete, Details. */
 @Composable
 internal fun JmFileRows(menu: JmFileMenu?, accent: Color) {
     menu ?: return
@@ -54,6 +54,7 @@ internal fun JmFileRows(menu: JmFileMenu?, accent: Color) {
             menu.close(); JmFiles.share(context, menu.song)
         }
     }
+    JmToolRows(menu, accent)
     ActionRow(icon = SfIcons.Pencil, label = stringResource(R.string.jm_file_rename), accent = accent) { ask(JmFiles.Ask.Rename(menu.song)) }
     ActionRow(icon = SfIcons.Folder, label = stringResource(R.string.jm_file_move), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = false)) }
     ActionRow(icon = SfIcons.ContentCopy, label = stringResource(R.string.jm_file_copy), accent = accent) { ask(JmFiles.Ask.Move(menu.song, copy = true)) }
@@ -67,6 +68,7 @@ internal fun JmHosts(controller: MediaController?, playerQueue: List<Song>, view
     JmQueueSwitcherHost(controller, playerQueue)
     JmFilesHost(controller, viewModel)
     JmQueueTargetHost(controller, playerQueue)
+    JmToolsHost(controller, viewModel)
 }
 
 @Composable

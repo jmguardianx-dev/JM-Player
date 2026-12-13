@@ -43,11 +43,15 @@ Playing a folder, album or playlist queues every song in it, not a 25-song windo
 
 ### Library
 
-Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. It opens on Songs. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. A refresh button re-reads tags you changed in another app.
+Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. It opens on Songs. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. The output picker shows which Bluetooth codec is in use. A refresh button re-reads tags you changed in another app.
 
 ### Playlists and backup
 
 Import `.m3u`/`.m3u8` playlists from Musicolet or a PC, with a report of what was found, what needs a yes, and what isn't on the phone; export any or all of them back out. Recently added, Most played, Never played and genre playlists keep themselves up to date, and rule playlists collect songs by folder, genre, artist or year. Songs moved with a file manager are found again on the next refresh. One tap in Settings saves playlists, queues, play counts and settings to a plain `.zip`, and a weekly copy can go to a folder you choose.
+
+### Lyrics and tags
+
+Word-by-word lyrics from online first, then the song's own (inside the FLAC or a `.lrc` next to it), then line-timed lyrics from online. Fetched lyrics are kept on the phone and go into a file only when you tap Embed, with a review list for checking many at once. A lyrics editor lets you paste words and tap along to time each line. The tag editor changes title, artist, album, genre, year, track number and cover, for one song or many, in the FLAC itself. A health check finds songs missing lyrics, covers or tags, and a duplicate finder shows copies side by side.
 
 ### Search
 
@@ -85,7 +89,7 @@ YouTube Music browsing, Spotify, JioSaavn, account sign-in, listening history, D
 | 2 | Offline build, music folders, 32-bit float, ReplayGain, EQ per output | Done |
 | 3 | Queues, saved queues, A-B repeat, sleep after N songs, headset buttons, main tabs, file actions | Done |
 | 4 | Playlists and backup (M3U, auto and rule playlists, plain `.zip` backups) | Done (1.1.2) |
-| 5 | Lyrics and library tools (`.lrc` files, lyrics editor, tag editor, duplicates) | Planned |
+| 5 | Lyrics and library tools (`.lrc` files, lyrics editor, tag editor, health check, duplicates) | Done (1.2.0) |
 | 6 | Artwork | Planned |
 | 7 | Android Auto cleanup | Planned |
 

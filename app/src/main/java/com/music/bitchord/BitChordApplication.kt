@@ -161,6 +161,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.jmplayer.JmRulePlaylists.init(this) // JM: rule playlists
         com.music.bitchord.jmplayer.JmBtCodecWatch.start(this) // JM: Bluetooth codec in the output picker
         com.music.bitchord.jmplayer.JmLyricsStore.init(this) // JM: fetched lyrics kept on the phone
+        com.music.bitchord.jmplayer.JmTagWriter.init(this) // JM: tag edits waiting for a song to stop playing
         com.music.bitchord.jmplayer.JmAutoPlaylists.refresh(this) // JM: auto playlists rebuilt at start
         com.music.bitchord.jmplayer.JmRulePlaylists.refresh(this) // JM: rule playlists rebuilt at start
         com.music.bitchord.jmplayer.JmHeadset.init(this) // JM: headset buttons

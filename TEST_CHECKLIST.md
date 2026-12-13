@@ -136,3 +136,19 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Change the codec in Developer options: the line follows
 - [ ] Headphones connected before the app started: the line says the codec isn't shared yet; reconnecting fills it in
 - [ ] Tap the codec line: Developer options open (or a message says how to turn them on)
+- [ ] A FLAC with timed lyrics inside shows them; one with no lyrics but a `Song.lrc` beside it shows the `.lrc`
+- [ ] With online lyrics on, a song with word-by-word lyrics online shows them over line-timed lyrics in the file; with the phone offline afterwards, the same song still shows word-by-word lyrics
+- [ ] A song with no lyrics of its own gets line-timed lyrics from online, and its menu shows Embed fetched lyrics; nothing is written until Embed is tapped
+- [ ] Embed fetched lyrics on a song that has lyrics: the dialog warns they'll be replaced; after Embed, another player shows the new lyrics
+- [ ] Settings > Local music > Fetched lyrics lists the songs above; Discard removes one; Embed all asks first and reports what was saved
+- [ ] Embed .lrc files: the counts match the folder; timed lyrics already in files are left alone unless the box is ticked
+- [ ] Edit lyrics: paste words, Timing, play, tap each line, Save; the player shows the new timing at once and another app reads them from the file
+- [ ] Edit lyrics on the song that is playing: playback carries on without a skip or glitch
+- [ ] Edit tags of one song: change genre and year, Save; Refresh the Library and the song shows them; the song stays in its playlists and queues
+- [ ] Edit tags, Choose image and Find online both show a new cover; Save puts it in the file
+- [ ] Health check: switch on No lyrics and narrow by Folder "Malayalam": only Malayalam songs without lyrics show
+- [ ] Health check: select several, Edit tags: the summary lists only the fields typed in; fields that differ between songs stay as they were
+- [ ] Health check: Fetch covers shows the covers found with ticks; only ticked ones are saved
+- [ ] Duplicate finder: two copies of a song show side by side with format, bit depth, size and folder; Delete asks first and removes only that file
+- [ ] After any of the edits above, no `.jm-*.tmp` or `.jm-*.bak` file is left beside the song
+- [ ] Back up everything includes `lyrics/`; restoring it brings the kept lyrics back

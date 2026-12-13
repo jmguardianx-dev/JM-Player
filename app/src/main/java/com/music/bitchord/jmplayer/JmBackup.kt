@@ -106,6 +106,10 @@ object JmBackup {
             File(context.filesDir, "jm_queues").listFiles()?.filter { it.isFile }?.forEach { f ->
                 put("queues/${f.name}", f.readBytes())
             }
+            // Lyrics fetched online and kept on the phone (word-by-word ones work offline from here).
+            File(context.filesDir, "jm_lyrics").listFiles()?.filter { it.isFile && it.name.endsWith(".json") }?.forEach { f ->
+                put("lyrics/${f.name}", f.readBytes())
+            }
             put("play_counts.json", JmPlayCounts.encode(JmPlayCounts.snapshot()))
             put("jm_settings.json", jmSettings(context).toString(2))
         }
@@ -141,6 +145,16 @@ object JmBackup {
             val file = File(queues, name.removePrefix("queues/").substringAfterLast('/'))
             File(queues, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
         }
+        val lyrics = File(context.filesDir, "jm_lyrics").apply { mkdirs() }
+        var anyLyrics = false
+        for ((name, bytes) in entries) {
+            if (!name.startsWith("lyrics/") || !name.endsWith(".json")) continue
+            val file = File(lyrics, name.substringAfterLast('/'))
+            if (file.exists()) continue
+            File(lyrics, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
+            anyLyrics = true
+        }
+        if (anyLyrics) JmLyricsStore.init(context)
 
         var found = 0
         var missing = 0

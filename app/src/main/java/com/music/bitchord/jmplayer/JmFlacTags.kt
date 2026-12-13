@@ -22,8 +22,11 @@ import java.security.MessageDigest
  *
  * Writes follow SCOPE's safe write flow: the new file is written to a
  * temporary file beside the song, read back and checked (the tags are what was
- * asked for and the audio is byte-for-byte the same), then swapped in. A
- * failure at any step leaves the original untouched and removes the leftovers.
+ * asked for and the audio is byte-for-byte the same), then swapped in: written
+ * into the song's own file with a backup beside it, checked again, and the
+ * backup and temporary file deleted. When the new tags fit in the old tag area
+ * (FLAC keeps padding for this), only that area is rewritten. A failure puts
+ * the original back from the backup and removes the leftovers.
  */
 object JmFlacTags {
     private val MAGIC = byteArrayOf('f'.code.toByte(), 'L'.code.toByte(), 'a'.code.toByte(), 'C'.code.toByte())
@@ -33,6 +36,8 @@ object JmFlacTags {
     private const val PICTURE = 6
     /** Room left for the next edit, so small changes don't move the audio. */
     private const val PAD_BYTES = 4096
+    /** Padding kept to avoid rewriting the whole file; more than this and the file is rewritten smaller. */
+    private const val MAX_FILL = 256L * 1024
     /** No real metadata chain comes near this; a bigger claim is a broken file. */
     private const val MAX_METADATA = 64 * 1024 * 1024
 
@@ -72,6 +77,72 @@ object JmFlacTags {
     }.getOrDefault(false)
 
     /** The file's tags, or null when it isn't a FLAC this can read. */
+    /** What the library health check needs from a FLAC, read without loading cover images. */
+    class Info(
+        val comments: List<Pair<String, String>>,
+        /** Width and height of the front cover (or first picture), or null when there is none. */
+        val cover: Pair<Int, Int>?,
+        val rate: Int,
+        val bits: Int,
+    ) {
+        fun get(key: String): String? = comments.firstOrNull { it.first.equals(key, ignoreCase = true) }?.second?.takeIf { it.isNotBlank() }
+    }
+
+    fun info(file: File): Info? = runCatching {
+        FileInputStream(file).buffered(64 * 1024).use { input ->
+            val magic = input.readN(4) ?: return null
+            if (!magic.contentEquals(MAGIC)) return null
+            var comments: List<Pair<String, String>> = emptyList()
+            var front: Pair<Int, Int>? = null
+            var other: Pair<Int, Int>? = null
+            var rate = 0
+            var bits = 0
+            var read = 0L
+            while (true) {
+                val header = input.readN(4) ?: return null
+                val last = header[0].toInt() and 0x80 != 0
+                val type = header[0].toInt() and 0x7F
+                val length = ((header[1].toInt() and 0xFF) shl 16) or ((header[2].toInt() and 0xFF) shl 8) or (header[3].toInt() and 0xFF)
+                read += 4 + length
+                if (read > MAX_METADATA) return null
+                when (type) {
+                    STREAMINFO -> {
+                        val d = input.readN(length) ?: return null
+                        if (d.size >= 18) {
+                            rate = ((d[10].toInt() and 0xFF) shl 12) or ((d[11].toInt() and 0xFF) shl 4) or ((d[12].toInt() and 0xF0) shr 4)
+                            bits = (((d[12].toInt() and 0x01) shl 4) or ((d[13].toInt() and 0xF0) shr 4)) + 1
+                        }
+                    }
+                    VORBIS_COMMENT -> comments = (input.readN(length) ?: return null).let(::parseComments)?.second.orEmpty()
+                    PICTURE -> {
+                        // Type, mime and description, then the size: the image itself is skipped.
+                        val fixed = input.readN(8) ?: return null
+                        val picType = be(fixed, 0)
+                        val mimeLen = be(fixed, 4)
+                        input.skipFully(mimeLen.toLong())
+                        val descLen = be(input.readN(4) ?: return null, 0)
+                        input.skipFully(descLen.toLong())
+                        val dims = input.readN(16) ?: return null
+                        val size = be(dims, 0) to be(dims, 4)
+                        if (picType == 3 && front == null) front = size else if (other == null) other = size
+                        input.skipFully(length - 8L - mimeLen - 4L - descLen - 16L)
+                    }
+                    else -> input.skipFully(length.toLong())
+                }
+                if (last) break
+            }
+            Info(comments, front ?: other, rate, bits)
+        }
+    }.getOrNull()
+
+    private fun be(d: ByteArray, at: Int): Int =
+        ((d[at].toInt() and 0xFF) shl 24) or ((d[at + 1].toInt() and 0xFF) shl 16) or ((d[at + 2].toInt() and 0xFF) shl 8) or (d[at + 3].toInt() and 0xFF)
+
+    /** Whether [edit] fits in [file]'s tag area, so the audio isn't moved. */
+    fun fitsInPlace(file: File, edit: Edit): Boolean = runCatching {
+        read(file)?.let { metadata(it, edit, it.audioStart).size.toLong() == it.audioStart } ?: false
+    }.getOrDefault(false)
+
     fun read(file: File): Meta? = runCatching { FileInputStream(file).use { parse(it) } }.getOrNull()
 
     internal fun parse(input: InputStream): Meta? {
@@ -161,7 +232,11 @@ object JmFlacTags {
     }.getOrNull()
 
     /** The new metadata chain for [meta] with [edit] applied. */
-    internal fun metadata(meta: Meta, edit: Edit): ByteArray {
+    /**
+     * The new block chain. When it fits in [fitTo] bytes (the old one's size),
+     * its padding fills the rest, so only the tag area of the file changes.
+     */
+    internal fun metadata(meta: Meta, edit: Edit, fitTo: Long = 0): ByteArray {
         val comments = applied(meta.comments, edit.set)
         val kept = meta.blocks.filter { b ->
             b.type != VORBIS_COMMENT && b.type != PADDING &&
@@ -172,7 +247,9 @@ object JmFlacTags {
         chain += Block(VORBIS_COMMENT, commentBlock(meta.vendor, comments))
         chain += kept.drop(1)
         edit.cover?.let { chain += Block(PICTURE, pictureBlock(it)) }
-        chain += Block(PADDING, ByteArray(PAD_BYTES))
+        val used = 4L + chain.sumOf { 4L + it.data.size } + 4L
+        val fill = fitTo - used
+        chain += Block(PADDING, ByteArray(if (fill in 0..MAX_FILL) fill.toInt() else PAD_BYTES))
         val out = ByteArrayOutputStream()
         out.write(MAGIC)
         chain.forEachIndexed { i, b ->
@@ -191,10 +268,15 @@ object JmFlacTags {
     fun write(file: File, edit: Edit) {
         if (!file.isFile) throw Failure("missing")
         val meta = read(file) ?: throw Failure("not a FLAC file")
-        val head = metadata(meta, edit)
+        val head = metadata(meta, edit, fitTo = meta.audioStart)
         val dir = file.parentFile ?: throw Failure("no folder")
         val temp = File(dir, ".jm-" + file.name + ".tmp")
         val backup = File(dir, ".jm-" + file.name + ".bak")
+        // A backup still here means an earlier write could not put the original back: leave both alone.
+        if (backup.exists()) throw Failure("an earlier backup is still beside the song")
+        val expected = applied(meta.comments, edit.set)
+        val audioLength = file.length() - meta.audioStart
+        var keepBackup = false
         try {
             temp.delete()
             FileOutputStream(temp).use { out ->
@@ -207,21 +289,59 @@ object JmFlacTags {
                 out.fd.sync()
             }
             // Check: the tags read back are the ones asked for, and the audio is identical.
-            val check = read(temp) ?: throw Failure("verify failed")
-            if (check.comments != applied(meta.comments, edit.set)) throw Failure("verify failed")
-            if (temp.length() - check.audioStart != file.length() - meta.audioStart) throw Failure("verify failed")
-            if (!audioDigest(temp, check.audioStart).contentEquals(audioDigest(file, meta.audioStart))) throw Failure("verify failed")
-            // Swap: the original steps aside, the new file takes its name, the original goes.
-            backup.delete()
-            if (!file.renameTo(backup)) throw Failure("swap failed")
-            if (!temp.renameTo(file)) {
-                backup.renameTo(file)
+            val digest = audioDigest(file, meta.audioStart)
+            if (!matches(temp, expected, audioLength, digest)) throw Failure("verify failed")
+            // Swap. The checked copy goes into the song's own file rather than
+            // being renamed over it, so MediaStore keeps the song's entry and
+            // every queue, playlist and the player keep pointing at it.
+            val headOnly = head.size.toLong() == meta.audioStart
+            if (headOnly) {
+                // Only the tag area changes: its old bytes are kept aside first.
+                FileOutputStream(backup).use { out -> out.write(head(file, meta.audioStart)); out.fd.sync() }
+            } else {
+                copy(file, backup)
+            }
+            keepBackup = true
+            runCatching {
+                if (headOnly) {
+                    RandomAccessFile(file, "rw").use { raf -> raf.seek(0); raf.write(head); raf.fd.sync() }
+                } else {
+                    copy(temp, file)
+                }
+            }
+            if (!matches(file, expected, audioLength, digest)) {
+                // Put the original back from the backup.
+                if (headOnly) {
+                    RandomAccessFile(file, "rw").use { raf -> raf.seek(0); raf.write(backup.readBytes()); raf.fd.sync() }
+                } else {
+                    copy(backup, file)
+                }
+                if (matches(file, meta.comments, audioLength, digest)) keepBackup = false
                 throw Failure("swap failed")
             }
-            backup.delete()
+            keepBackup = false
         } finally {
             temp.delete()
-            if (file.exists()) backup.delete()
+            if (!keepBackup) backup.delete()
+        }
+    }
+
+    private fun matches(f: File, comments: List<Pair<String, String>>, audioLength: Long, digest: ByteArray): Boolean {
+        val check = read(f) ?: return false
+        return check.comments == comments &&
+            f.length() - check.audioStart == audioLength &&
+            audioDigest(f, check.audioStart).contentEquals(digest)
+    }
+
+    private fun head(f: File, length: Long): ByteArray = FileInputStream(f).use { it.readN(length.toInt()) ?: throw Failure("short file") }
+
+    private fun copy(from: File, to: File) {
+        FileInputStream(from).use { input ->
+            FileOutputStream(to).use { out ->
+                input.copyTo(out, 256 * 1024)
+                out.flush()
+                out.fd.sync()
+            }
         }
     }
 

@@ -1,8 +1,28 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 and 1.1.2 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1, 1.1.2 and 1.2.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.2.0 (13 December 2026)
+
+This is Phase 5: lyrics and library tools. It's a bigger release, so the version moves to 1.2.
+
+Lyrics now follow a fixed order. If online lyrics are on, word-by-word lyrics are looked for first. If there are none, the song's own lyrics win: the ones inside the FLAC, or an `.lrc` file with the same name next to it (`Song.lrc` beside `Song.flac`). Line-timed lyrics from online come last, only for songs with none of their own. Word-by-word lyrics, once found, are kept on the phone, so they still play in sync with no internet next time.
+
+Nothing fetched goes into a song file by itself. When lyrics have been found for a song, its menu shows Embed fetched lyrics: you see the lines first, and a warning if the file already has lyrics that would be replaced. Settings > Local music > Fetched lyrics lists everything fetched but not yet embedded, so you can check them in one sitting, embed or discard each, or Embed all.
+
+Embed .lrc files, in the same place, finds every `.lrc` sitting next to a FLAC and shows what it would do before writing anything: how many songs get lyrics for the first time, how many have untimed lyrics that would be replaced, and how many already have timed lyrics (left alone unless you tick the box).
+
+Edit lyrics, in the menu of any FLAC, is a lyrics editor. Paste or type the words, then open Timing, play the song and tap the big button as each line starts. Undo, -3 s and tapping a line to redo from there help when you miss one. Save writes the lyrics into the file.
+
+Edit tags, also in the song menu, changes title, artist, album artist, album, genre, year, track number and the cover. The cover can come from an image on the phone or be found online. Selecting several songs in the health check edits them together: fields that differ between the songs are left alone unless you type in them, and you see a summary of the change before it's written.
+
+The Library health check (Settings > Local music) reads every song and lists what needs fixing. Each check is a chip you switch on: no lyrics, lyrics without timing, no cover, a cover under 300, 500 or 1000 px, no artist, album, genre, year or track number, no ReplayGain, and possible duplicates. Several checks can match any or all, and the list can be narrowed to a folder, artist, album or genre (for example Malayalam folder plus no lyrics). Tap a song to edit its tags, or select many and edit them together, fetch their lyrics (they go to Fetched lyrics for checking) or fetch their covers (you tick the right ones before they're saved).
+
+The Duplicate finder lists songs saved more than once: the same title and artist with lengths within three seconds, with a note when the file names match too. Each group shows every copy's format, bit depth, sample rate, size, length and folder, marks the best copy (lossless first, then the highest bit depth), and deletes a copy only after you confirm.
+
+Every change to a song file is written to a temporary copy first and checked: the tags read back as asked and the audio is byte-for-byte the same. Only then does it go into the song's own file, with a backup kept until a second check passes. FLAC files keep spare room for tags, and when the change fits there, only that part of the file is rewritten. If the song is playing and the change needs the whole file rewritten (a big new cover, for example), it waits and is written when the song stops playing. Songs keep their place in queues and playlists after an edit.
+
+The full backup now includes the lyrics kept on the phone.
 
 When the music goes to Bluetooth headphones or a speaker, the audio output picker (the button under the volume bar in the player) now says which codec the phone is using, after "Playing": SBC, AAC, aptX, aptX HD, LDAC and so on, with the sample rate and bit depth, and LDAC's quality mode. LE Audio devices show LC3. Android tells apps the codec when the headphones connect or the codec changes, so if they were already connected before JM Player started, the line may say the codec isn't shared yet until you reconnect them. Apps can't switch the codec themselves (Android keeps that for system apps), so tapping the line opens Developer options, where the phone's own Bluetooth audio codec setting is. Which codecs are on offer depends on your headphones.
 
