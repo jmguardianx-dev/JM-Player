@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.6 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.7 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.3.7 (13 December 2026)
 
 - Settings: Library and Online and artwork are one page, "Library, online and artwork" (music folders, tools, online switches, artwork, in that order).
 - Settings > Playback > Show queue history: the text no longer says "up to 25". JM Player keeps every played song in the queue; the 25 was BitChord's limit, which JM Player has never used.
