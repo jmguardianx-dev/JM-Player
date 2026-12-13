@@ -90,7 +90,7 @@ YouTube Music browsing, Spotify, JioSaavn, account sign-in, listening history, D
 | 3 | Queues, saved queues, A-B repeat, sleep after N songs, headset buttons, main tabs, file actions | Done |
 | 4 | Playlists and backup (M3U, auto and rule playlists, plain `.zip` backups) | Done (1.1.2) |
 | 5 | Lyrics and library tools (`.lrc` files, lyrics editor, tag editor, health check, duplicates) | Done (1.2.0) |
-| 6 | Artwork (motion art store, folder covers, Download for offline, online switch) | Built, in the next release |
+| 6 | Artwork (motion art store, folder covers, Download for offline, online switch) | Done (1.2.2) |
 | 7 | Android Auto cleanup | Planned |
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
