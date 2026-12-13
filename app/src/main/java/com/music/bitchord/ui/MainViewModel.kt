@@ -456,7 +456,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // before the file's own words were read at all.
             var embeddedPlain: List<LyricLine>? = null
             // JM: the file's own word-by-word lyrics first, then word-by-word ones fetched before and kept on the phone (see jmplayer/JmLyricsStore.kt).
-            val jmOwn = localUri?.let { EmbeddedLyrics.forUri(getApplication(), it) }
+            val jmOwn = localUri?.let { com.music.bitchord.jmplayer.JmLyricsSaved.own(getApplication(), it) }
             if (jmOwn == null || com.music.bitchord.jmplayer.JmLyricsOrder.lookForWords(jmOwn)) com.music.bitchord.jmplayer.JmLyricsStore.wordsFor(localUri)?.let { kept ->
                 _lyrics.value = kept
                 _lyricsSource.value = null

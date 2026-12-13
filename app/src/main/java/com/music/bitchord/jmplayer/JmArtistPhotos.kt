@@ -88,7 +88,8 @@ object JmArtistPhotos {
     fun fetchMissing(context: Context, songs: List<Song>, force: Boolean = false) {
         init(context.applicationContext)
         if (job?.isActive == true || !JmOnline.allowed()) return
-        val byArtist = songs.filter { it.artist.isNotBlank() && !JmLibraryScan.unknown(it.artist) }.groupBy { it.artist }
+        // The names the Artists tab shows: a joint credit is looked up per artist, not as one name.
+        val byArtist = JmArtistSplit.groups(songs.filter { it.artist.isNotBlank() && !JmLibraryScan.unknown(it.artist) }).toMap()
         val now = System.currentTimeMillis()
         val todo = byArtist.filter { (name, _) ->
             val k = kept[key(name)]

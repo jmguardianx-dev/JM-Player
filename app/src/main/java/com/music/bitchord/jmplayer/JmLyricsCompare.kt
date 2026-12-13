@@ -156,7 +156,7 @@ object JmLyricsCompare {
         if (a.none { it.timeMs > 0 } || b.none { it.timeMs > 0 }) return null
         val aw = a.flatMapIndexed { i, l -> norm(l.text).split(' ').filter { it.isNotEmpty() }.map { it to i } }
         val bw = b.flatMapIndexed { i, l -> norm(l.text).split(' ').filter { it.isNotEmpty() }.map { it to i } }
-        if (aw.isEmpty() || bw.isEmpty() || aw.size.toLong() * bw.size > 4_000_000L) return null
+        if (aw.isEmpty() || bw.isEmpty() || aw.size.toLong() * bw.size > 1_000_000L) return null
         // Longest common run of words, kept whole so the pairs can be read back.
         val dp = Array(aw.size + 1) { IntArray(bw.size + 1) }
         for (i in aw.indices.reversed()) for (j in bw.indices.reversed()) {

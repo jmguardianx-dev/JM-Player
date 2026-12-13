@@ -107,7 +107,7 @@ object JmLyricsStore {
     /** The tier of the lyrics a song already has (in the file, or a sidecar .lrc). */
     private suspend fun ownTier(localUri: String): Int {
         val c = app ?: return JmLyricsOrder.NONE
-        return runCatching { EmbeddedLyrics.forUri(c, localUri) }.getOrNull()?.let(JmLyricsOrder::tier) ?: JmLyricsOrder.NONE
+        return JmLyricsSaved.own(c, localUri)?.let(JmLyricsOrder::tier) ?: JmLyricsOrder.NONE
     }
 
     /**

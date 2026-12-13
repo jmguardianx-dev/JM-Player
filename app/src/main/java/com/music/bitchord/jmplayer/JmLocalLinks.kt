@@ -13,10 +13,12 @@ object JmLocalLinks {
      * [name] is one of several credited artists ("A & B", "A, B", "A feat. B").
      */
     fun byArtist(name: String, songs: List<Song>): List<Song> {
-        val key = name.trim().lowercase(Locale.ROOT)
+        // The same split as the Artists tab, so a page holds what its row counted.
         val known = JmArtistSplit.known(songs)
-        return songs.filter { it.artist.equals(name, ignoreCase = true) || key in credits(it.artist) || JmArtistSplit.credits(it, name, known) }
+        return songs.filter { it.artist.equals(name, ignoreCase = true) || JmArtistSplit.credits(it, name, known) }
     }
+
+    // The loose split below stays for playlist import (JmM3u), where a credit is matched, not shown.
 
     private val SPLIT = Regex("""\s*(?:,|&|/|;|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|\band\b)\s*""", RegexOption.IGNORE_CASE)
 

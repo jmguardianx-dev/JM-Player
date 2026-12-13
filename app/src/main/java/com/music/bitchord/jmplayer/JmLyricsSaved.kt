@@ -21,11 +21,33 @@ object JmLyricsSaved {
     private val lines = MutableStateFlow<List<LyricLine>?>(null)
     private var app: Context? = null
 
+    private class Read(val uri: String, val at: Long, val lines: List<LyricLine>?)
+    @Volatile private var lastRead: Read? = null
+
+    /**
+     * The song's own lyrics (the file, or its .lrc). A song change asks three
+     * times within a second or two (the player, the Saved row, the kept-lyrics
+     * check), so the last read is reused for a few seconds, and dropped when a
+     * tag write lands.
+     */
+    suspend fun own(context: Context, uri: String): List<LyricLine>? {
+        val now = System.currentTimeMillis()
+        lastRead?.takeIf { it.uri == uri && now - it.at < REUSE_MS }?.let { return it.lines }
+        val lines = runCatching { EmbeddedLyrics.forUri(context, uri) }.getOrNull()
+        lastRead = Read(uri, now, lines)
+        return lines
+    }
+
+    /** A tag write landed: the next read goes to the file. */
+    fun forget() { lastRead = null }
+
+    private const val REUSE_MS = 15_000L
+
     /** The richest lyrics on the phone for [localUri]: the file's own or the kept ones. */
     suspend fun best(localUri: String?): List<LyricLine>? = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext null
         val uri = localUri ?: return@withContext null
-        val own = runCatching { EmbeddedLyrics.forUri(c, uri) }.getOrNull()
+        val own = own(c, uri)
         val kept = JmLyricsStore.load(uri)?.let { e -> EmbeddedLyrics.linesOf(e.words.ifBlank { e.lrc }) }
         listOfNotNull(own, kept).maxByOrNull(JmLyricsOrder::tier)
     }
@@ -66,6 +88,7 @@ object JmLyricsSaved {
     ) {
         val c = context.applicationContext
         app = c
+        JmTagWriter.whenSaved { forget() }
         JmLyricsHooks.refreshLabel = c.getString(R.string.jm_lyrics_refresh)
         JmLyricsHooks.refreshStatus = c.getString(R.string.jm_lyrics_refresh_sub)
         JmLyricsHooks.refreshingStatus = c.getString(R.string.jm_lyrics_refreshing)
