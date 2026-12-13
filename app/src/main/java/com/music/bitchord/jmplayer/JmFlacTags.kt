@@ -1,0 +1,260 @@
+package com.music.bitchord.jmplayer
+
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.RandomAccessFile
+import java.security.MessageDigest
+
+/**
+ * Reads and edits a FLAC file's tags (Vorbis comments) and cover, keeping
+ * everything else in the file as it was. Used by Embed lyrics, the lyrics
+ * editor and the tag editor.
+ *
+ * A FLAC is `fLaC`, a chain of metadata blocks, then the audio frames, and
+ * nothing in it points at an absolute offset, so a new block chain can be
+ * written in front of the untouched frames. Unlike BitChord's download tagger
+ * (which writes a fresh comment block with four fields), every existing tag,
+ * picture and other block is kept; only the fields asked for change.
+ *
+ * Writes follow SCOPE's safe write flow: the new file is written to a
+ * temporary file beside the song, read back and checked (the tags are what was
+ * asked for and the audio is byte-for-byte the same), then swapped in. A
+ * failure at any step leaves the original untouched and removes the leftovers.
+ */
+object JmFlacTags {
+    private val MAGIC = byteArrayOf('f'.code.toByte(), 'L'.code.toByte(), 'a'.code.toByte(), 'C'.code.toByte())
+    private const val STREAMINFO = 0
+    private const val PADDING = 1
+    private const val VORBIS_COMMENT = 4
+    private const val PICTURE = 6
+    /** Room left for the next edit, so small changes don't move the audio. */
+    private const val PAD_BYTES = 4096
+    /** No real metadata chain comes near this; a bigger claim is a broken file. */
+    private const val MAX_METADATA = 64 * 1024 * 1024
+
+    class Failure(message: String) : IOException(message)
+
+    class Block(val type: Int, val data: ByteArray)
+
+    /** A picture block's parts; [type] 3 is the front cover. */
+    class Picture(val type: Int, val mime: String, val description: String, val width: Int, val height: Int, val depth: Int, val colors: Int, val data: ByteArray)
+
+    class Meta(
+        val blocks: List<Block>,
+        val vendor: String,
+        /** In file order; keys as written (compare ignoring case). */
+        val comments: List<Pair<String, String>>,
+        /** Where the audio frames start. */
+        val audioStart: Long,
+    ) {
+        fun get(key: String): String? = comments.firstOrNull { it.first.equals(key, ignoreCase = true) }?.second
+        fun all(key: String): List<String> = comments.filter { it.first.equals(key, ignoreCase = true) }.map { it.second }
+        val pictures: List<Picture> get() = blocks.filter { it.type == PICTURE }.mapNotNull { parsePicture(it.data) }
+        val cover: Picture? get() = pictures.firstOrNull { it.type == 3 } ?: pictures.firstOrNull()
+        /** STREAMINFO's sample rate, bit depth and channel count. */
+        val streamInfo: Triple<Int, Int, Int>? get() = blocks.firstOrNull { it.type == STREAMINFO }?.data?.takeIf { it.size >= 18 }?.let { d ->
+            val rate = ((d[10].toInt() and 0xFF) shl 12) or ((d[11].toInt() and 0xFF) shl 4) or ((d[12].toInt() and 0xF0) shr 4)
+            val channels = ((d[12].toInt() and 0x0E) shr 1) + 1
+            val bits = (((d[12].toInt() and 0x01) shl 4) or ((d[13].toInt() and 0xF0) shr 4)) + 1
+            Triple(rate, bits, channels)
+        }
+    }
+
+    /** What to change: a key set to a value, or to null to remove it. A cover of null keeps the old one. */
+    class Edit(val set: Map<String, String?> = emptyMap(), val cover: Picture? = null, val removeCover: Boolean = false)
+
+    fun isFlac(file: File): Boolean = runCatching {
+        FileInputStream(file).use { val b = ByteArray(4); it.read(b) == 4 && b.contentEquals(MAGIC) }
+    }.getOrDefault(false)
+
+    /** The file's tags, or null when it isn't a FLAC this can read. */
+    fun read(file: File): Meta? = runCatching { FileInputStream(file).use { parse(it) } }.getOrNull()
+
+    internal fun parse(input: InputStream): Meta? {
+        val magic = input.readN(4) ?: return null
+        if (!magic.contentEquals(MAGIC)) return null
+        val blocks = ArrayList<Block>()
+        var offset = 4L
+        while (true) {
+            val header = input.readN(4) ?: return null
+            val last = header[0].toInt() and 0x80 != 0
+            val type = header[0].toInt() and 0x7F
+            val length = ((header[1].toInt() and 0xFF) shl 16) or ((header[2].toInt() and 0xFF) shl 8) or (header[3].toInt() and 0xFF)
+            offset += 4 + length
+            if (offset > MAX_METADATA) return null
+            val data = input.readN(length) ?: return null
+            blocks += Block(type, data)
+            if (last) break
+        }
+        if (blocks.firstOrNull()?.type != STREAMINFO) return null
+        val vc = blocks.firstOrNull { it.type == VORBIS_COMMENT }?.data
+        val (vendor, comments) = vc?.let(::parseComments) ?: ("JM Player" to emptyList())
+        return Meta(blocks, vendor, comments, offset)
+    }
+
+    internal fun parseComments(d: ByteArray): Pair<String, List<Pair<String, String>>>? = runCatching {
+        var p = 0
+        fun le(): Int { val v = (d[p].toInt() and 0xFF) or ((d[p + 1].toInt() and 0xFF) shl 8) or ((d[p + 2].toInt() and 0xFF) shl 16) or ((d[p + 3].toInt() and 0xFF) shl 24); p += 4; return v }
+        val vlen = le()
+        val vendor = String(d, p, vlen, Charsets.UTF_8); p += vlen
+        val n = le()
+        val out = ArrayList<Pair<String, String>>(n.coerceIn(0, 10_000))
+        repeat(n) {
+            val len = le()
+            val s = String(d, p, len, Charsets.UTF_8); p += len
+            val eq = s.indexOf('=')
+            if (eq > 0) out += s.substring(0, eq) to s.substring(eq + 1)
+        }
+        vendor to out
+    }.getOrNull()
+
+    /** [comments] with [set] applied: a key's old values go, its new one takes the first one's place. */
+    internal fun applied(comments: List<Pair<String, String>>, set: Map<String, String?>): List<Pair<String, String>> {
+        val keys = set.keys.associateBy { it.uppercase() }
+        val out = ArrayList<Pair<String, String>>()
+        val placed = HashSet<String>()
+        for ((k, v) in comments) {
+            val up = k.uppercase()
+            val key = keys[up]
+            if (key == null) { out += k to v; continue }
+            if (up in placed) continue
+            placed += up
+            set[key]?.takeIf { it.isNotEmpty() }?.let { out += k to it }
+        }
+        for ((k, v) in set) if (k.uppercase() !in placed && !v.isNullOrEmpty()) out += k.uppercase() to v
+        return out
+    }
+
+    internal fun commentBlock(vendor: String, comments: List<Pair<String, String>>): ByteArray {
+        val out = ByteArrayOutputStream()
+        fun le(v: Int) { out.write(v and 0xFF); out.write(v shr 8 and 0xFF); out.write(v shr 16 and 0xFF); out.write(v shr 24 and 0xFF) }
+        val vb = vendor.toByteArray(Charsets.UTF_8)
+        le(vb.size); out.write(vb)
+        le(comments.size)
+        for ((k, v) in comments) { val b = "$k=$v".toByteArray(Charsets.UTF_8); le(b.size); out.write(b) }
+        return out.toByteArray()
+    }
+
+    internal fun pictureBlock(p: Picture): ByteArray {
+        val out = ByteArrayOutputStream()
+        fun be(v: Int) { out.write(v shr 24 and 0xFF); out.write(v shr 16 and 0xFF); out.write(v shr 8 and 0xFF); out.write(v and 0xFF) }
+        val mime = p.mime.toByteArray(Charsets.US_ASCII)
+        val desc = p.description.toByteArray(Charsets.UTF_8)
+        be(p.type); be(mime.size); out.write(mime); be(desc.size); out.write(desc)
+        be(p.width); be(p.height); be(p.depth); be(p.colors); be(p.data.size); out.write(p.data)
+        return out.toByteArray()
+    }
+
+    internal fun parsePicture(d: ByteArray): Picture? = runCatching {
+        var p = 0
+        fun be(): Int { val v = ((d[p].toInt() and 0xFF) shl 24) or ((d[p + 1].toInt() and 0xFF) shl 16) or ((d[p + 2].toInt() and 0xFF) shl 8) or (d[p + 3].toInt() and 0xFF); p += 4; return v }
+        val type = be()
+        val ml = be(); val mime = String(d, p, ml, Charsets.US_ASCII); p += ml
+        val dl = be(); val desc = String(d, p, dl, Charsets.UTF_8); p += dl
+        val w = be(); val h = be(); val depth = be(); val colors = be()
+        val len = be()
+        Picture(type, mime, desc, w, h, depth, colors, d.copyOfRange(p, p + len))
+    }.getOrNull()
+
+    /** The new metadata chain for [meta] with [edit] applied. */
+    internal fun metadata(meta: Meta, edit: Edit): ByteArray {
+        val comments = applied(meta.comments, edit.set)
+        val kept = meta.blocks.filter { b ->
+            b.type != VORBIS_COMMENT && b.type != PADDING &&
+                !(b.type == PICTURE && (edit.removeCover || edit.cover != null) && (parsePicture(b.data)?.type ?: 3) == 3)
+        }
+        val chain = ArrayList<Block>()
+        chain += kept.first()
+        chain += Block(VORBIS_COMMENT, commentBlock(meta.vendor, comments))
+        chain += kept.drop(1)
+        edit.cover?.let { chain += Block(PICTURE, pictureBlock(it)) }
+        chain += Block(PADDING, ByteArray(PAD_BYTES))
+        val out = ByteArrayOutputStream()
+        out.write(MAGIC)
+        chain.forEachIndexed { i, b ->
+            if (b.data.size >= 1 shl 24) throw Failure("block too big")
+            out.write((if (i == chain.lastIndex) 0x80 else 0) or b.type)
+            out.write(b.data.size shr 16 and 0xFF); out.write(b.data.size shr 8 and 0xFF); out.write(b.data.size and 0xFF)
+            out.write(b.data)
+        }
+        return out.toByteArray()
+    }
+
+    /**
+     * Applies [edit] to [file] with the safe write flow. Throws [Failure] (and
+     * leaves the file as it was) when the file can't be read, written or checked.
+     */
+    fun write(file: File, edit: Edit) {
+        if (!file.isFile) throw Failure("missing")
+        val meta = read(file) ?: throw Failure("not a FLAC file")
+        val head = metadata(meta, edit)
+        val dir = file.parentFile ?: throw Failure("no folder")
+        val temp = File(dir, ".jm-" + file.name + ".tmp")
+        val backup = File(dir, ".jm-" + file.name + ".bak")
+        try {
+            temp.delete()
+            FileOutputStream(temp).use { out ->
+                out.write(head)
+                FileInputStream(file).use { input ->
+                    input.skipFully(meta.audioStart)
+                    input.copyTo(out, 256 * 1024)
+                }
+                out.flush()
+                out.fd.sync()
+            }
+            // Check: the tags read back are the ones asked for, and the audio is identical.
+            val check = read(temp) ?: throw Failure("verify failed")
+            if (check.comments != applied(meta.comments, edit.set)) throw Failure("verify failed")
+            if (temp.length() - check.audioStart != file.length() - meta.audioStart) throw Failure("verify failed")
+            if (!audioDigest(temp, check.audioStart).contentEquals(audioDigest(file, meta.audioStart))) throw Failure("verify failed")
+            // Swap: the original steps aside, the new file takes its name, the original goes.
+            backup.delete()
+            if (!file.renameTo(backup)) throw Failure("swap failed")
+            if (!temp.renameTo(file)) {
+                backup.renameTo(file)
+                throw Failure("swap failed")
+            }
+            backup.delete()
+        } finally {
+            temp.delete()
+            if (file.exists()) backup.delete()
+        }
+    }
+
+    private fun audioDigest(file: File, from: Long): ByteArray {
+        val md = MessageDigest.getInstance("SHA-256")
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(from)
+            val buf = ByteArray(256 * 1024)
+            while (true) {
+                val n = raf.read(buf)
+                if (n <= 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest()
+    }
+
+    private fun InputStream.readN(n: Int): ByteArray? {
+        val b = ByteArray(n)
+        var got = 0
+        while (got < n) {
+            val r = read(b, got, n - got)
+            if (r < 0) return null
+            got += r
+        }
+        return b
+    }
+
+    private fun InputStream.skipFully(n: Long) {
+        var left = n
+        while (left > 0) {
+            val s = skip(left)
+            if (s <= 0) { if (read() < 0) throw Failure("short file"); left-- } else left -= s
+        }
+    }
+}

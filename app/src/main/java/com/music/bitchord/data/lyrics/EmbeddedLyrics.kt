@@ -101,7 +101,8 @@ object EmbeddedLyrics {
     /** The raw LRC text for the file, preferring this app's word-timed field. */
     private fun read(context: Context, uri: Uri): String? =
         sidecar(uri.path.takeIf { uri.scheme == "file" })
-            ?: open(context, uri)?.use { fromBytes(it.readAtMost(MAX_TAG_BYTES)) }
+            // JM: a Song.lrc next to the file, after the file's own timed lyrics (see jmplayer/JmLrc.kt).
+            ?: com.music.bitchord.jmplayer.JmLrc.preferred(context, uri, open(context, uri)?.use { fromBytes(it.readAtMost(MAX_TAG_BYTES)) })
 
     /**
      * The `lyrics.lrc` written next to the offline package playlist at [path].

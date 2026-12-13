@@ -444,6 +444,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // on them would cost every such file the synced lyrics it got
             // before the file's own words were read at all.
             var embeddedPlain: List<LyricLine>? = null
+            // JM: word-by-word lyrics fetched before and kept on the phone come first (see jmplayer/JmLyricsStore.kt).
+            com.music.bitchord.jmplayer.JmLyricsStore.wordsFor(localUri)?.let { kept ->
+                _lyrics.value = kept
+                _lyricsSource.value = null
+                _lyricsChecked.value = true
+                return@launch
+            }
             if (localUri != null) {
                 EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
                     _lyrics.value = embedded
@@ -451,7 +458,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // not which of the eight services they came from months ago.
                     _lyricsSource.value = null
                     _lyricsChecked.value = true
-                    if (EmbeddedLyrics.isSynced(embedded)) return@launch
+                    // JM: line-timed lyrics in the file still ask online for word-by-word ones (SCOPE's order).
+                    if (EmbeddedLyrics.isSynced(embedded) && !com.music.bitchord.jmplayer.JmLyricsOrder.lookForWords(embedded)) return@launch
                     embeddedPlain = embedded
                 }
             }
@@ -473,7 +481,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // The file's own words beat a stranger's untimed copy; only timing,
             // or a provider the listener picked by hand, displaces them.
             val selected = picked
-                ?: found?.takeIf { embeddedPlain == null || EmbeddedLyrics.isSynced(it.lines) }
+                ?: found?.takeIf { com.music.bitchord.jmplayer.JmLyricsOrder.beats(it.lines, embeddedPlain) } // JM:
             if (selected == null && embeddedPlain != null) {
                 _lyrics.value = embeddedPlain
                 _lyricsSource.value = null
@@ -482,6 +490,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _lyricsSource.value = selected?.source
             }
             _lyricsChecked.value = true
+            // JM: what was fetched for a song on the phone is kept, for offline and for Embed.
+            com.music.bitchord.jmplayer.JmLyricsStore.fetched(localUri, title, artist, found)
         }
     }
 
