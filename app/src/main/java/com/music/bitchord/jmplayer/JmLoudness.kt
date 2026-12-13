@@ -8,6 +8,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -233,6 +234,15 @@ object JmLoudness {
     }
 
     fun stop() { job?.cancel() }
+
+    /**
+     * Stop: the run ends after the song being measured, and the review opens
+     * at once with every song measured so far, to be saved from there.
+     */
+    suspend fun stopAndReview(context: Context, items: List<JmLibraryScan.Item>) {
+        job?.cancelAndJoin()
+        openReview(context, items)
+    }
 
 
     /** Decodes [path] in full and measures it (blocking). */

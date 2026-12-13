@@ -284,7 +284,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                         Text(stringResource(R.string.jm_rg_review_now))
                                     }
                                 }
-                                TextButton(onClick = { JmLoudness.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
+                                TextButton(onClick = { scope.launch { JmLoudness.stopAndReview(context, list) } }) { Text(stringResource(R.string.jm_rg_stop_review)) }
                             }
                             val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "rg")
                             LinearProgressIndicator(progress = { p }, color = JmTint.Green, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))

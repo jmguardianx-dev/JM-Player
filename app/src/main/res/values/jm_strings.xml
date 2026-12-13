@@ -698,6 +698,7 @@
     <string name="jm_rg_ready">%1$d measured, ready to review (tap Review, or Stop)</string>
     <string name="jm_rg_review_title">ReplayGain</string>
     <string name="jm_rg_review_now">Review</string>
+    <string name="jm_rg_stop_review">Stop and review</string>
     <string name="jm_rg_review_row_sub">Measured and not saved yet. Open to check the gains and save them.</string>
     <plurals name="jm_rg_review_row">
         <item quantity="one">Review %1$d measured song</item>

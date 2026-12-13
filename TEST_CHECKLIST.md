@@ -288,7 +288,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Untick one, Save: the others get the tags; the unticked one stays without
 - [ ] Close the review without saving, start again: the same songs come back without measuring again
 
-## Next release additions
+## 1.3.6 additions
 
 - [ ] Fetched lyrics: tabs All / Words / Lines / Untimed with counts that add up; each tab lists only its kind; Embed all on Words embeds only those
 - [ ] ReplayGain: while running, tap Review: measured songs listed, run keeps going; Stop: the review opens; close it: "Review N measured songs" row stays until saved

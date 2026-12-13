@@ -1,9 +1,10 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.5 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.6 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.3.6 (13 December 2026)
 
+- ReplayGain scanner: the Stop button is now "Stop and review". It ends the run after the song being measured and opens the review straight away with every song measured so far; tick what you want and Save. Nothing measured is thrown away.
 - ReplayGain scanner: a Review button on the progress card opens what has been measured so far while the run keeps going; after a run (finished or stopped) a "Review N measured songs" row stays in Library health until they are saved. The review is worked out from the kept measurements, so nothing measured is ever lost.
 - Fetched lyrics: filter tabs All, Words (word by word), Lines (line by line) and Untimed, each with its count. Embed all embeds what the chosen tab shows.
 
