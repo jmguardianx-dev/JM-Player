@@ -66,6 +66,15 @@ internal fun jmHeld(path: String?): JmHeld {
 
 private fun preview(lrc: String): List<String> = EmbeddedLyrics.linesOf(lrc).orEmpty().map { it.text }.filter { it.isNotBlank() }
 
+/** The Fetched lyrics filter tabs: all, word by word, line by line, untimed. */
+internal enum class JmFetchedKind { ALL, WORDS, LINES, UNTIMED }
+
+internal fun JmLyricsStore.Entry.kind(): JmFetchedKind = when {
+    wordSynced -> JmFetchedKind.WORDS
+    JmLrc.timed(lrc) -> JmFetchedKind.LINES
+    else -> JmFetchedKind.UNTIMED
+}
+
 @Composable
 private fun kindOf(entry: JmLyricsStore.Entry): String = stringResource(
     if (entry.wordSynced) R.string.jm_lyrics_kind_words else R.string.jm_lyrics_kind_lines,
@@ -86,6 +95,9 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var held by remember { mutableStateOf<Map<String, JmHeld>>(emptyMap()) }
     var art by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
+    var filter by remember { mutableStateOf(JmFetchedKind.ALL) }
+    val kinds = remember(pending) { pending.associate { it.uri to it.kind() } }
+    val shown = remember(pending, filter) { if (filter == JmFetchedKind.ALL) pending else pending.filter { kinds[it.uri] == filter } }
     LaunchedEffect(pending) {
         withContext(Dispatchers.IO) {
             val songs = JmLocalLibrary.songs(context).associateBy { it.localUri }
@@ -95,15 +107,44 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     }
 
     JmPage(stringResource(R.string.jm_review_title), onDone, actions = {
-        if (pending.isNotEmpty() && progress == null) {
+        if (shown.isNotEmpty() && progress == null) {
             TextButton(onClick = {
                 if (!JmTools.canWrite()) return@TextButton
-                confirmAll = pending.count { (held[it.uri] ?: JmHeld.NONE) != JmHeld.NONE }
+                confirmAll = shown.count { (held[it.uri] ?: JmHeld.NONE) != JmHeld.NONE }
             }) { Text(stringResource(R.string.jm_lyrics_embed_all), fontWeight = FontWeight.SemiBold) }
         }
     }) {
         progress?.let { (done, total) ->
             item(key = "progress") { LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
+        }
+        if (pending.isNotEmpty()) {
+            item(key = "filter") {
+                Column(Modifier.padding(top = 4.dp, bottom = 6.dp)) {
+                    JmSegmented(
+                        JmFetchedKind.entries.map { k ->
+                            val n = if (k == JmFetchedKind.ALL) pending.size else kinds.values.count { it == k }
+                            stringResource(
+                                when (k) {
+                                    JmFetchedKind.ALL -> R.string.jm_review_tab_all
+                                    JmFetchedKind.WORDS -> R.string.jm_review_tab_words
+                                    JmFetchedKind.LINES -> R.string.jm_review_tab_lines
+                                    JmFetchedKind.UNTIMED -> R.string.jm_review_tab_untimed
+                                },
+                                n,
+                            )
+                        },
+                        filter.ordinal,
+                        { filter = JmFetchedKind.entries[it] },
+                    )
+                }
+            }
+        }
+        if (pending.isNotEmpty() && shown.isEmpty()) {
+            item(key = "none-here") {
+                Box(Modifier.jmAppear(0)) {
+                    JmCard { JmRowShell(SfIcons.Check, JmTint.Gray, stringResource(R.string.jm_review_tab_empty), null) }
+                }
+            }
         }
         if (pending.isEmpty()) {
             item(key = "empty") {
@@ -114,7 +155,7 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
                 }
             }
         }
-        itemsIndexed(pending, key = { _, it -> it.uri }) { index, entry ->
+        itemsIndexed(shown, key = { _, it -> it.uri }) { index, entry ->
             Column(Modifier.animateItem().jmAppear(index)) {
                 Row(
                     Modifier.fillMaxWidth().clickable { JmTools.show(JmTools.Tool.EmbedOne(entry)) }.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -152,13 +193,13 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
             onDismissRequest = { confirmAll = null },
             title = { Text(stringResource(R.string.jm_lyrics_embed_all)) },
             text = {
-                Text(stringResource(R.string.jm_lyrics_embed_all_body, pending.size) +
+                Text(stringResource(R.string.jm_lyrics_embed_all_body, shown.size) +
                     if (replacing > 0) "\n\n" + stringResource(R.string.jm_lyrics_embed_all_replaces, replacing) else "")
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmAll = null
-                    val list = pending
+                    val list = shown
                     scope.launch {
                         val tally = IntArray(JmTagWriter.Outcome.entries.size)
                         list.forEachIndexed { i, entry ->

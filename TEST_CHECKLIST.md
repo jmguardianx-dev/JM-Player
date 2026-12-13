@@ -287,3 +287,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] ReplayGain: start, Stop after a few songs: the review page lists them with Track gain (and Album or Album gain later); Song info shows no ReplayGain yet
 - [ ] Untick one, Save: the others get the tags; the unticked one stays without
 - [ ] Close the review without saving, start again: the same songs come back without measuring again
+
+## Next release additions
+
+- [ ] Fetched lyrics: tabs All / Words / Lines / Untimed with counts that add up; each tab lists only its kind; Embed all on Words embeds only those

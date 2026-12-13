@@ -275,6 +275,10 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 - Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
 - Voice search on the phone itself ("Play … on JM Player" through the Assistant, `MEDIA_PLAY_FROM_SEARCH` into MainActivity) still goes through BitChord's YouTube search. In the car it is local since Phase 7.
 
+### Next release
+
+`JmLyricsReview`: `JmFetchedKind` filter (word-synced, line-timed by `JmLrc.timed`, untimed) as a `JmSegmented` row; Embed all works on the shown list.
+
 ### 1.3.5
 
 `JmLoudness.run` only measures; the gains go to `review` (`Proposal` per song: track gain/peak, album gain/peak when the album is whole or already has one), finished or stopped. `JmLoudness.write` saves the chosen ones through `JmTagWriter`. `JmReplayGainReview` (new) is the review page, shown by `JmHealthScreen`. `last` / `clearLast` removed.

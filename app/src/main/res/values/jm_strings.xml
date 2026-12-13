@@ -470,6 +470,11 @@
     <string name="jm_compare_different">Lines that differ are highlighted.</string>
     <string name="jm_compare_kept">Kept the lyrics in the file</string>
     <string name="jm_review_title">Fetched Lyrics</string>
+    <string name="jm_review_tab_all">All %1$d</string>
+    <string name="jm_review_tab_words">Words %1$d</string>
+    <string name="jm_review_tab_lines">Lines %1$d</string>
+    <string name="jm_review_tab_untimed">Untimed %1$d</string>
+    <string name="jm_review_tab_empty">None of this kind</string>
     <string name="jm_review_in_file_none">Nothing in the file</string>
     <string name="jm_review_in_file_plain">File has untimed lyrics</string>
     <string name="jm_review_in_file_timed">File has timed lyrics</string>
