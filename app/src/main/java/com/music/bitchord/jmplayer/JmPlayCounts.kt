@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
  * How many times each song on the phone has been played, and when last, kept
  * for good (BitChord's own stats are monthly and trimmed). Fed by the same
  * "counts as a play" BitChord's Replay uses, and read by the auto playlists
- * (Most played, Never played) and the backup.
+ * (Never played) and the backup.
  *
  * Keyed by the file's path when known, so a count survives the library being
  * re-scanned; else by its content address.
@@ -30,7 +30,7 @@ object JmPlayCounts {
     private var file: File? = null
     private var pendingWrite: Job? = null
     private var app: Context? = null
-    /** Done once the saved counts are read; Most played waits for it so it isn't built from nothing. */
+    /** Done once the saved counts are read; Never played waits for it so it does not list every song. */
     val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun init(context: Context) {

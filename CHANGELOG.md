@@ -25,6 +25,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Fetched lyrics: Reject all beside Embed all throws away every fetched lyric shown on the tab (after one confirmation); the songs' files don't change. A rejected song (one by one or all at once) no longer gets the same kind of lyrics kept again on its next play; only a better kind is kept (line by line after untimed was rejected, word by word after line by line).
 - Fetched lyrics: the match is now measured against your lyrics (the ones already in the file), which are the reference. It counts how many of your words the fetched copy has in the same order; words the fetched copy adds count half against it. Each song in the list shows its match (for example "92% match", green from 80%); opening one shows the detail: matched, missing and extra words.
 - Fetched lyrics: timing is checked too, not just the words. Each of your timed lines is paired with the fetched line holding the same words, and their start times are compared. The list shows "Timing in sync" (green, 80% or more of lines start within 0.5 s of yours), "Off by +2.0 s" (orange, the whole song is shifted by the same amount) or "Timing out of sync" (red). Opening a song shows the % of lines in sync, how many lines were compared and the typical gap.
+- Auto playlists: Most played is gone (Replay already covers it) and is deleted on first start. Never played comes back, even if it was deleted before, and stays off once you delete it again.
 
 ## 1.3.7 (13 December 2026)
 

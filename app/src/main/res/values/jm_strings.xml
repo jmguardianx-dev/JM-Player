@@ -140,7 +140,6 @@
     </plurals>
     <string name="jm_make_playlist">Make a playlist from this</string>
     <string name="jm_auto_recent">Recently added</string>
-    <string name="jm_auto_most">Most played</string>
     <string name="jm_auto_never">Never played</string>
     <string name="jm_backup">Back up everything</string>
     <string name="jm_backup_subtitle">Playlists, queues, play counts and settings in one .zip</string>

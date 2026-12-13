@@ -14,8 +14,9 @@ import java.util.Locale
 
 /**
  * Auto playlists (SCOPE.md, Playlists), kept up to date on their own: Recently
- * added, Most played and Never played. (Until 1.2.1 there was also one per
- * genre; the owner asked for them gone. Old ones are deleted by hand.)
+ * added and Never played. (Until 1.2.1 there was also one per genre; the owner
+ * asked for them gone. Old ones are deleted by hand. Most played went in 1.4.0:
+ * the owner said Replay already covers it.)
  *
  * They are ordinary phone playlists under fixed ids, rewritten whole when the
  * app starts and when the Library is refreshed. Deleting one turns it off: it
@@ -23,6 +24,7 @@ import java.util.Locale
  */
 object JmAutoPlaylists {
     const val RECENT = "auto_recent"
+    /** Most played, until 1.4.0: deleted once by [rebuild]. */
     const val MOST = "auto_most"
     const val NEVER = "auto_never"
     /** Genre playlists made before 1.2.1. No longer made; old ones stay until deleted by hand. */
@@ -30,6 +32,8 @@ object JmAutoPlaylists {
 
     private const val PREFS = "jm_auto_playlists"
     private const val KEY_MADE = "made"
+    /** 1.4.0: Most played deleted, Never played made again even if it was deleted before. */
+    private const val KEY_V140 = "v140"
     private const val LIMIT = 100
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -37,11 +41,11 @@ object JmAutoPlaylists {
 
     data class Built(val id: String, val title: String, val songs: List<Song>)
 
-    fun isAuto(id: String): Boolean = id == RECENT || id == MOST || id == NEVER
+    fun isAuto(id: String): Boolean = id == RECENT || id == NEVER
 
     private var playsJob: kotlinx.coroutines.Job? = null
 
-    /** A play was counted: Most played and Never played are rebuilt shortly after (several plays, one rebuild). */
+    /** A play was counted: Never played is rebuilt shortly after (several plays, one rebuild). */
     fun playsChanged(context: Context) {
         val app = context.applicationContext
         playsJob?.cancel()
@@ -58,10 +62,15 @@ object JmAutoPlaylists {
     }
 
     private suspend fun rebuild(context: Context): Unit = lock.withLock {
-        kotlinx.coroutines.withTimeoutOrNull(10_000) { JmPlayCounts.loaded.await() } // counts first, or Most played comes out empty
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { JmPlayCounts.loaded.await() } // counts first, or Never played lists everything
         val songs = JmLocalLibrary.songs(context)
         if (songs.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_V140, false)) {
+            OfflinePlaylists.jmDrop(setOf(MOST))
+            val kept = prefs.getStringSet(KEY_MADE, emptySet()).orEmpty() - setOf(MOST, NEVER)
+            prefs.edit().putStringSet(KEY_MADE, kept).putBoolean(KEY_V140, true).apply()
+        }
         val made = prefs.getStringSet(KEY_MADE, emptySet()).orEmpty()
         val present = OfflinePlaylists.playlists.value.mapTo(HashSet()) { it.id }
         // Made before and gone now: the listener deleted it.
@@ -71,7 +80,6 @@ object JmAutoPlaylists {
             playCount = { JmPlayCounts.of(it)?.count ?: 0 },
             titles = Titles(
                 recent = context.getString(R.string.jm_auto_recent),
-                most = context.getString(R.string.jm_auto_most),
                 never = context.getString(R.string.jm_auto_never),
             ),
         ).filter { it.id !in dismissed }
@@ -82,7 +90,7 @@ object JmAutoPlaylists {
         prefs.edit().putStringSet(KEY_MADE, (builtIds + dismissed.filterNot { it.startsWith(GENRE_PREFIX) })).apply()
     }
 
-    data class Titles(val recent: String, val most: String, val never: String)
+    data class Titles(val recent: String, val never: String)
 
     internal fun build(
         songs: List<Song>,
@@ -94,7 +102,6 @@ object JmAutoPlaylists {
             .sortedByDescending { it.localDateAddedSeconds }.take(LIMIT)
         out += Built(RECENT, titles.recent, recent)
         val counted = songs.map { it to playCount(it) }
-        out += Built(MOST, titles.most, counted.filter { it.second > 0 }.sortedByDescending { it.second }.take(LIMIT).map { it.first })
         out += Built(NEVER, titles.never, counted.filter { it.second == 0 }.map { it.first }.sortedBy { it.title.lowercase(Locale.ROOT) })
         return out
     }
