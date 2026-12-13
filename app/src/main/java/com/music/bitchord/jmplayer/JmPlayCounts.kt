@@ -29,12 +29,20 @@ object JmPlayCounts {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var file: File? = null
     private var pendingWrite: Job? = null
+    private var app: Context? = null
+    /** Done once the saved counts are read; Most played waits for it so it isn't built from nothing. */
+    val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun init(context: Context) {
         val f = File(context.filesDir, FILE)
         file = f
+        app = context.applicationContext
         io.launch {
-            runCatching { decode(f.readText()) }.getOrNull()?.let { counts.putAll(it) }
+            try {
+                runCatching { decode(f.readText()) }.getOrNull()?.let { counts.putAll(it) }
+            } finally {
+                loaded.complete(Unit)
+            }
         }
     }
 
@@ -46,6 +54,7 @@ object JmPlayCounts {
         val now = System.currentTimeMillis()
         counts.compute(key) { _, old -> Entry((old?.count ?: 0) + 1, now) }
         scheduleWrite()
+        app?.let(JmAutoPlaylists::playsChanged)
     }
 
     fun of(song: Song): Entry? = keyOf(song)?.let { counts[it] }

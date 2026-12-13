@@ -310,6 +310,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Hold a playlist > Delete several playlists: tick 5 (or Select all), Delete…, Delete: they go, the toast says how many, songs still on the phone; restart the app: they stay gone
 - [ ] Settings > Clear image cache: a dialog asks first; Cancel does nothing; Clear shows the toast; motion art still plays
 - [ ] Library health > Cover under 500 px > 1000 px: the list grows and the note says it's for looking only; back on the main page the score and count are unchanged
+- [ ] Play a song to the end, wait 10 s: it shows in Most played (or moves up) without restarting; restart the app: Most played isn't empty
 
 ## 1.3.7 additions
 

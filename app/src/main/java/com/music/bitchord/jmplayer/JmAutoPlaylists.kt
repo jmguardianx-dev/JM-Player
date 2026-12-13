@@ -39,6 +39,18 @@ object JmAutoPlaylists {
 
     fun isAuto(id: String): Boolean = id == RECENT || id == MOST || id == NEVER
 
+    private var playsJob: kotlinx.coroutines.Job? = null
+
+    /** A play was counted: Most played and Never played are rebuilt shortly after (several plays, one rebuild). */
+    fun playsChanged(context: Context) {
+        val app = context.applicationContext
+        playsJob?.cancel()
+        playsJob = scope.launch {
+            kotlinx.coroutines.delay(10_000)
+            runCatching { rebuild(app) }
+        }
+    }
+
     /** Rebuilds them in the background. */
     fun refresh(context: Context) {
         val app = context.applicationContext
@@ -46,6 +58,7 @@ object JmAutoPlaylists {
     }
 
     private suspend fun rebuild(context: Context): Unit = lock.withLock {
+        kotlinx.coroutines.withTimeoutOrNull(10_000) { JmPlayCounts.loaded.await() } // counts first, or Most played comes out empty
         val songs = JmLocalLibrary.songs(context)
         if (songs.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -16,6 +16,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Playlists: hold any of your playlists and tap Delete several playlists to tick as many as you like (or Select all) and delete them together, after one confirmation. Only the playlists go; the songs stay. Liked can't be deleted. Nothing in the app makes genre playlists any more, so old ones deleted this way don't come back; Recently added, Most played, Never played and rule playlists deleted here aren't made again either.
 - Settings: Clear image cache now asks first (Clear or Cancel) instead of clearing on the first tap. It only ever cleared cover thumbnails, which are made again as you scroll; saved motion art, artist photos and the covers inside your songs are not touched.
 - Library health: the health score always counts covers under 500 px. Inside the small covers list, a 1000 px tab shows covers under 1000 px for looking only; it doesn't change the score or the count on the main page, and the list goes back to 500 px when you leave it. (The 300 px choice is gone, and picking a size no longer changes the score as it did before.)
+- Most played (and Never played) no longer get stuck. They were rebuilt only when the app started, and at that moment the play counts were often still loading, so the list could come out empty or old and stay that way. Now they wait for the counts, and they also update about 10 seconds after a song counts as played.
 
 ## 1.3.7 (13 December 2026)
 
