@@ -186,7 +186,7 @@ object JmDupes {
 object JmHealth {
     enum class Issue {
         LOSSY_SOURCE, MAYBE_LOSSY, UPSAMPLED, PADDED_BITS, WRONG_BITRATE, DAMAGED,
-        NO_LYRICS, UNTIMED_LYRICS, NO_COVER, SMALL_COVER, NO_ARTIST, NO_ALBUM, NO_GENRE, NO_YEAR, NO_TRACK, NO_REPLAYGAIN, DUPLICATE,
+        NO_LYRICS, UNTIMED_LYRICS, LYRICS_NOT_NEEDED, NO_COVER, SMALL_COVER, NO_ARTIST, NO_ALBUM, NO_GENRE, NO_YEAR, NO_TRACK, NO_REPLAYGAIN, DUPLICATE,
     }
 
     /** The sound quality issues, from [JmQuality]'s check. */
@@ -221,7 +221,9 @@ object JmHealth {
             if (item.song.trackNumber == null) out += Issue.NO_TRACK
             return out
         }
-        when (item.lyrics) {
+        if (JmNoLyrics.has(item.path)) {
+            out += Issue.LYRICS_NOT_NEEDED
+        } else when (item.lyrics) {
             JmLibraryScan.Lyrics.NONE -> out += Issue.NO_LYRICS
             JmLibraryScan.Lyrics.UNTIMED -> out += Issue.UNTIMED_LYRICS
             JmLibraryScan.Lyrics.TIMED -> Unit

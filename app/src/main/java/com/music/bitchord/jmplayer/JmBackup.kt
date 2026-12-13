@@ -111,6 +111,8 @@ object JmBackup {
             }
             // Which saved motion-art clip belongs to which album or song (the clips stay in JM Player/Cache/Motion art).
             JmMotionArt.indexFile(context).takeIf { it.isFile }?.let { put("motion_art.json", it.readBytes()) }
+            // Songs marked "Lyrics not needed" in Library health.
+            JmNoLyrics.file(context).takeIf { it.isFile }?.let { put("no_lyrics.json", it.readBytes()) }
             put("play_counts.json", JmPlayCounts.encode(JmPlayCounts.snapshot()))
             put("jm_settings.json", jmSettings(context).toString(2))
         }
@@ -220,6 +222,12 @@ object JmBackup {
                 val f = JmMotionArt.indexFile(context)
                 File(f.parentFile, f.name + ".tmp").apply { writeBytes(bytes); renameTo(f) }
                 JmMotionArt.reload(context)
+            }
+            entries["no_lyrics.json"]?.let { bytes ->
+                runCatching {
+                    val a = org.json.JSONArray(String(bytes, Charsets.UTF_8))
+                    JmNoLyrics.mark(context, (0 until a.length()).map { a.getString(it) }, true)
+                }
             }
         }
         val playlists = if (Part.PLAYLISTS in parts) restorePlaylists(context, entries) else Restored(0, 0, 0)

@@ -260,6 +260,9 @@
     <string name="jm_health_reading">Reading %1$d of %2$d songs</string>
     <string name="jm_health_no_lyrics">No lyrics</string>
     <string name="jm_health_untimed">Lyrics without timing</string>
+    <string name="jm_health_lyrics_not_needed">Lyrics not needed</string>
+    <string name="jm_health_mark_not_needed">Not needed</string>
+    <string name="jm_health_mark_needed">Needs lyrics</string>
     <string name="jm_health_no_cover">No cover</string>
     <string name="jm_health_small_cover">Small cover</string>
     <string name="jm_health_small_cover_n">Cover under %1$d px</string>

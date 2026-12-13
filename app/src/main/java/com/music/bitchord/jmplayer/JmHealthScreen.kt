@@ -81,6 +81,7 @@ internal val jmIssueLooks: Map<JmHealth.Issue, JmIssueLook> = mapOf(
     JmHealth.Issue.DAMAGED to JmIssueLook(R.string.jm_health_damaged, SfIcons.Warning, JmTint.Red),
     JmHealth.Issue.NO_LYRICS to JmIssueLook(R.string.jm_health_no_lyrics, SfIcons.MusicOff, JmTint.Pink),
     JmHealth.Issue.UNTIMED_LYRICS to JmIssueLook(R.string.jm_health_untimed, SfIcons.Notes, JmTint.Orange),
+    JmHealth.Issue.LYRICS_NOT_NEEDED to JmIssueLook(R.string.jm_health_lyrics_not_needed, SfIcons.MusicOff, JmTint.Gray),
     JmHealth.Issue.NO_COVER to JmIssueLook(R.string.jm_health_no_cover, SfIcons.Album, JmTint.Blue),
     JmHealth.Issue.SMALL_COVER to JmIssueLook(R.string.jm_health_small_cover, SfIcons.Album, JmTint.Teal),
     JmHealth.Issue.NO_ARTIST to JmIssueLook(R.string.jm_health_no_artist, SfIcons.Artist, JmTint.Indigo),
@@ -93,7 +94,7 @@ internal val jmIssueLooks: Map<JmHealth.Issue, JmIssueLook> = mapOf(
 )
 
 private val sections = listOf(
-    R.string.jm_health_sec_lyrics to listOf(JmHealth.Issue.NO_LYRICS, JmHealth.Issue.UNTIMED_LYRICS),
+    R.string.jm_health_sec_lyrics to listOf(JmHealth.Issue.NO_LYRICS, JmHealth.Issue.UNTIMED_LYRICS, JmHealth.Issue.LYRICS_NOT_NEEDED),
     R.string.jm_health_sec_art to listOf(JmHealth.Issue.NO_COVER, JmHealth.Issue.SMALL_COVER),
     R.string.jm_health_sec_tags to listOf(
         JmHealth.Issue.NO_ARTIST, JmHealth.Issue.NO_ALBUM, JmHealth.Issue.NO_GENRE,
@@ -103,8 +104,8 @@ private val sections = listOf(
 
 private val coverSizes = listOf(300, 500, 1000)
 
-/** Issues that don't count against the score: a soft hint, and duplicates (their own page). */
-private val soft = setOf(JmHealth.Issue.MAYBE_LOSSY, JmHealth.Issue.DUPLICATE)
+/** Issues that don't count against the score: a soft hint, duplicates (their own page), and songs marked as needing no lyrics. */
+private val soft = setOf(JmHealth.Issue.MAYBE_LOSSY, JmHealth.Issue.DUPLICATE, JmHealth.Issue.LYRICS_NOT_NEEDED)
 
 /**
  * Library health: a score for the whole library, then every check grouped
@@ -133,7 +134,9 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val dupes = remember(list) {
         JmDupes.groups(list, { it.title }, { it.artist }, { it.durationS }, { it.name }).flatMap { g -> g.members.map { it.path } }.toSet()
     }
-    val issues = remember(list, coverMin, dupes, quality) {
+    val noLyrics by JmNoLyrics.paths.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { JmNoLyrics.init(context.applicationContext) }
+    val issues = remember(list, coverMin, dupes, quality, noLyrics) {
         list.associate { it.path to JmHealth.issues(it, coverMin, it.path in dupes, JmQuality.resultFor(it)) }
     }
     val counts = remember(issues) { JmHealth.Issue.entries.associateWith { i -> issues.values.count { i in it } } }
@@ -438,6 +441,18 @@ private fun JmIssueList(
                 ) {
                     working?.let { (d, t) -> LinearProgressIndicator(progress = { d / t.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        if (issue == JmHealth.Issue.NO_LYRICS || issue == JmHealth.Issue.UNTIMED_LYRICS || issue == JmHealth.Issue.LYRICS_NOT_NEEDED) {
+                            val on = issue != JmHealth.Issue.LYRICS_NOT_NEEDED
+                            BarAction(
+                                if (on) SfIcons.MusicOff else SfIcons.Notes,
+                                stringResource(if (on) R.string.jm_health_mark_not_needed else R.string.jm_health_mark_needed),
+                                enabled = true,
+                            ) {
+                                JmNoLyrics.mark(context.applicationContext, picked.map { it.path }, on)
+                                selected = emptySet()
+                                selecting = false
+                            }
+                        }
                         if (issue == JmHealth.Issue.NO_GENRE) {
                             BarAction(SfIcons.Label, stringResource(R.string.jm_genre_find_short), enabled = genreJob == null) { findGenres(picked) }
                         }
