@@ -8,6 +8,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Privacy: Discord, scrobbling (Last.fm, Libre.fm, ListenBrainz), Listen Together, and Spotify and Google sign-in are now refused always, even with Online on. Their code stays in the app, switched off, because it runs through the player service and the main screen, but it can no longer reach the internet.
 - New Settings > Library, online and artwork > Network activity: every server JM Player contacted or was stopped from contacting. Tabs Servers (per server: what it is for, how many sent and refused, when), Recent and Refused. Only the server and path are kept (no search words), on the phone only, the newest 2,000. Clear empties it.
 - Settings: the Online switch now says what Off means: nothing goes online except Check for updates.
+- Fetched lyrics: only kept when they are a tier above what the song already has (word by word over line by line over untimed) and above what was kept before. Anything else is dropped, with no record. Opening Fetched lyrics also clears out kept lyrics the song has since caught up with.
 
 ## 1.3.7 (13 December 2026)
 

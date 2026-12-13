@@ -80,16 +80,48 @@ object JmLyricsStore {
     /** Every kept entry by song URI, embedded or not. */
     val entries: StateFlow<Map<String, Entry>> = all.asStateFlow()
 
-    /** Keeps what the network found for a song on the phone. */
+    /**
+     * Keeps what the network found for a song on the phone, but only when it
+     * is a tier above what the song already has (word-by-word over
+     * line-by-line over untimed, see [JmLyricsOrder.tier]) and above what was
+     * kept before. Anything else is dropped without a trace; a kept copy the
+     * song itself has caught up with is deleted.
+     */
     suspend fun fetched(localUri: String?, title: String, artist: String, result: LyricsRepository.Result?) {
         if (localUri == null || result == null || result.lines.isEmpty()) return
         withContext(Dispatchers.IO) {
-            val words = runCatching { result.lines.toEnhancedLrc() }.getOrDefault("")
-            val old = load(localUri)
-            // A word-by-word copy already kept isn't replaced by a line-timed one.
-            if (old != null && old.wordSynced && words.isEmpty()) return@withContext
+            val found = JmLyricsOrder.tier(result.lines)
+            val own = ownTier(localUri)
+            val old = load(localUri)?.takeIf { !it.embedded }
+            if (found <= own) {
+                if (old != null && JmLyricsOrder.tier(old) <= own) dropFile(localUri)
+                return@withContext
+            }
+            if (old != null && JmLyricsOrder.tier(old) >= found) return@withContext
+            val words = if (found == JmLyricsOrder.WORDS) runCatching { result.lines.toEnhancedLrc() }.getOrDefault("") else ""
             save(Entry(localUri, title, artist, result.source.name, result.lines.toLrc(), words, System.currentTimeMillis(), embedded = false))
         }
+    }
+
+    /** The tier of the lyrics a song already has (in the file, or a sidecar .lrc). */
+    private suspend fun ownTier(localUri: String): Int {
+        val c = app ?: return JmLyricsOrder.NONE
+        return runCatching { EmbeddedLyrics.forUri(c, localUri) }.getOrNull()?.let(JmLyricsOrder::tier) ?: JmLyricsOrder.NONE
+    }
+
+    /**
+     * Deletes waiting entries that are no longer a tier above the song's own
+     * lyrics (it was embedded elsewhere, or edited). Run when the review opens.
+     */
+    suspend fun prune() = withContext(Dispatchers.IO) {
+        for (e in _pending.value) {
+            if (JmLyricsOrder.tier(e) <= ownTier(e.uri)) dropFile(e.uri)
+        }
+    }
+
+    private fun dropFile(uri: String) {
+        file(uri)?.delete()
+        forgetInMemory(uri)
     }
 
     /**
@@ -170,6 +202,26 @@ object JmLyricsStore {
 
 /** SCOPE's lyrics order: word-by-word online, then the song's own, then line-timed online. */
 object JmLyricsOrder {
+    const val NONE = 0
+    const val UNTIMED = 1
+    const val LINES = 2
+    const val WORDS = 3
+
+    /** Word-by-word 3, line-by-line 2, untimed 1, nothing 0. */
+    fun tier(lines: List<LyricLine>): Int = when {
+        lines.any { it.isWordSynced } -> WORDS
+        lines.any { it.timeMs > 0L } -> LINES
+        lines.any { it.text.isNotBlank() } -> UNTIMED
+        else -> NONE
+    }
+
+    fun tier(e: JmLyricsStore.Entry): Int = when {
+        e.wordSynced -> WORDS
+        JmLrc.timed(e.lrc) -> LINES
+        e.lrc.isNotBlank() -> UNTIMED
+        else -> NONE
+    }
+
     /** Whether to still ask online for a song whose own lyrics are [own]: yes unless they're word-by-word. */
     fun lookForWords(own: List<LyricLine>): Boolean = own.none { it.isWordSynced }
 

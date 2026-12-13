@@ -96,6 +96,8 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     var held by remember { mutableStateOf<Map<String, JmHeld>>(emptyMap()) }
     var art by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var filter by remember { mutableStateOf(JmFetchedKind.ALL) }
+    // Drops what the songs themselves have caught up with (only a tier up is kept).
+    LaunchedEffect(Unit) { JmLyricsStore.prune() }
     val kinds = remember(pending) { pending.associate { it.uri to it.kind() } }
     val shown = remember(pending, filter) { if (filter == JmFetchedKind.ALL) pending else pending.filter { kinds[it.uri] == filter } }
     LaunchedEffect(pending) {
