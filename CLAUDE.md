@@ -32,9 +32,10 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Phase 2 done: offline layout, removals, music folders, 32-bit float default, ReplayGain, EQ per output device.
 - Phase 3 done: full-length queues, saved queues and switcher, A-B repeat and lyric line loop, sleep after N songs, headset button counts, and the main tabs (Playing, Queues with search, Folders with file actions, Library).
 - Release 1.1.0 (the owner wants one release per batch, not one per fix; versions go 1.1.0, 1.1.1, ... from there, see `jmplayer.properties`): Playing tab drawn inline, swipe between tabs, Queues tab redesign, one song menu everywhere, music-note notification icon, full-resolution covers, search taps play next, Folders merged into Library (three tabs), Library refresh button, YouTube pages play the phone's copy of a song when there is one, On this phone section on artist pages. Phase 4 starts after 1.1.0 is out.
+- Release 1.1.1: Playing tab dropped (tabs are Queues and Library; the app opens with the player sheet up), History button off, controls hidden during queue search, smoother queue switching, Library sort on every tab and its tab remembered, YouTube-only songs ask for their stream at tap time, new music-note icon.
 - Next: Phase 4. See `JM_CHANGES.md` for every hook.
 
 ## Code notes
 
-- `MainActivity.kt`'s `BitChordApp` composable is at the JVM 64 KB method size limit. Any hook inside it must be a single call into `jmplayer`, with no new state or lambdas there.
+- `MainActivity.kt`'s `BitChordApp` composable is at the JVM 64 KB method size limit (65051 of 65535 bytes at 1.1.1). Any hook inside it must be a single call into `jmplayer`, with no new state or lambdas there.
 - Local builds here need `ANDROID_HOME=/opt/android-sdk` and `-x checkDevDebugAarMetadata`; CI is the build that counts.

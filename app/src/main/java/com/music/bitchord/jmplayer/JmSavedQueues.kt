@@ -142,13 +142,22 @@ object JmSavedQueues {
         val target = if (startIndex != null && startIndex != stored.index) {
             stored.copy(index = startIndex.coerceIn(stored.songs.indices), positionMs = 0L)
         } else stored
-        if (oldKey != null && current.isNotEmpty()) {
-            update { list -> list.map { if (it.key == oldKey) it.describe(current, index) else it } }
-            write(oldKey, current.toList(), index, position)
-        }
+        val songs = withContext(Dispatchers.Default) { target.songs.map { it.toSong() } }
+        // The player gets the new queue first, and the store says it's playing
+        // only after: the other order showed the old queue under the new
+        // queue's title for a moment, then jumped (the jitter between queues).
+        restore(controller, songs, target.index, target.positionMs, wasPlaying)
         _active.value = key
-        update { list -> list.map { if (it.key == key) it.copy(updatedAt = now()) else it }.sortedByDescending { it.updatedAt } }
-        restore(controller, target.songs.map { it.toSong() }, target.index, target.positionMs, wasPlaying)
+        update { list ->
+            list.map {
+                when (it.key) {
+                    oldKey -> if (current.isNotEmpty()) it.describe(current, index) else it
+                    key -> it.copy(updatedAt = now())
+                    else -> it
+                }
+            }.sortedByDescending { it.updatedAt }
+        }
+        if (oldKey != null && current.isNotEmpty()) write(oldKey, current.toList(), index, position)
     }
 
     /** A saved queue's songs, for review. Null for the playing queue, which lives in the player. */

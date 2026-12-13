@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- JM: JM Player launcher icon background (dark navy, from the JM logo). -->
+<!-- JM: JM Player launcher icon background (white, as in the owner's music-note logo). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -14,8 +14,8 @@
                 android:endX="54"
                 android:endY="108"
                 android:type="linear">
-                <item android:color="#FF16223A" android:offset="0.0" />
-                <item android:color="#FF0A111C" android:offset="1.0" />
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFF0F0F0" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>

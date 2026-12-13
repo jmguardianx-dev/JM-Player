@@ -1590,7 +1590,7 @@ private fun BitChordApp(
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
             @Suppress("NAME_SHADOWING")
-            val songs = com.music.bitchord.jmplayer.JmLocalMatch.preferLocal(context, songs) // JM: play the phone's copy over YouTube's
+            val songs = com.music.bitchord.jmplayer.JmLocalMatch.preferLocal(context, songs, index) // JM: play the phone's copy over YouTube's; ask for the stream early
             val currentTimeline = player.queue.takeIf { it.size == c.mediaItemCount }
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
@@ -3342,8 +3342,8 @@ private fun BitChordApp(
                                 }
                                 LocalFolder(
                                     state = localFolderStates.getOrPut(page.browseId) {
-                                        // JM: Local Music opens on Folders.
-                                        LocalFolderState().apply { if (isDevice) tab = LocalFolderTab.FOLDERS }
+                                        // JM: the Library opens on the tab last shown (Folders at first).
+                                        LocalFolderState().apply { if (isDevice) tab = com.music.bitchord.jmplayer.JmFolderView.rootTab() }
                                     },
                                     sort = folderSortOf(page.browseId),
                                     viewType = folderViewTypeOf(page.browseId),
@@ -4208,7 +4208,7 @@ private fun BitChordApp(
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
-                            if (jmMusicRoot) { // JM: history on the Library tab
+                            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED && jmMusicRoot) { // JM: no History button (it needs a YouTube sign-in)
                                 IconButton(
                                     onClick = {
                                         navigator.push(AppRoute.History)

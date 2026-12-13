@@ -16,7 +16,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmUpdateCheck.kt` | Manual Check for updates against this repo's releases |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSettingsRows.kt` | The two Settings rows above, built from BitChord's `SettingsRow` |
 | `app/src/main/res/values/jm_strings.xml` | Strings for the above |
-| `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `drawable-*dpi/jm_ic_launcher_foreground.png`, `jm_ic_launcher_monochrome.png` | JM launcher icon, cut from the owner's JM logo (gold mark on dark navy; white version for themed icons) |
+| `app/src/main/res/drawable/jm_ic_launcher_background.xml`, `drawable-*dpi/jm_ic_launcher_foreground.png`, `jm_ic_launcher_monochrome.png` | JM launcher icon: the owner's black music note on white (from 1.1.1; the original logo is `docs/images/logo.png`), and a white note for themed icons |
 | `.github/workflows/upstream-sync.yml` | Weekly BitChord release merge |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOffline.kt` | `JmOffline.ENABLED`: the one switch the Phase 2 offline hooks read |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHome.kt` | The Music tab's root page (`local:all`) and the check for it |
@@ -26,7 +26,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmEqProfiles.kt` | EQ per output device: saves BitChord's EQ settings per output and loads them when the output changes (phone speaker is one profile; wired, Bluetooth, USB and others per device name; a new device starts with EQ off). Tests: `JmEqProfilesTest.kt` |
 | `jm-sync-keep-ours.txt` | Paths where JM Player's side always wins in the upstream sync: deleted features stay deleted, stubs stay stubs |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueue.kt` | Builds the JM rows of BitChord's song menu (`JmMenuActions`) and holds the switcher's open state. Full-length queues: saves long queues off the main thread (latest edit wins), queue menu moves (play next, end of queue) through BitChord's own move command |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmSavedQueues.kt` | Saved queues: up to 20, one per folder, album or playlist, each kept with its order and position in `files/jm_queues/` (written via a temp file and rename). Switching keeps the playing queue and restores the other where it left off. Tests: `JmSavedQueuesTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSavedQueues.kt` | Saved queues: up to 20, one per folder, album or playlist, each kept with its order and position in `files/jm_queues/` (written via a temp file and rename). Switching keeps the playing queue and restores the other where it left off; the player gets the new queue before the queue is marked as playing, so the Queues tab doesn't show the old list under the new title. Tests: `JmSavedQueuesTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueSwitcherSheet.kt` | Queues sheet (player menu > Queues): the saved queues, the playing one first; tap to switch, bin to remove |
 | `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLoop.kt` | A-B repeat and lyric line loop: what is looped, in player time, and the rules for menu presses and line taps. In the shared UI module so the lyrics panel can reach it. Tests: `JmLoopTest.kt` |
 | `sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/jmplayer/JmLyricTap.kt` | Wraps BitChord's tap-to-seek on a synced line: tap the sung line to loop it, again to stop |
@@ -35,11 +35,11 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The three main tabs (Playing, Queues, Library; Folders merged into Library, BitChord's Library page is `OLD_LIBRARY` and not a tab): Playing draws BitChord's player as a tab page (`JmPlayingTab`); swipe between tabs; the app opens on Playing when there is a queue; Search keeps its tab lit |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The two main tabs (Queues, Library; BitChord's Library page is `OLD_LIBRARY` and not a tab). From 1.1.1 there is no Playing tab: the player is BitChord's sheet over the mini player, and the app opens with it raised over Queues when there is a queue (`PlayerDeepLink.request`). `PLAYING` is -5 and never selected, so `JmPlayingTab` is unreachable. Swipe between tabs; Search keeps its tab lit |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFullArt.kt` | Full-resolution covers: large requests (600px and up) for a device file get the picture embedded in the file, or a cover image in its folder, instead of Android's downscaled, re-compressed thumbnail; extracted once and kept in `cache/jm_full_art` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFolderScope.kt` | Artists and Albums inside one folder: ids carry the folder's path before the name, and `split` turns them back into BitChord's plain id plus a folder test |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmLocalLinks.kt` | Which phone songs belong to an artist (`byArtist`): their own and joint credits ("A & B", "A feat. B") |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmLocalMatch.kt` | YouTube songs swapped for the phone's copy when a queue is built (title key, shared artist, length within 4 s); `JmLocalLibrary` keeps the phone's song list for two minutes, dropped by Refresh |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmLocalMatch.kt` | YouTube songs swapped for the phone's copy when a queue is built (title key, shared artist, length within 4 s); `JmLocalLibrary` keeps the phone's song list: after the first read an old copy is answered at once and re-read in the background (older than two minutes), and Refresh drops it. When the tapped song stays a YouTube one, its stream is asked for (`StreamResolver.resolve`) while the queue is built |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmArtistOnPhone.kt` | "On this phone" at the foot of a YouTube artist page, with Play and Shuffle |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmRescan.kt` | Library refresh: asks Android's media scanner to re-read files edited since their library row, new files in the music folders, and rows whose file is gone; clears Coil's memory cache so changed covers show |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmRefreshButton.kt` | The refresh button (spinner while it runs, a short note when done) |
@@ -47,6 +47,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueTarget.kt` | Add to a queue: picks the playing queue or a saved one |
 | `sharedUi/.../jmplayer/JmPlayerInset.kt` | Room the player leaves for the tab bar when drawn as the Playing tab |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueuesScreen.kt` | Queues tab: every queue (playing first), delete one or all but the playing one, queue settings (how many kept, history, swipe target); review a queue with search, drag to reorder, move and remove |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFolderView.kt` | The Library's sort orders Folders, Artists and Albums too (by name, or by newest song for the date sorts); the Library reopens on the tab last shown |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueEdits.kt` | Where the current song ends up after a move or removal in a saved queue |
 | `sharedUi/.../jmplayer/JmQueueFind.kt` | Queue search (`JmQueueSearch`, also used by the Queues tab) and the player queue's search: a pick scrolls to the song and tints it, it does not play |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSafeFile.kt` | Safe file moves: verified copy to a temp file, swap into place, leftovers deleted; atomic rename; never overwrites |
@@ -117,7 +118,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Playback: Headset buttons rows (`JmHeadsetRows`) | 3 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmHeadset.init(this)` | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Tabs: the tab constants map to `JmTabs`, the bottom bar uses `JmTabs.bottomTabs`, a tap goes through `JmTabs.route`, the tab content gains `TAB_QUEUES`, the top bar gets a Search button on Library, `onCreate` calls `JmTabs.openPlayerOnLaunch`. `JmHosts` replaces the `JmQueueSwitcherHost` call | 3 |
-| `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet (unused since Playing became a tab page) | 3 |
+| `app/src/main/java/com/music/bitchord/playback/PlayerDeepLink.kt` | `request()` opens the player sheet; from 1.1.1 `JmTabs.initialTab` uses it to open with the player raised | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Playing tab: `TAB_PLAYING` content is `JmPlayingTab`; the top bar and its fade are taken out on it (`JmTabs.gone`/`topBar`), the mini player too (`JmTabs.mini`); the tab handler goes through `JmTabs.register` for swipes; the content and top bar take `JmTabs.swipe`; the bars report their height; the bar title and lit tab come from `JmTabs.title` and `JmTabs.lit` (Search has no tab); the Queues tab gets `openSongMenu` | 3 |
 | `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls column pads for `LocalJmPlayerBottomInset` | 3 |
 | `app/src/main/res/drawable/ic_notification_logo.xml` | A music note instead of the BitChord mark (kept ours in upstream sync) | 3 |
@@ -134,6 +135,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/data/LocalGroups.kt` | `songsOf` and `groupOf` read folder-scoped ids through `JmFolderScope.split`; an artist page's songs come from `JmLocalLinks.byArtist` (joint credits too) | 3 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | Search's `onLibrarySongClick` calls `JmSearchPlay.play` instead of `playFrom` | 3 |
 | `shared/.../data/model/Models.kt` | `PLAYER_ART_PX` 1200 → 1600, so the player decodes covers wider than any phone screen | 3 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | History button switched off (`!JmOffline.ENABLED`): it needs a YouTube sign-in. `playFrom` passes the tapped index to `JmLocalMatch.preferLocal`. The Library root's `LocalFolderState` opens on `JmFolderView.rootTab()` | 1.1.1 |
+| `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls deck is hidden while the queue search is open (`JmQueueFind.open`), so the keyboard doesn't push them up | 1.1.1 |
+| `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | `rememberLocalFolderGroups` orders its groups with `JmFolderView.sorted` (not Playlists) and reports the tab shown | 1.1.1 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmFolderView.init(this)` | 1.1.1 |
 
 ## Versioning and releases
 

@@ -74,9 +74,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] With crossfade and Automix off, "after this song" and "after N songs" fade the last seconds out instead of stopping dead
 - [ ] Headset (wired and Bluetooth): 1 press play/pause, 2 next, 3 previous, 4+ fast-forward; holding fast-forwards
 - [ ] Settings > Playback > Headset buttons: change 2 presses to Rewind 10 s and check it; car play button follows the same counts
-- [ ] The app opens on Playing when something was playing before, else on Library; tabs read Playing, Queues, Library
-- [ ] Tapping Playing switches to it like the other tabs (no rise from the bottom); the mini player still raises the player from other tabs
-- [ ] Playing with nothing ever played shows a short note and a Library button
+- [ ] Tabs read Queues and Library. A fresh open with something played before starts with the player up; swipe it down and Queues is under it. With nothing played before, it opens on Library
+- [ ] The player looks the same opened at launch as opened from the mini player
 - [ ] Swipe left or right on a tab's page, and on its top bar, to move between tabs; sideways rows and the player's artwork swipe still work
 - [ ] Notification shows a music note, not the BitChord logo
 - [ ] Queues tab opens on the playing queue, over the player's artwork background, with album art on each row
@@ -96,11 +95,16 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Stop after this song on a song further down the queue pauses when that song ends
 - [ ] Add to a queue adds the song to the end of the chosen queue; Share file opens Android's share sheet
 - [ ] No `.jm-*.tmp` files are left in music folders after moves and copies
-- [ ] Library: Replay's cards at the top, then Play and Shuffle, then Folders / Songs / Artists / Albums / Playlists tabs; no big folder picture; the bar says Library, with search and listening history buttons
+- [ ] Library: Replay's cards at the top, then Play and Shuffle, then Folders / Songs / Artists / Albums / Playlists tabs; no big folder picture; the bar says Library, with search and refresh buttons and no history button
 - [ ] Tap a song's artist in the player: YouTube's artist page opens as before; tapping a top song you have on the phone plays your file (the player shows it as a local file, full quality), and one you don't have plays from YouTube
 - [ ] At the bottom of that artist page, On this phone lists your songs by the artist (joint credits too); Play queues them all, Shuffle plays them shuffled
 - [ ] Edit a song's tags in another app, then tap Refresh at the top of Library or its folder: a spinner, then the new title and cover show without closing the app; a newly copied song appears and a deleted one goes
 - [ ] Open a folder: it has Songs / Artists / Albums tabs; an artist or album there lists only that folder's songs
 - [ ] Swipe left from Library does nothing (it is the last tab); swipe right goes to Queues
+- [ ] Library sort set to Date added: Songs, Folders, Artists and Albums all follow it; switch tabs, close and reopen the app: the sort and the tab you were on are kept
+- [ ] Playing a song from a saved queue in the Queues tab switches over in one step, with no flash of the old list
+- [ ] Player queue search: with the keyboard up the play and pause controls are hidden, not pushed up; they come back when search closes
+- [ ] A YouTube artist page song you don't have on the phone starts about as fast as in BitChord
+- [ ] The launcher icon is the black music note on white; with themed icons on it is a single-colour note
 - [ ] Search a song and tap it: it plays now, the queue keeps its other songs, and the next song after it is the one that was next before
 - [ ] Player artwork of a song with a large embedded cover (for example 3000px) is sharp, not soft; list rows still scroll smoothly

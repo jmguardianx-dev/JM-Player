@@ -234,7 +234,8 @@ fun rememberLocalFolderGroups(
     tab: LocalFolderTab,
     songs: List<Song>,
     query: String,
-): List<LocalGroup> = remember(browseId, tab, songs, folder.collections, folder.playlists, query) {
+): List<LocalGroup> = remember(browseId, tab, songs, folder.collections, folder.playlists, query, folder.sort) {
+    com.music.bitchord.jmplayer.JmFolderView.shown(browseId, tab) // JM: the Library reopens on this tab
     fun LocalGroup.matches() = query.isBlank() ||
         title.contains(query, ignoreCase = true) ||
         subtitle.contains(query, ignoreCase = true)
@@ -245,7 +246,7 @@ fun rememberLocalFolderGroups(
         LocalFolderTab.ALBUMS -> com.music.bitchord.jmplayer.JmFolderScope.scoped(browseId, LocalGroups.albumsOf(com.music.bitchord.jmplayer.JmFolderScope.root(browseId), songs, folder.collections)).filter { it.matches() }
         LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
         LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
-    }
+    }.let { if (tab == LocalFolderTab.PLAYLISTS) it else com.music.bitchord.jmplayer.JmFolderView.sorted(it, folder.sort) } // JM: the sort orders every tab
 }
 
 /**
