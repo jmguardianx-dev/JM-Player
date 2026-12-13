@@ -4003,7 +4003,7 @@ private fun BitChordApp(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.gone(jmPlayingTab)), // JM:
+                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.fadeGone(jmPlayingTab)), // JM: none on Playing or Queues
                     )
                 } else {
                     TopFadeBlur(
@@ -4011,7 +4011,7 @@ private fun BitChordApp(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.gone(jmPlayingTab)), // JM:
+                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.fadeGone(jmPlayingTab)), // JM: none on Playing or Queues
                     )
                 }
 

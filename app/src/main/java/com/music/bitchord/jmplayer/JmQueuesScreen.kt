@@ -1,5 +1,8 @@
 package com.music.bitchord.jmplayer
 
+import androidx.compose.foundation.layout.height
+import com.music.bitchord.ui.components.TopBarContentHeight
+import com.music.bitchord.ui.components.topBarHeight
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -65,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.session.MediaController
@@ -305,9 +309,12 @@ private fun QueueReview(
     var dragFrom by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
-    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 22.dp, end = 10.dp)) {
-            Column(Modifier.weight(1f)) {
+    // The header sits in the app bar's own row, beside the account button,
+    // instead of under it: that row is otherwise empty on this tab.
+    val barTop = topBarHeight() - TopBarContentHeight
+    Column(Modifier.fillMaxSize().padding(top = barTop)) {
+        Box(Modifier.height(TopBarContentHeight).padding(start = 22.dp, end = 72.dp), contentAlignment = Alignment.CenterStart) {
+            Column {
                 QueuePicker(title, key, playerQueue, onChoose)
                 Text(
                     text = if (playing) stringResource(R.string.jm_queue_playing, pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size))
@@ -316,6 +323,9 @@ private fun QueueReview(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+            QueueSearchField(query, Modifier.weight(1f), endPadding = 4.dp) { query = it }
             if (!playing && songs.isNotEmpty()) {
                 TextButton(onClick = { playFrom(current) }) { Text(stringResource(R.string.jm_queue_play_this), color = Color.White) }
             }
@@ -323,7 +333,6 @@ private fun QueueReview(
                 PulsingPlayButton(pulsing = playing && isPlaying) { query = ""; highlight = current; jumps++ }
             }
         }
-        QueueSearchField(query) { query = it }
         val results = remember(query, songs.size, songs.firstOrNull(), songs.lastOrNull()) { JmQueueEdits.search(songs, query) }
         if (query.isNotBlank()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
@@ -406,11 +415,11 @@ private fun QueueReview(
 
 /** Search box over a queue, styled like BitChord's playlist search. */
 @Composable
-internal fun QueueSearchField(query: String, onQueryChange: (String) -> Unit) {
+internal fun QueueSearchField(query: String, modifier: Modifier = Modifier, endPadding: Dp = 22.dp, onQueryChange: (String) -> Unit) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 8.dp)
+            .padding(start = 22.dp, end = endPadding, top = 8.dp, bottom = 8.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

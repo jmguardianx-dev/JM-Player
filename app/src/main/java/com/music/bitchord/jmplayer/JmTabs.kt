@@ -116,6 +116,12 @@ object JmTabs {
         layout(0, 0) {}
     }
 
+    /**
+     * The top fade and blur: gone on the Playing tab, and on the Queues tab,
+     * whose header sits in the bar's row and whose list starts below it.
+     */
+    fun fadeGone(playingTab: Boolean): Modifier = gone(playingTab || queuesOnTop)
+
     /** The top bar: gone on the Playing tab, and swipeable like the page under it. */
     fun topBar(gone: Boolean): Modifier = if (gone) gone(true) else swipe
 

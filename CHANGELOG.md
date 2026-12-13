@@ -20,6 +20,8 @@ In light mode the Queues tab was hard to read: light text on pale menus and a da
 
 Songs with a white or very light cover were hard to read in the player and the Queues tab, because the white text sat on an almost white background. The background now darkens more the lighter the cover is, enough to read the text. Dark covers look the same as before.
 
+The Queues tab had an empty band at the top. The queue name now sits level with the account button, and the button that finds the playing song moved beside the search box, so the list starts higher.
+
 None of this has been tried on a phone yet.
 
 ## 1.1.1 (13 December 2026)
