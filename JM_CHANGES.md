@@ -324,7 +324,7 @@ Start: `JmTabs.initialTab` no longer calls `PlayerDeepLink.request()`; the app o
 
 Top bar: `FrostedTopBar.TopBarAccountButton` draws `SfIcons.Settings` (label "Settings") instead of the person icon when no account photo, with `JmOffline.ENABLED`. Hook marked `// JM:`.
 
-Opening logo: `JmSplash` (new). `MainActivity.onCreate` calls `JmSplash.onCreate(savedInstanceState)` (shows only for the first window of a new process with no saved state); `setContent` ends with `JmSplash.Overlay()` over the app (logo drawn like the Android 12 launch screen: 160 dp circle, foreground at 240 dp; pulse 340 ms, fade 260 ms). Both hooks marked `// JM:`, outside `BitChordApp`.
+Opening logo: `JmSplash` (new). `MainActivity.onCreate` calls `JmSplash.onCreate(savedInstanceState)` (shows only for the first window of a new process with no saved state); `setContent` ends with `JmSplash.Overlay()` over the app (logo drawn like the Android 12 launch screen: 160 dp circle, foreground at 240 dp; dip to 0.94 over 110 ms on cubic-bezier(0.77,0,0.175,1), spring back (damping 0.55, stiffness 380), then scale 1.1 and fade over 200 ms on cubic-bezier(0.23,1,0.32,1); fade only when the animator duration scale is 0; choreography from the owner's emil-design-eng skill, previewed with GSAP). Both hooks marked `// JM:`, outside `BitChordApp`.
 
 ### 1.3.7
 

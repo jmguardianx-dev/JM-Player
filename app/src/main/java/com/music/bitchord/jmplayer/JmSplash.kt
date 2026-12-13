@@ -2,7 +2,8 @@ package com.music.bitchord.jmplayer
 
 import android.os.Bundle
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,9 +30,18 @@ import kotlinx.coroutines.launch
 
 /**
  * A short logo beat when JM Player starts fresh (a new process, not restored
- * from the background or recents): the music-note logo pulses once, then fades
- * away over the app, about 0.6 s in all. The app builds underneath meanwhile,
- * so nothing waits for it.
+ * from the background or recents), about 0.6 s in all. The app builds
+ * underneath meanwhile and takes touches through it, so nothing waits for it.
+ *
+ * One moving part, the logo (after Emil Kowalski's choreography rules: one
+ * lead, nothing else moves):
+ * 1. Anticipation: it dips to 94 % (110 ms, strong ease-in-out), like a
+ *    breath before the beat.
+ * 2. The beat: a spring back up with a little bounce (about 0.3 s), the one
+ *    playful moment.
+ * 3. Hand-off: the black fades away while the logo grows to 110 % (200 ms,
+ *    strong ease-out); the exit is quicker than the entrance.
+ * With animations off in Android's settings it only fades.
  *
  * The logo is drawn as Android 12's own launch screen draws the icon (160 dp
  * circle, the icon's foreground at 240 dp), so it carries straight on from it.
@@ -48,16 +58,26 @@ object JmSplash {
         show = savedInstanceState == null
     }
 
+    /** Strong curves; Compose's built-in ones are too soft for this. */
+    private val EASE_OUT = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+    private val EASE_IN_OUT = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
+
     @Composable
     fun Overlay() {
         if (!show) return
         val beat = remember { Animatable(1f) }
         val fade = remember { Animatable(1f) }
+        val context = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(Unit) {
-            beat.animateTo(1.08f, tween(170, easing = FastOutSlowInEasing))
-            beat.animateTo(1f, tween(170, easing = FastOutSlowInEasing))
-            launch { beat.animateTo(1.15f, tween(260, easing = FastOutSlowInEasing)) }
-            fade.animateTo(0f, tween(260))
+            val motion = android.provider.Settings.Global.getFloat(
+                context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+            ) > 0f
+            if (motion) {
+                beat.animateTo(0.94f, tween(110, easing = EASE_IN_OUT))
+                beat.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
+                launch { beat.animateTo(1.1f, tween(200, easing = EASE_OUT)) }
+            }
+            fade.animateTo(0f, tween(200, easing = EASE_OUT))
             show = false
         }
         Box(
