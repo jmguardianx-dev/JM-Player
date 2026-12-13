@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,54 +61,162 @@ private fun rememberMotionAlbums(items: List<JmLibraryScan.Item>): List<JmMotion
 }
 
 /**
- * Library health > Motion art: how many albums have a clip and which don't.
- * Each opens a list; an album's page searches Apple Music for every release
- * of it and shows which has motion art. Search and look only: nothing found
- * there is saved for the library.
+ * Library health > Motion art: how many albums have a clip, which don't, and
+ * which could have one from another release. Look in other releases and
+ * Refresh run only when tapped. Search and look only: nothing found in other
+ * releases is downloaded, tagged or embedded.
  */
 @Composable
 internal fun JmMotionSection(items: List<JmLibraryScan.Item>) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { JmMotionFinder.load(context) }
     val albums = rememberMotionAlbums(items)
+    val found by JmMotionFinder.found.collectAsStateWithLifecycle()
+    val progress by JmMotionFinder.progress.collectAsStateWithLifecycle()
+    val last by JmMotionFinder.last.collectAsStateWithLifecycle()
+    val online by JmOnline.enabled.collectAsStateWithLifecycle()
     var list by remember { mutableStateOf<Int?>(null) }
 
     val all = albums.orEmpty()
     val with = all.count { it.hasClip }
-    val missing = all.size - with
+    val missing = all.filter { !it.hasClip }
+    val elsewhere = missing.count { found[it.key]?.releases?.isNotEmpty() == true }
+    // Looked through already: left out of the next look, which Refresh or an album's page updates.
+    val toLook = missing.filter { it.key !in found }
 
     Column(Modifier.animateContentSize()) {
         JmHeader(stringResource(R.string.jm_motion_section))
         JmCard {
             JmRowShell(SfIcons.Animation, if (with > 0) JmTint.Green else JmTint.Gray, stringResource(R.string.jm_motion_with), null,
-                value = with, onClick = if (with > 0) ({ list = 1 }) else null)
+                value = with, onClick = if (with > 0) ({ list = TAB_WITH }) else null)
             JmDivider(58.dp)
-            JmRowShell(SfIcons.Album, if (missing > 0) JmTint.Orange else JmTint.Gray, stringResource(R.string.jm_motion_without), null,
-                value = missing, onClick = if (missing > 0) ({ list = 0 }) else null)
+            JmRowShell(SfIcons.Album, if (missing.isNotEmpty()) JmTint.Orange else JmTint.Gray, stringResource(R.string.jm_motion_without), null,
+                value = missing.size, onClick = if (missing.isNotEmpty()) ({ list = TAB_WITHOUT }) else null)
+            JmDivider(58.dp)
+            JmRowShell(SfIcons.Animation, if (elsewhere > 0) JmTint.Teal else JmTint.Gray, stringResource(R.string.jm_motion_elsewhere),
+                stringResource(R.string.jm_motion_elsewhere_sub),
+                value = elsewhere, onClick = if (elsewhere > 0) ({ list = TAB_ELSEWHERE }) else null)
+            JmDivider(58.dp)
+            val run = progress
+            if (run != null) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                when {
+                                    run.total == 0 -> stringResource(R.string.jm_motion_refresh_reading)
+                                    run.run == JmMotionFinder.Run.LOOK -> stringResource(R.string.jm_motion_looking, run.done, run.total)
+                                    else -> stringResource(R.string.jm_motion_refreshing, run.done, run.total)
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                listOfNotNull(run.current, pluralStringResource(R.plurals.jm_motion_found_n, run.found, run.found)).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        TextButton(onClick = { JmMotionFinder.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
+                    }
+                    val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "motion")
+                    if (run.total == 0) LinearProgressIndicator(color = JmTint.Teal, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
+                    else LinearProgressIndicator(progress = { p }, color = JmTint.Teal, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
+                }
+            } else {
+                val lastLook = last?.takeIf { it.run == JmMotionFinder.Run.LOOK }
+                val lastRefresh = last?.takeIf { it.run == JmMotionFinder.Run.REFRESH }
+                JmRowShell(
+                    SfIcons.Cloud, if (online && toLook.isNotEmpty()) JmTint.Teal else JmTint.Gray,
+                    stringResource(R.string.jm_motion_look_all),
+                    when {
+                        !online -> stringResource(R.string.jm_motion_offline_short)
+                        toLook.isEmpty() -> stringResource(R.string.jm_motion_look_none)
+                        else -> listOfNotNull(
+                            pluralStringResource(R.plurals.jm_motion_look_sub, toLook.size, toLook.size),
+                            lastLook?.let { pluralStringResource(R.plurals.jm_motion_last, it.found, it.found) },
+                        ).joinToString(" ")
+                    },
+                    accent = true,
+                    onClick = if (online && toLook.isNotEmpty()) ({ JmMotionFinder.lookAll(context, toLook) }) else null,
+                )
+                JmDivider(58.dp)
+                JmRowShell(
+                    SfIcons.Cached, JmTint.Blue,
+                    stringResource(R.string.jm_motion_refresh),
+                    listOfNotNull(
+                        stringResource(if (online) R.string.jm_motion_refresh_sub else R.string.jm_motion_refresh_sub_offline),
+                        lastRefresh?.let { pluralStringResource(R.plurals.jm_motion_refresh_last, it.found, it.found) },
+                    ).joinToString(" "),
+                    accent = true,
+                    onClick = { JmMotionFinder.refreshAll(context) },
+                )
+            }
         }
         JmFooter(stringResource(R.string.jm_motion_footer))
     }
 
     list?.let { tab ->
-        JmMotionList(all, tab, onDone = { list = null })
+        JmMotionList(all, found, tab, onDone = { list = null })
     }
 }
 
+private const val TAB_WITHOUT = 0
+private const val TAB_ELSEWHERE = 1
+private const val TAB_WITH = 2
+
 /** Albums with or without motion art, with search; a tap opens the finder. */
 @Composable
-private fun JmMotionList(albums: List<JmMotionAlbums.Album>, startTab: Int, onDone: () -> Unit) {
+private fun JmMotionList(
+    albums: List<JmMotionAlbums.Album>,
+    found: Map<String, JmMotionFinder.Elsewhere>,
+    startTab: Int,
+    onDone: () -> Unit,
+) {
+    val context = LocalContext.current
+    val running by JmMotionFinder.progress.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(startTab) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<String?>(null) }
-    val shown = remember(albums, tab, query) {
-        albums.filter { if (tab == 0) !it.hasClip else it.hasClip }
+    fun others(a: JmMotionAlbums.Album) = if (a.hasClip) emptyList() else found[a.key]?.releases.orEmpty()
+    val shown = remember(albums, found, tab, query) {
+        albums.filter {
+            when (tab) {
+                TAB_WITHOUT -> !it.hasClip
+                TAB_ELSEWHERE -> others(it).isNotEmpty()
+                else -> it.hasClip
+            }
+        }
             .filter { query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) }
+            // Albums with motion art on another release come first.
+            .sortedByDescending { others(it).isNotEmpty() }
     }
-    JmPage(stringResource(R.string.jm_motion_section), onDone) {
+    JmPage(
+        stringResource(R.string.jm_motion_section), onDone,
+        actions = {
+            IconButton(enabled = running == null, onClick = { JmMotionFinder.refreshAll(context) }) {
+                Icon(SfIcons.Cached, stringResource(R.string.jm_motion_refresh), tint = MaterialTheme.colorScheme.primary)
+            }
+        },
+    ) {
         item(key = "seg") {
             Column(Modifier.padding(top = 4.dp)) {
                 JmSegmented(
-                    listOf(stringResource(R.string.jm_motion_tab_without), stringResource(R.string.jm_motion_tab_with)),
+                    listOf(
+                        stringResource(R.string.jm_motion_tab_without),
+                        stringResource(R.string.jm_motion_tab_elsewhere),
+                        stringResource(R.string.jm_motion_tab_with),
+                    ),
                     tab, { tab = it },
                 )
+                running?.let { r ->
+                    Text(
+                        if (r.total == 0) stringResource(R.string.jm_motion_refresh_reading)
+                        else if (r.run == JmMotionFinder.Run.LOOK) stringResource(R.string.jm_motion_looking, r.done, r.total)
+                        else stringResource(R.string.jm_motion_refreshing, r.done, r.total),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    )
+                }
                 JmSearchField(query, { query = it }, stringResource(R.string.jm_motion_search))
             }
         }
@@ -133,9 +242,17 @@ private fun JmMotionList(albums: List<JmMotionAlbums.Album>, startTab: Int, onDo
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        others(a).takeIf { it.isNotEmpty() }?.let { names ->
+                            Text(
+                                stringResource(R.string.jm_motion_on, names.joinToString(", ")),
+                                style = MaterialTheme.typography.bodySmall, color = JmTint.Teal,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         val look = lookOf(a.state)
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             JmPill(stringResource(look.label), look.tint)
+                            if (others(a).isNotEmpty()) JmPill(stringResource(R.string.jm_motion_pill_elsewhere), JmTint.Teal, strong = true)
                             if (!a.isrc.isNullOrBlank()) JmPill(stringResource(R.string.jm_motion_pill_isrc), JmTint.Gray)
                         }
                     }
@@ -230,13 +347,14 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
             }
         }
 
-        val releases = lookup?.releases.orEmpty()
+        // Releases with motion art first, under their own heading, then the rest.
+        val releases = lookup?.releases.orEmpty().sortedByDescending { it.motion != null }
         if (releases.isNotEmpty()) {
-            item(key = "rel-head") {
-                JmHeader(pluralStringResource(R.plurals.jm_motion_releases, releases.size, releases.size))
-            }
+            val moving = releases.count { it.motion != null }
             itemsIndexed(releases, key = { _, r -> r.storefront + r.id }) { i, r ->
                 Column(Modifier.jmAppear(i + 2).padding(bottom = 10.dp)) {
+                    if (i == 0 && moving > 0) JmHeader(pluralStringResource(R.plurals.jm_motion_releases_with, moving, moving))
+                    if (i == moving) JmHeader(pluralStringResource(R.plurals.jm_motion_releases_still, releases.size - moving, releases.size - moving))
                     JmCard {
                         Row(
                             Modifier.fillMaxWidth()

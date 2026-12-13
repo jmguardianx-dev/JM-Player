@@ -265,3 +265,10 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Close and open search again: it is back on Library
 - [ ] Library health > No year: Find years online; review shows years and the Apple Music album; save; the songs leave the list
 - [ ] Library health > No track number: Find track numbers online; only songs whose album tag matches get a number; save; check the order in the album
+
+## Next release additions
+
+- [ ] Library health > Motion art: Look in other releases runs with a count and Stop; afterwards Could have motion art shows a number
+- [ ] Open Could have motion art: Elsewhere tab, each album names the release with the clip; Without tab lists those albums first
+- [ ] Open one: releases with motion art are at the top under their own heading; preview plays; nothing is saved (album stays Without, file tags unchanged)
+- [ ] Change an album tag on the phone, then tap Refresh: the list shows the change; an album whose own release has a clip moves to With

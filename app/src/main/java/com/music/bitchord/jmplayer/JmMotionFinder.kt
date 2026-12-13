@@ -26,6 +26,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import java.io.File
 import java.util.Locale
 
 /**
@@ -45,8 +49,9 @@ import java.util.Locale
  *
  * The phone's country catalogue first, then the US one when nothing there has
  * motion art (clips differ by country). It only searches and shows: nothing
- * found here is saved or used for the library. It runs only when an album's
- * Motion art page opens.
+ * found here is saved or used for the library (only the names of releases
+ * with motion art, for the list). It runs when an album's Motion art page
+ * opens or when Look in other releases or Refresh is tapped.
  */
 object JmMotionFinder {
     enum class Kind { ALBUM, DELUXE, SINGLE, EP, LIVE, REMIX, COMPILATION }
@@ -267,6 +272,126 @@ object JmMotionFinder {
     )
 
     suspend fun lookupFor(album: JmMotionAlbums.Album): Lookup = withContext(Dispatchers.IO) {
-        lookup(album.searchTitle, album.artist, album.album, album.isrc)
+        lookup(album.searchTitle, album.artist, album.album, album.isrc).also { remember(album.key, it) }
+    }
+
+    // ---- Look in other releases (search only) ----
+    //
+    // Goes through albums without motion art and notes which other releases of
+    // them have a clip, so the Motion art list can put those first. Only the
+    // release names are kept, in a file of its own: no clip is downloaded,
+    // nothing is tagged, embedded or used by the player.
+
+    /** What the last look found for one album: the releases with motion art. */
+    @Serializable
+    data class Elsewhere(val releases: List<String> = emptyList(), val checked: Long = 0)
+
+    enum class Run { LOOK, REFRESH }
+
+    data class Progress(val run: Run, val done: Int, val total: Int, val found: Int, val current: String?)
+
+    private const val FOUND_FILE = "jm_motion_elsewhere.json"
+    private val foundSerializer = MapSerializer(String.serializer(), Elsewhere.serializer())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    private var app: Context? = null
+    private val _found = MutableStateFlow<Map<String, Elsewhere>>(emptyMap())
+    val found: StateFlow<Map<String, Elsewhere>> = _found.asStateFlow()
+    private val _progress = MutableStateFlow<Progress?>(null)
+    val progress: StateFlow<Progress?> = _progress.asStateFlow()
+    private val _last = MutableStateFlow<Progress?>(null)
+    /** How the last run ended, for the card. */
+    val last: StateFlow<Progress?> = _last.asStateFlow()
+
+    fun running(): Boolean = job?.isActive == true
+
+    /** Reads what earlier looks found (once). */
+    fun load(context: Context) {
+        if (app != null) return
+        app = context.applicationContext
+        val f = File(context.filesDir, FOUND_FILE)
+        _found.value = runCatching { json.decodeFromString(foundSerializer, f.readText()) }.getOrDefault(emptyMap())
+    }
+
+    private fun remember(key: String, l: Lookup) {
+        if (!l.reached) return
+        val names = l.withMotion.map { it.name }
+        _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis()))
+        save()
+    }
+
+    private fun save() {
+        val c = app ?: return
+        runCatching {
+            val f = File(c.filesDir, FOUND_FILE)
+            val tmp = File(c.filesDir, "$FOUND_FILE.tmp")
+            tmp.writeText(json.encodeToString(foundSerializer, _found.value))
+            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        }
+    }
+
+    /** Looks every one of [albums] up in Apple Music and notes the releases with motion art. */
+    fun lookAll(context: Context, albums: List<JmMotionAlbums.Album>) {
+        if (running()) return
+        load(context)
+        job = scope.launch {
+            var hits = 0
+            albums.forEachIndexed { i, a ->
+                if (!isActive || !JmOnline.allowed()) return@forEachIndexed
+                _progress.value = Progress(Run.LOOK, i, albums.size, hits, a.title)
+                val l = runCatching { lookup(a.searchTitle, a.artist, a.album, a.isrc) }.getOrNull() ?: return@forEachIndexed
+                remember(a.key, l)
+                if (l.withMotion.isNotEmpty()) hits++
+            }
+            finish(Progress(Run.LOOK, albums.size, albums.size, hits, null))
+        }
+    }
+
+    /**
+     * Refresh: reads the library and the motion art store again, so changes
+     * made to the files show, then checks the tagged release of each album
+     * without motion art once more (the player's own check, which keeps a clip
+     * in the app's store only). Other releases are left to Look in other releases.
+     */
+    fun refreshAll(context: Context) {
+        if (running()) return
+        load(context)
+        val c = context.applicationContext
+        job = scope.launch {
+            _progress.value = Progress(Run.REFRESH, 0, 0, 0, null)
+            JmMotionArt.reload(c)
+            val items = runCatching { JmLibraryScan.scan(c) }.getOrNull() ?: JmLibraryScan.items.value.orEmpty()
+            val albums = JmMotionAlbums.group(items, JmMotionArt.index.value)
+            // Notes for albums no longer in the library go.
+            val keys = albums.mapTo(HashSet()) { it.key }
+            if (_found.value.keys.any { it !in keys }) {
+                _found.value = _found.value.filterKeys { it in keys }
+                save()
+            }
+            val todo = albums.filter { !it.hasClip }
+            var hits = 0
+            if (JmOnline.allowed()) {
+                todo.forEachIndexed { i, a ->
+                    if (!isActive || !JmOnline.allowed()) return@forEachIndexed
+                    _progress.value = Progress(Run.REFRESH, i, todo.size, hits, a.title)
+                    val song = a.songs.firstOrNull { it.song.title == a.searchTitle }?.song ?: a.songs.first().song
+                    runCatching { JmMotionArt.refresh(song, force = true) }
+                    val now = JmMotionAlbums.group(a.songs, JmMotionArt.index.value).firstOrNull()
+                    if (now?.hasClip == true) hits++
+                }
+            }
+            finish(Progress(Run.REFRESH, todo.size, todo.size, hits, null))
+        }
+    }
+
+    private fun finish(end: Progress) {
+        _last.value = end
+        _progress.value = null
+    }
+
+    fun stop() {
+        job?.cancel()
+        _progress.value?.let { _last.value = it.copy(current = null) }
+        _progress.value = null
     }
 }

@@ -522,7 +522,21 @@
     <string name="jm_motion_section">Motion art</string>
     <string name="jm_motion_with">Albums with motion art</string>
     <string name="jm_motion_without">Albums without motion art</string>
-    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Open an album to search every release of it and preview which ones have motion art. This only searches and shows: nothing is saved or changed in your library.</string>
+    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Look in other releases searches the rest and lists the albums that could have motion art; open one to preview. Refresh reads your library again, so changes you made to the files show here, and checks each album\'s own release once more. Nothing from another release is downloaded, tagged or embedded.</string>
+    <string name="jm_motion_elsewhere">Could have motion art</string>
+    <string name="jm_motion_elsewhere_sub">Another release of these albums has it.</string>
+    <string name="jm_motion_look_all">Look in other releases</string>
+    <string name="jm_motion_look_none">Every album without motion art has been looked through. Refresh to look again after changes.</string>
+    <string name="jm_motion_offline_short">Turn on online features in Settings to look.</string>
+    <string name="jm_motion_looking">Looking %1$d of %2$d</string>
+    <string name="jm_motion_refresh">Refresh</string>
+    <string name="jm_motion_refresh_sub">Reads your library again and checks albums without motion art.</string>
+    <string name="jm_motion_refresh_sub_offline">Reads your library again. Online features are off, so nothing is checked.</string>
+    <string name="jm_motion_refresh_reading">Reading your library…</string>
+    <string name="jm_motion_refreshing">Checking %1$d of %2$d</string>
+    <string name="jm_motion_tab_elsewhere">Elsewhere</string>
+    <string name="jm_motion_pill_elsewhere">On another release</string>
+    <string name="jm_motion_on">On %1$s</string>
     <string name="jm_motion_tab_without">Without</string>
     <string name="jm_motion_tab_with">With</string>
     <string name="jm_motion_search">Album or artist</string>
@@ -557,13 +571,33 @@
     <string name="jm_motion_kind_live">Live</string>
     <string name="jm_motion_kind_remix">Remixes</string>
     <string name="jm_motion_kind_compilation">Compilation</string>
+    <plurals name="jm_motion_found_n">
+        <item quantity="one">%1$d found</item>
+        <item quantity="other">%1$d found</item>
+    </plurals>
+    <plurals name="jm_motion_look_sub">
+        <item quantity="one">%1$d album to look through.</item>
+        <item quantity="other">%1$d albums to look through.</item>
+    </plurals>
+    <plurals name="jm_motion_last">
+        <item quantity="one">Last time: %1$d found.</item>
+        <item quantity="other">Last time: %1$d found.</item>
+    </plurals>
+    <plurals name="jm_motion_refresh_last">
+        <item quantity="one">Last time: %1$d album got motion art.</item>
+        <item quantity="other">Last time: %1$d albums got motion art.</item>
+    </plurals>
+    <plurals name="jm_motion_releases_with">
+        <item quantity="one">%1$d release with motion art</item>
+        <item quantity="other">%1$d releases with motion art</item>
+    </plurals>
+    <plurals name="jm_motion_releases_still">
+        <item quantity="one">%1$d release without</item>
+        <item quantity="other">%1$d releases without</item>
+    </plurals>
     <plurals name="jm_motion_songs">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
-    </plurals>
-    <plurals name="jm_motion_releases">
-        <item quantity="one">%1$d release</item>
-        <item quantity="other">%1$d releases</item>
     </plurals>
     <plurals name="jm_motion_why_others">
         <item quantity="one">%1$d other release of \"%2$s\" has motion art.</item>

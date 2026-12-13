@@ -2,6 +2,13 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.2 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Motion art (Library health): Look in other releases is back. It searches Apple Music for every album without motion art and lists the ones where another release (deluxe, remaster, single) has a clip, under Could have motion art. It only searches: nothing is downloaded, tagged or embedded.
+- Motion art: a Refresh button (in the section and at the top of the list) reads your library again so changes you made to the files show, and checks each album's own release once more.
+- Motion art list: a third tab, Elsewhere; albums with motion art on another release come first and name that release.
+- An album's motion art page lists releases with motion art first, under their own heading.
+
 ## 1.3.2 (13 December 2026)
 
 - Queues tab: the queue name drop-down at the top opens again (the tab swipe on the bar was catching the tap).
