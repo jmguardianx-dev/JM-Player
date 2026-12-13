@@ -315,6 +315,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Motion art: after the first start of 1.4.0 the saved clips folder holds .mp4 files only; playing a song with a saved clip shows it within a second, loops smoothly, and shows on mobile data too
 - [ ] Player: only shuffle and repeat beside each other, no infinity button; the queue has no Autoplay heading
 - [ ] Lyrics sources: the current source reads "Current · Word by word" (or Line by line / Untimed); other found sources say their kind too
+- [ ] Stats for nerds on: a tagged FLAC shows "ReplayGain -x.xx dB · track" (album in Album mode); an untagged one "No ReplayGain tags"; ReplayGain off says so
 
 ## 1.3.7 additions
 

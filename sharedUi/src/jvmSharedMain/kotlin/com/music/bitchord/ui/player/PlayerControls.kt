@@ -456,6 +456,7 @@ private fun NerdStatsLines(song: Song) {
                 textAlign = TextAlign.Center,
             )
         }
+        com.music.bitchord.jmplayer.JmNerdReplayGain(song, nerdStyle) // JM: the ReplayGain applied
         // Only when Automix is actually switched on: otherwise this would
         // report on analysis nothing is going to use, which is noise rather
         // than a stat.

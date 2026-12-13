@@ -34,9 +34,9 @@ object JmLyricsSaved {
     fun found(source: com.music.bitchord.data.lyrics.LyricsSource, lines: List<LyricLine>) {
         val c = app ?: return
         val label = when (JmLyricsOrder.tier(lines)) {
-            JmLyricsOrder.WORDS -> R.string.jm_lyrics_kind_words
-            JmLyricsOrder.LINES -> R.string.jm_lyrics_kind_lines
-            JmLyricsOrder.UNTIMED -> R.string.jm_lyrics_kind_untimed
+            JmLyricsOrder.WORDS -> R.string.jm_lyrics_found_words
+            JmLyricsOrder.LINES -> R.string.jm_lyrics_found_lines
+            JmLyricsOrder.UNTIMED -> R.string.jm_lyrics_found_untimed
             else -> return
         }
         JmLyricsHooks.tiers.value = JmLyricsHooks.tiers.value + (source to c.getString(label))

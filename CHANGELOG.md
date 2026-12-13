@@ -21,6 +21,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Motion art: saved clips start much faster and no longer fail to start. They were kept as the stream's pieces joined into one file, which a player has to read from the top and can't seek in (and it seeks to loop the clip). Each saved clip is now rewritten once as an ordinary MP4, with the video copied as it is (no quality lost); clips saved before this are converted in the background the first time the app starts. Saved clips also play on mobile data now, since they use none.
 - Player: the infinity (AutoPlay) button beside shuffle and repeat is hidden. AutoPlay adds songs YouTube suggests and has been off for good since Phase 2, so the button did nothing. The queue no longer shows an empty Autoplay heading either.
 - Now Playing > lyrics sources: each source that found lyrics says which kind, after Current or Found: word by word, line by line or untimed (for example "Current · Word by word").
+- Stats for nerds (under the cover): a ReplayGain line for songs on the phone, with the gain applied and which tag it came from, for example "ReplayGain -6.42 dB · track". When the gain is held back so the song doesn't clip, it shows the tag's figure too. Otherwise it says "ReplayGain off" or "No ReplayGain tags".
 
 ## 1.3.7 (13 December 2026)
 

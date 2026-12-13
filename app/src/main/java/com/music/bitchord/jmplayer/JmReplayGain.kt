@@ -3,6 +3,8 @@ package com.music.bitchord.jmplayer
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import com.music.bitchord.R
+import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,6 +60,8 @@ object JmReplayGain {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun init(context: Context) {
+        val app = context.applicationContext
+        JmNerdHooks.describe = { song -> describe(app, song) }
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODE, null)
         _mode.value = stored?.let { runCatching { Mode.valueOf(it) }.getOrNull() } ?: Mode.TRACK
     }
@@ -79,6 +83,30 @@ object JmReplayGain {
         return gainDbFor(tags, mode)?.let { (it * 100).roundToInt() }
     }
 
+    /**
+     * The stats for nerds line for [song]: the gain applied and which tag it
+     * came from, "ReplayGain off", or "No ReplayGain tags". Null for songs not
+     * on the phone, and while the tags are still being read.
+     */
+    fun describe(context: Context, song: Song): String? {
+        val id = song.videoId.takeIf(::isLocal) ?: song.localUri?.takeIf(::isLocal) ?: return null
+        val mode = _mode.value
+        if (mode == Mode.OFF) return context.getString(R.string.jm_nerd_rg_off)
+        val tags = cache[id]
+        if (tags == null) {
+            prefetch(context, id)
+            return null
+        }
+        val gain = gainDbFor(tags, mode) ?: return context.getString(R.string.jm_nerd_rg_none)
+        val usedAlbum = mode == Mode.ALBUM && tags.albumGainDb != null || mode == Mode.TRACK && tags.trackGainDb == null
+        val tagGain = if (usedAlbum) tags.albumGainDb else tags.trackGainDb
+        val kind = context.getString(if (usedAlbum) R.string.jm_nerd_rg_album else R.string.jm_nerd_rg_track)
+        val limited = tagGain != null && kotlin.math.abs(tagGain - gain) >= 0.05
+        val db = { d: Double -> String.format(java.util.Locale.ROOT, "%+.2f dB", d) }
+        return if (limited) context.getString(R.string.jm_nerd_rg_limited, db(gain), kind, db(tagGain!!))
+        else context.getString(R.string.jm_nerd_rg, db(gain), kind)
+    }
+
     /** Reads the tags of [mediaIds] in the background, once each. */
     fun prefetch(context: Context, vararg mediaIds: String?) {
         val app = context.applicationContext
@@ -90,6 +118,7 @@ object JmReplayGain {
                 }.onFailure { Log.w(TAG, "Could not read tags of $id: ${it.message}") }.getOrNull()
                 cache[id] = tags ?: Tags()
                 loading.remove(id)
+                JmNerdHooks.version.value++ // stats for nerds can say the gain now
             }
         }
     }

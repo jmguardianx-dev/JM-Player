@@ -845,7 +845,13 @@
     <string name="jm_lyrics_refresh">Search all again</string>
     <string name="jm_lyrics_refresh_sub">Asks every source again; keeps only better than saved</string>
     <string name="jm_lyrics_refreshing">Searching every source…</string>
-    <string name="jm_lyrics_kind_words">Word by word</string>
-    <string name="jm_lyrics_kind_lines">Line by line</string>
-    <string name="jm_lyrics_kind_untimed">Untimed</string>
+    <string name="jm_lyrics_found_words">Word by word</string>
+    <string name="jm_lyrics_found_lines">Line by line</string>
+    <string name="jm_lyrics_found_untimed">Untimed</string>
+    <string name="jm_nerd_rg">ReplayGain %1$s · %2$s</string>
+    <string name="jm_nerd_rg_limited">ReplayGain %1$s · %2$s (tag %3$s, held back so it doesn\'t clip)</string>
+    <string name="jm_nerd_rg_track">track</string>
+    <string name="jm_nerd_rg_album">album</string>
+    <string name="jm_nerd_rg_off">ReplayGain off</string>
+    <string name="jm_nerd_rg_none">No ReplayGain tags</string>
 </resources>
