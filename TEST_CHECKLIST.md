@@ -111,6 +111,7 @@ backup, motion art cache) are skipped until their phase lands.
 
 ## Phase 4 additions
 
+- [ ] Play a song with a white or very light cover (Coldplay, A Rush of Blood to the Head): the title, artist, the FLAC line, lyrics and the Queues tab's songs are readable; a dark cover looks the same as before
 - [ ] Light mode: the Queues tab's title, songs, queue menu, search box and status bar are all readable; Library and Settings stay light
 
 - [ ] Library > Playlists > Import playlist (M3U): pick a Musicolet or PC `.m3u`/`.m3u8`; the report shows found, unsure (tick to keep) and not found; Save makes the playlist

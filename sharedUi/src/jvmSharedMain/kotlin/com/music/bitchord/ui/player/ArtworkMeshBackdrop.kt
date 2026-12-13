@@ -261,7 +261,10 @@ internal fun FullArtworkBlurBackdrop(
         // Everything on this is white: the lyrics, the queue and the main
         // player's controls. Preserve the cover's colour and layout, but keep
         // bright sleeves from lowering contrast.
-        Canvas(Modifier.fillMaxSize()) { drawRect(brush = FullArtworkScrim) }
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(brush = FullArtworkScrim)
+            drawRect(Color.Black.copy(alpha = com.music.bitchord.jmplayer.JmBackdropShade.extra(image))) // JM: light covers
+        }
     }
 }
 
@@ -513,6 +516,7 @@ internal fun ArtworkMeshBackdrop(
                 ),
             ),
         )
+        drawRect(Color.Black.copy(alpha = com.music.bitchord.jmplayer.JmBackdropShade.extra(mesh?.image))) // JM: light covers
     }
 }
 
