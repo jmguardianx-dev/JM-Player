@@ -321,6 +321,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Fetched lyrics: timed songs also show "Timing in sync", "Off by X s" or "Timing out of sync"; opening one shows the % of lines within 0.5 s, the lines compared and the typical gap
 - [ ] Playlists: Most played is gone after updating; Never played is there (also if it had been deleted before)
 - [ ] Start: with a queue to resume, the app opens on Queues with no jump; tapping the mini player opens the player
+- [ ] Top corner button shows a gear and opens Settings
 
 ## 1.3.7 additions
 

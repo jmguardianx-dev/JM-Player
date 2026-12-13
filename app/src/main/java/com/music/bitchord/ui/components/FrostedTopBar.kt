@@ -574,8 +574,9 @@ fun TopBarAccountButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Person,
-                    contentDescription = stringResource(R.string.switch_account),
+                    // JM: no sign-in in JM Player, so the button is Settings' gear, not a person.
+                    if (com.music.bitchord.jmplayer.JmOffline.ENABLED) SfIcons.Settings else Icons.Rounded.Person,
+                    contentDescription = stringResource(if (com.music.bitchord.jmplayer.JmOffline.ENABLED) R.string.settings else R.string.switch_account),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
