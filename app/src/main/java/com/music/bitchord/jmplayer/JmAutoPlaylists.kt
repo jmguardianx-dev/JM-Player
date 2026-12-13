@@ -15,7 +15,7 @@ import java.util.Locale
 /**
  * Auto playlists (SCOPE.md, Playlists), kept up to date on their own: Recently
  * added, Most played and Never played. (Until 1.2.1 there was also one per
- * genre; the owner asked for them gone, so any left from before are deleted.)
+ * genre; the owner asked for them gone. Old ones are deleted by hand.)
  *
  * They are ordinary phone playlists under fixed ids, rewritten whole when the
  * app starts and when the Library is refreshed. Deleting one turns it off: it
@@ -25,7 +25,7 @@ object JmAutoPlaylists {
     const val RECENT = "auto_recent"
     const val MOST = "auto_most"
     const val NEVER = "auto_never"
-    /** Genre playlists made before 1.2.1, deleted wherever they are found. */
+    /** Genre playlists made before 1.2.1. No longer made; old ones stay until deleted by hand. */
     const val GENRE_PREFIX = "auto_genre_"
 
     private const val PREFS = "jm_auto_playlists"
@@ -64,8 +64,8 @@ object JmAutoPlaylists {
         ).filter { it.id !in dismissed }
         for (b in built) OfflinePlaylists.jmPut(b.id, b.title, b.songs)
         val builtIds = built.mapTo(HashSet()) { it.id }
-        // Genre playlists from before 1.2.1 go.
-        OfflinePlaylists.jmDrop(present.filter { it.startsWith(GENRE_PREFIX) }.toSet())
+        // Genre playlists from before 1.2.1 are left alone: the owner deletes them by hand
+        // (the automatic delete was taken out while 1.2.1's launch crash is looked into).
         prefs.edit().putStringSet(KEY_MADE, (builtIds + dismissed.filterNot { it.startsWith(GENRE_PREFIX) })).apply()
     }
 

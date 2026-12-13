@@ -2,6 +2,14 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.2.1 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+Genre playlists left over from before 1.2.1 are no longer deleted when the app starts. They're still not made any more; delete the old ones by hand from Library > Playlists. (1.2.1 closed itself on launch on the owner's phone, and the automatic delete was the one 1.2.1 change that ran at every start, so it's out while the crash is looked into.)
+
+Lyrics you embed for the song that's playing are now marked as embedded only once they're really in the file. Before, if the delayed write failed, they showed as embedded but never reached the FLAC. A failed write is now kept, tried again at the next song, and you get a message saying why.
+
+If the app crashes, a copy of the crash log is also saved in Download/JM Player crash logs (when All files access is on), so it can be found even if the app won't open.
+
 ## 1.2.1 (13 December 2026)
 
 The Library page had two search buttons: the main search and the "search this list" button that album and folder pages have. On the Library both did the same job, so only the main one is left there. Album and folder pages keep theirs.
