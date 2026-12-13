@@ -42,6 +42,7 @@ object JmRescan {
             val stale = withContext(Dispatchers.IO) { staleFiles(app) }
             if (stale.isNotEmpty()) scan(app, stale)
             JmLocalLibrary.invalidate()
+            JmAutoPlaylists.refresh(app)
             // A changed cover keeps the same address; drop the copies held in memory.
             runCatching { SingletonImageLoader.get(app).memoryCache?.clear() }
             return stale.size

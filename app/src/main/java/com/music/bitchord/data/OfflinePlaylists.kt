@@ -160,6 +160,17 @@ object OfflinePlaylists {
         mutate { list -> list.map { p -> p.copy(songs = p.songs.map { if (it.localUri == oldUri) song.stored() else it }) } }
     }
 
+    // JM: auto playlists (jmplayer/JmAutoPlaylists.kt) live under fixed ids and are rewritten whole.
+    fun jmPut(id: String, title: String, songs: List<Song>) {
+        val playlist = OfflinePlaylist(id, title, songs.filter { it.localUri != null }.distinctBy { it.localUri }.map { it.stored() })
+        mutate { list -> if (list.any { it.id == id }) list.map { if (it.id == id) playlist else it } else list + playlist }
+    }
+
+    // JM: drops auto playlists that no longer apply (a genre with no songs left).
+    fun jmDrop(ids: Set<String>) {
+        if (ids.isNotEmpty()) mutate { list -> list.filterNot { it.id in ids && it.id != LIKED_ID } }
+    }
+
     /** Liked is the app's, not the user's: it can't be renamed or deleted. */
     fun rename(browseId: String, title: String) {
         val id = browseId.removePrefix(PREFIX)

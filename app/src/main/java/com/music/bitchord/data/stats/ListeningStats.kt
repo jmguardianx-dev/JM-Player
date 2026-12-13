@@ -134,6 +134,7 @@ object ListeningStats {
      * the same threshold the scrobbler uses.
      */
     fun record(song: Song, playedMs: Long, countsAsPlay: Boolean) {
+        if (countsAsPlay) com.music.bitchord.jmplayer.JmPlayCounts.record(song) // JM: lasting per-song play counts
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return

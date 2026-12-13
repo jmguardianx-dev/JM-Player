@@ -5474,6 +5474,8 @@ private fun BitChordApp(
                     browseMenuOrigin = null
                 },
                 startRenaming = browseRenameInSheet,
+                jmMakePlaylist = act { songs -> com.music.bitchord.jmplayer.JmFolderPlaylist.make(context, target.title, songs) }
+                    .takeIf { com.music.bitchord.jmplayer.JmFolderPlaylist.applies(target) }, // JM: folder to playlist
                 onPlayNext = act(playSongsNext),
                 onAddToQueue = act(addSongsToQueue),
                 onPlay = act { songs ->

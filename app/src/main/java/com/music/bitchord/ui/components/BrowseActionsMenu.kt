@@ -151,6 +151,8 @@ fun BrowseActionsMenu(
      */
     onRenameInSheet: (() -> Unit)? = null,
     startRenaming: Boolean = false,
+    /** JM: makes a playlist of a folder's, artist's or album's songs (see jmplayer/JmFolderPlaylist.kt). */
+    jmMakePlaylist: (() -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf(startRenaming) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -184,6 +186,7 @@ fun BrowseActionsMenu(
             }
             onPlay?.let { ActionRow(SfIcons.Play, stringResource(R.string.play), onClick = it) }
             onShuffle?.let { ActionRow(SfIcons.Shuffle, stringResource(R.string.shuffle), onClick = it) }
+            jmMakePlaylist?.let { ActionRow(SfIcons.AddToPlaylist, stringResource(R.string.jm_make_playlist), onClick = it) } // JM
             if (target.fromCard) {
                 onAddToPlaylists?.let {
                     ActionRow(

@@ -287,6 +287,7 @@ internal fun LazyListScope.localFolderItems(
         folder.onCreatePlaylist?.let { create ->
             item(key = "folder-new-playlist") {
                 NewPlaylistRow(palette, onClick = create)
+                com.music.bitchord.jmplayer.JmPlaylistRows(palette, PAGE_GUTTER) // JM: M3U import and export
                 FolderDivider(palette)
             }
         }

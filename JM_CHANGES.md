@@ -53,6 +53,12 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSafeFile.kt` | Safe file moves: verified copy to a temp file, swap into place, leftovers deleted; atomic rename; never overwrites |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFiles.kt` | File actions (rename, move, copy, delete, details) with All files access; queues, saved queues and playlists follow a moved file and drop a deleted one |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFileUi.kt` | File rows in the song menu (Delete only in the player's menu), their dialogs, the first-launch All files access prompt, and `JmHosts`, the one call BitChordApp makes for JM sheets and dialogs |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmM3u.kt` | Phase 4. M3U/M3U8 reading (`#EXTINF`, Windows paths, `file://`), writing (paths relative to the playlist's folder where they can be), and matching each entry to a phone song: path tail (last two folders and file name), then file name (folder breaks a tie), then title + artist + length; else unsure or missing. Tests: `JmM3uTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmPlaylistIo.kt` | Phase 4. Import: read a picked file (UTF-8, else Windows-1252), match, save as a phone playlist with the confirmed unsure picks. Export all: every playlist with songs as `<title>.m3u8` into a picked folder, replacing same-named files |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmPlaylistRows.kt` | Phase 4. Playlists tab rows Import playlist (M3U) and Export playlists (M3U), drawn like New playlist, and the import report (found, unsure with a tick box each, not found) |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmFolderPlaylist.kt` | Phase 4. "Make a playlist from this" on a Library folder's, artist's or album's long-press menu |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmPlayCounts.kt` | Phase 4. Lasting per-song play counts and last-played time (`files/jm_play_counts.json`), fed by BitChord's "counts as a play" |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmAutoPlaylists.kt` | Phase 4. Auto playlists Recently added (newest 100), Most played (top 100), Never played, and Genre: X (3+ songs, from Android's genre tag, Android 11+), rebuilt at start and on Refresh; one the listener deletes isn't made again. Tests: `JmAutoPlaylistsTest.kt` |
 
 ## Hooks into BitChord files
 
@@ -139,6 +145,13 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls deck is hidden while the queue search is open (`JmQueueFind.open`), so the keyboard doesn't push them up | 1.1.1 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | `rememberLocalFolderGroups` orders its groups with `JmFolderView.sorted` (not Playlists) and reports the tab shown | 1.1.1 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmFolderView.init(this)` | 1.1.1 |
+| `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Playlists tab: `JmPlaylistRows` under New playlist | 4 |
+| `app/src/main/java/com/music/bitchord/ui/components/BrowseActionsMenu.kt` | `jmMakePlaylist` parameter and its row after Shuffle | 4 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | The browse menu passes `jmMakePlaylist` for Library groupings (`JmFolderPlaylist`) | 4 |
+| `app/src/main/java/com/music/bitchord/data/stats/ListeningStats.kt` | `record` passes a whole play to `JmPlayCounts.record` | 4 |
+| `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmPut` (write a playlist under a fixed id) and `jmDrop` for auto playlists | 4 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmPlayCounts.init`, `JmAutoPlaylists.refresh` | 4 |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRescan.kt` | Refresh also rebuilds the auto playlists | 4 |
 
 ## Versioning and releases
 

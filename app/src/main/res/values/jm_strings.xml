@@ -117,4 +117,30 @@
     </plurals>
     <string name="jm_on_this_phone">On this phone</string>
     <string name="jm_on_phone_queue">%1$s, on this phone</string>
+    <string name="jm_playlist_import">Import playlist (M3U)</string>
+    <string name="jm_playlist_import_reading">Reading playlist…</string>
+    <string name="jm_playlist_import_failed">Couldn\'t read that playlist file</string>
+    <string name="jm_playlist_export_all">Export playlists (M3U)</string>
+    <string name="jm_playlist_export_failed">Couldn\'t write to that folder</string>
+    <string name="jm_playlist_name">Playlist name</string>
+    <string name="jm_playlist_report">Found %1$d. Not sure about %2$d (tick the ones that are right). Not on this phone: %3$d.</string>
+    <string name="jm_playlist_unsure_as">Maybe: %1$s</string>
+    <string name="jm_playlist_missing_row">Not found: %1$s</string>
+    <plurals name="jm_playlist_save">
+        <item quantity="one">Save %1$d song</item>
+        <item quantity="other">Save %1$d songs</item>
+    </plurals>
+    <plurals name="jm_playlist_imported">
+        <item quantity="one">Playlist saved with %1$d song</item>
+        <item quantity="other">Playlist saved with %1$d songs</item>
+    </plurals>
+    <plurals name="jm_playlist_exported">
+        <item quantity="one">Exported %1$d playlist</item>
+        <item quantity="other">Exported %1$d playlists</item>
+    </plurals>
+    <string name="jm_make_playlist">Make a playlist from this</string>
+    <string name="jm_auto_recent">Recently added</string>
+    <string name="jm_auto_most">Most played</string>
+    <string name="jm_auto_never">Never played</string>
+    <string name="jm_auto_genre">Genre: %1$s</string>
 </resources>
