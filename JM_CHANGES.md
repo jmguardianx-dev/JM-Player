@@ -275,6 +275,15 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 - Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
 - Voice search on the phone itself ("Play … on JM Player" through the Assistant, `MEDIA_PLAY_FROM_SEARCH` into MainActivity) still goes through BitChord's YouTube search. In the car it is local since Phase 7.
 
+### Next release
+
+`JmScanCache` (new): the health scan kept in `files/jm_library_scan.json` (path, size, date, FLAC tags, cover size, rate, bits); `JmLibraryScan.scan` uses it when nothing is in memory, and saves after each scan (`reread` saves 2 s later). `JmLibraryScan.Sidecars`: `.lrc` files listed once per folder per scan (`JmLrc.sidecarFor` listed the folder for every song without one). `JmMotionTiming` (new) with the Performance page's Motion art start card.
+
+| File | Hook |
+|---|---|
+| `MainActivity.kt` | `onToggleAudioVersion = null, // JM:` (Convert to video / audio off) |
+| `ui/player/CanvasArtworkPlayer.kt` | `JmMotionTiming.opening(url)` before `setMediaItem`, `JmMotionTiming.firstFrame(url)` where `rendered = true` |
+
 ### 1.3.3
 
 `JmMotionFinder`: search-only `lookAll` again (progress, stop), plus `refreshAll` (re-reads `JmMotionArt` index and `JmLibraryScan`, then `JmMotionArt.refresh(force)` on the tagged release of albums without a clip). Releases with motion art per album are kept as names only in `files/jm_motion_elsewhere.json` (`found`); never `JmMotionArt.use`, no tags or embeds. `JmMotionScreens`: Could have motion art row, Look in other releases, Refresh (row and list top bar), Elsewhere tab, elsewhere-first sort, release list split into with/without headings. No hooks in BitChord files.

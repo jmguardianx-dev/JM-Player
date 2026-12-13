@@ -49,9 +49,12 @@ object JmLibraryScan {
     suspend fun scan(context: Context): List<Item> = withContext(Dispatchers.IO) {
         JmLocalLibrary.invalidate()
         val songs = JmLocalLibrary.songs(context).filter { !it.localPath.isNullOrBlank() }
-        // A file whose size and date are unchanged keeps the tags read last time,
+        // A file whose size and date are unchanged keeps the tags read last time
+        // (kept on disk too, so a fresh start doesn't read every file again),
         // and four files are read at once: a rescan is mostly a check of dates.
-        val before = items.value.orEmpty().associateBy { it.path }
+        val before: Map<String, Kept> = items.value?.associate { it.path to Kept(it.size, it.modified, it.info) }
+            ?: JmScanCache.load(context)
+        val sidecars = Sidecars()
         val done = java.util.concurrent.atomic.AtomicInteger()
         val out = kotlinx.coroutines.coroutineScope {
             songs.chunked(((songs.size + 3) / 4).coerceAtLeast(1)).map { part ->
@@ -59,13 +62,14 @@ object JmLibraryScan {
                     part.mapNotNull { song ->
                         val n = done.incrementAndGet()
                         if (n % 25 == 0) progress.value = n to songs.size
-                        read(song, before[song.localPath])
+                        read(song, before[song.localPath], sidecars)
                     }
                 }
             }.awaitAll().flatten()
         }
         progress.value = null
         items.value = out
+        JmScanCache.save(context, out)
         out
     }
 
@@ -73,9 +77,33 @@ object JmLibraryScan {
     suspend fun reread(paths: Set<String>) = withContext(Dispatchers.IO) {
         val list = items.value ?: return@withContext
         items.value = list.map { if (it.path in paths) read(it.song) ?: it else it }
+        JmScanCache.saveLater()
     }
 
-    fun read(song: Song, before: Item? = null): Item? {
+    /** What an earlier read of a file found: its size and date, and its tags. */
+    class Kept(val size: Long, val modified: Long, val info: JmFlacTags.Info?)
+
+    /**
+     * The .lrc files of each folder, listed once per scan. Looking each song's
+     * sidecar up on its own listed the whole folder for every song without one.
+     */
+    class Sidecars {
+        private val byFolder = java.util.concurrent.ConcurrentHashMap<String, Map<String, File>>()
+        fun of(path: String): File? {
+            val song = File(path)
+            val dir = song.parentFile ?: return null
+            val lrcs = byFolder.getOrPut(dir.path) {
+                dir.listFiles()?.filter { it.isFile && it.extension.equals("lrc", true) }
+                    ?.associateBy { it.nameWithoutExtension }.orEmpty()
+            }
+            return lrcs[song.nameWithoutExtension]
+        }
+    }
+
+    fun read(song: Song, before: Item? = null): Item? =
+        read(song, before?.let { Kept(it.size, it.modified, it.info) }, null)
+
+    private fun read(song: Song, before: Kept?, sidecars: Sidecars?): Item? {
         val path = song.localPath ?: return null
         val file = File(path)
         if (!file.isFile) return null
@@ -84,7 +112,7 @@ object JmLibraryScan {
         val info = if (before != null && before.size == size && before.modified == modified) before.info
             else if (path.endsWith(".flac", ignoreCase = true)) JmFlacTags.info(file) else null
         val own = info?.lyrics()
-        val side = JmLrc.sidecarFor(path)?.let(JmLrc::readText)
+        val side = (if (sidecars != null) sidecars.of(path) else JmLrc.sidecarFor(path))?.let(JmLrc::readText)
         val lyrics = when {
             (own != null && JmLrc.timed(own)) || (side != null && JmLrc.timed(side)) -> Lyrics.TIMED
             own != null || side != null -> Lyrics.UNTIMED

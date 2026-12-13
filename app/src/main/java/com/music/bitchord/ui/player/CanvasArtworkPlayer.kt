@@ -280,6 +280,7 @@ internal fun AndroidCanvasArtworkPlayer(
             (expected != IntSize.Zero && view.width == expected.width && view.height == expected.height)
         if (!layoutReady || (currentContentMode != CanvasContentMode.CROP && !transformed)) return false
         rendered = true
+        com.music.bitchord.jmplayer.JmMotionTiming.firstFrame(url) // JM: motion art timing (Performance page)
         frameTick++
         return true
     }
@@ -348,6 +349,7 @@ internal fun AndroidCanvasArtworkPlayer(
         rendered = false
         clipAspect = 0f
         reportAspect(0f)
+        com.music.bitchord.jmplayer.JmMotionTiming.opening(url) // JM: motion art timing (Performance page)
         val item = MediaItem.Builder().setUri(url)
         mimeTypeOf(url)?.let { item.setMimeType(it) }
         // From where a still of this clip was taken, if there is one, so the

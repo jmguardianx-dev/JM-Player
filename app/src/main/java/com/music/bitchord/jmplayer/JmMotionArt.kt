@@ -205,8 +205,13 @@ object JmMotionArt {
     private val streaming = java.util.concurrent.ConcurrentHashMap<String, CanvasArtwork>()
 
     /** For the player's "paint at once" (CanvasRepository.cached hook): the saved clip, else one being streamed. */
-    fun cached(song: Song): CanvasArtwork? =
-        local(song) ?: streaming[songKey(song.title, song.artist, song.albumName)]
+    fun cached(song: Song): CanvasArtwork? {
+        val key = songKey(song.title, song.artist, song.albumName)
+        if (isLocal(song)) JmMotionTiming.asked(key, song.title)
+        val have = local(song)
+        have?.let { JmMotionTiming.found(key, it.url, saved = true) }
+        return have ?: streaming[key]?.also { JmMotionTiming.found(key, it.url, saved = false) }
+    }
 
     /**
      * For the player (CanvasRepository hook): the saved clip at once, with a
@@ -219,6 +224,8 @@ object JmMotionArt {
     suspend fun canvasFor(song: Song): CanvasArtwork? {
         val have = local(song)
         val key = songKey(song.title, song.artist, song.albumName)
+        JmMotionTiming.asked(key, song.title)
+        have?.let { JmMotionTiming.found(key, it.url, saved = true) }
         if (!JmOnline.allowed() || !needsCheck(song)) return have ?: streaming[key]
         if (have != null) {
             scope.launch { refresh(song) }
@@ -236,7 +243,10 @@ object JmMotionArt {
             refresh(song)
             if (local(song) != null) streaming.remove(key)
         }
-        found?.let { streaming[key] = it }
+        found?.let {
+            streaming[key] = it
+            JmMotionTiming.found(key, it.url, saved = false)
+        }
         return found
     }
 

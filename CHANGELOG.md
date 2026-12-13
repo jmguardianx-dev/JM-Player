@@ -2,6 +2,12 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.3 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Library health opens fast after the app was closed: what the last scan read is kept on the phone, and only new or changed files are read again. Lyrics files next to songs are found with one look per folder instead of one per song.
+- Song menu: Convert to video is gone (it swapped a YouTube song for its music video, which does nothing for your own files).
+- Performance page: Motion art start shows, for the last 10 songs, how long each step took before the clip appeared (found, opened, first frame).
+
 ## 1.3.3 (13 December 2026)
 
 - Motion art (Library health): Look in other releases is back. It searches Apple Music for every album without motion art and lists the ones where another release (deluxe, remaster, single) has a clip, under Could have motion art. It only searches: nothing is downloaded, tagged or embedded.

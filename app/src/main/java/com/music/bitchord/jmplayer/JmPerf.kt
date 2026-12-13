@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.icons.SfIcons
@@ -318,8 +320,39 @@ internal fun JmPerformanceScreen(onDone: () -> Unit) {
                 JmFooter(stringResource(if (s.charged) R.string.jm_perf_battery_foot_charged else R.string.jm_perf_battery_foot))
             }
         }
+        item(key = "motion") {
+            val starts by JmMotionTiming.recent.collectAsStateWithLifecycle()
+            Column(Modifier.jmAppear(5)) {
+                JmHeader(stringResource(R.string.jm_perf_motion))
+                JmCard {
+                    if (starts.isEmpty()) {
+                        Text(stringResource(R.string.jm_perf_motion_none), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp))
+                    }
+                    starts.forEachIndexed { i, d ->
+                        if (i > 0) JmDivider(16.dp)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(d.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    stringResource(
+                                        R.string.jm_perf_motion_steps,
+                                        stringResource(if (d.saved) R.string.jm_perf_motion_saved else R.string.jm_perf_motion_streamed),
+                                        secs(d.findMs), secs(d.openMs), secs(d.frameMs),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(secs(d.totalMs), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                                color = if (d.totalMs > 2_000) JmTint.Orange else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+                JmFooter(stringResource(R.string.jm_perf_motion_foot))
+            }
+        }
         item(key = "how") {
-            Box(Modifier.jmAppear(5).padding(bottom = 24.dp)) { JmFooter(stringResource(R.string.jm_perf_how)) }
+            Box(Modifier.jmAppear(6).padding(bottom = 24.dp)) { JmFooter(stringResource(R.string.jm_perf_how)) }
         }
     }
 }
@@ -334,3 +367,5 @@ private fun PerfRow(label: Int, value: String, detail: String? = null) {
         }
     }
 }
+
+private fun secs(ms: Long): String = "%.1f s".format(Locale.ROOT, ms.coerceAtLeast(0) / 1000f)

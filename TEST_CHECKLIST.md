@@ -272,3 +272,10 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Open Could have motion art: Elsewhere tab, each album names the release with the clip; Without tab lists those albums first
 - [ ] Open one: releases with motion art are at the top under their own heading; preview plays; nothing is saved (album stays Without, file tags unchanged)
 - [ ] Change an album tag on the phone, then tap Refresh: the list shows the change; an album whose own release has a clip moves to With
+
+## Next release additions
+
+- [ ] Open Library health, close the app fully, open Library health again: it is ready in a second or two, not a full scan
+- [ ] Edit a tag, then reopen Library health: the change shows
+- [ ] Song menu (three dots) on the playing song: no Convert to video
+- [ ] Play 5 songs with saved motion art, then Settings > Performance: Motion art start lists them with the time of each step

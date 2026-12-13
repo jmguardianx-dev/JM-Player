@@ -519,6 +519,12 @@
     <string name="jm_perf_battery_foot">How far the phone\'s battery fell while JM Player was running, which includes the screen and other apps. Only Android\'s own page can say how much was JM Player\'s.</string>
     <string name="jm_perf_battery_foot_charged">How far the phone\'s battery fell while JM Player was running, leaving out time on charge. It includes the screen and other apps; only Android\'s own page can say how much was JM Player\'s.</string>
     <string name="jm_perf_how">The This run figures cover the app since it last started. Everything is read only when you switch to or away from the app, at each song change, and every two seconds while this page is open. Nothing is measured when JM Player isn\'t running.</string>
+    <string name="jm_perf_motion">Motion art start (this run)</string>
+    <string name="jm_perf_motion_none">Play a few songs with motion art, then come back.</string>
+    <string name="jm_perf_motion_saved">Saved</string>
+    <string name="jm_perf_motion_streamed">Streamed</string>
+    <string name="jm_perf_motion_steps">%1$s · found %2$s · opened %3$s · first frame %4$s</string>
+    <string name="jm_perf_motion_foot">The last 10 songs whose motion art showed, from the song asking for it: found is the clip being found, opened is the video player getting it, first frame is the clip on screen. Send a screenshot of this when motion art is slow.</string>
     <string name="jm_motion_section">Motion art</string>
     <string name="jm_motion_with">Albums with motion art</string>
     <string name="jm_motion_without">Albums without motion art</string>
