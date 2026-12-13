@@ -43,7 +43,11 @@ Playing a folder, album or playlist queues every song in it, not a 25-song windo
 
 ### Library
 
-Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. A refresh button re-reads tags you changed in another app.
+Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. It opens on Songs. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. A refresh button re-reads tags you changed in another app.
+
+### Playlists and backup
+
+Import `.m3u`/`.m3u8` playlists from Musicolet or a PC, with a report of what was found, what needs a yes, and what isn't on the phone; export any or all of them back out. Recently added, Most played, Never played and genre playlists keep themselves up to date, and rule playlists collect songs by folder, genre, artist or year. Songs moved with a file manager are found again on the next refresh. One tap in Settings saves playlists, queues, play counts and settings to a plain `.zip`, and a weekly copy can go to a folder you choose.
 
 ### Search
 
@@ -80,7 +84,7 @@ YouTube Music browsing, Spotify, JioSaavn, account sign-in, listening history, D
 | 1 | Foundation: app identity, signed builds, upstream sync, crash logs, update check | Done |
 | 2 | Offline build, music folders, 32-bit float, ReplayGain, EQ per output | Done |
 | 3 | Queues, saved queues, A-B repeat, sleep after N songs, headset buttons, main tabs, file actions | Done |
-| 4 | Playlists and backup (M3U, auto and rule playlists, plain `.zip` backups) | Next |
+| 4 | Playlists and backup (M3U, auto and rule playlists, plain `.zip` backups) | Done (1.1.2) |
 | 5 | Lyrics and library tools (`.lrc` files, lyrics editor, tag editor, duplicates) | Planned |
 | 6 | Artwork | Planned |
 | 7 | Android Auto cleanup | Planned |

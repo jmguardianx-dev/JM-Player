@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 and 1.1.2 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release (Phase 4, not out yet)
+## 1.1.2 (13 December 2026)
 
 Playlists can now come in and go out as M3U files. In Library > Playlists, Import playlist (M3U) reads a `.m3u` or `.m3u8` from Musicolet, a PC or another player and finds each song on your phone: by its path first, then its file name, then title, artist and length. Before anything is saved you get a report of what it found, what it wasn't sure about (tick the ones it got right) and what isn't on the phone. Export playlists (M3U) asks which playlists you want, all ticked to start with, then writes each one as a `.m3u8` into a folder you pick.
 
@@ -26,7 +26,7 @@ Upgrade quality is gone from the song menu for YouTube songs. It looked for a be
 
 Library opens on Songs again when you start the app, where 1.1.1 reopened it on whichever tab you had last. While the app is open it still stays on the tab you were using.
 
-None of this has been tried on a phone yet.
+None of this had been tried on a phone when 1.1.2 was published, so treat the playlist and backup tools as new.
 
 ## 1.1.1 (13 December 2026)
 
