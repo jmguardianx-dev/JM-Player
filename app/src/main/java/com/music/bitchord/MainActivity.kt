@@ -424,6 +424,7 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.music.bitchord.jmplayer.JmSplash.onCreate(savedInstanceState) // JM: logo beat only on a fresh start
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time BitChordApp first reads it.
@@ -491,6 +492,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 }
             }
+            com.music.bitchord.jmplayer.JmSplash.Overlay() // JM: logo beat on a fresh start
         }
     }
 

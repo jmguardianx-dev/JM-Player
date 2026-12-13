@@ -28,6 +28,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Auto playlists: Most played is gone (Replay already covers it) and is deleted on first start. Never played comes back, even if it was deleted before, and stays off once you delete it again.
 - Start: the app opens on the Queues tab and stays there, instead of the player jumping up while the app opens. Tap the mini player to open the player.
 - Top corner: the round button that opens Settings shows a gear instead of a person (there is no sign-in in JM Player).
+- Opening: when the app starts fresh, the music-note logo pulses once and fades into the app, about half a second in all, while the app loads underneath. It doesn't show when you come back to the app from the background or recents.
 - Speed and tidying: a song change reads the file's lyrics once instead of three times. Artist photos are looked up per artist on the Artists tab, so a joint credit no longer costs a lookup of its own. A YouTube artist's On this phone section uses the same name split as the Artists tab (before, "Mumford & Sons" songs also showed under an artist called Mumford). The timing check uses at most a quarter of the memory it did on very long lyrics.
 
 ## 1.3.7 (13 December 2026)

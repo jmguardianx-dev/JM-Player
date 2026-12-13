@@ -322,6 +322,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Playlists: Most played is gone after updating; Never played is there (also if it had been deleted before)
 - [ ] Start: with a queue to resume, the app opens on Queues with no jump; tapping the mini player opens the player
 - [ ] Top corner button shows a gear and opens Settings
+- [ ] Opening logo: after swiping the app away, opening it shows the logo pulse and fade (well under a second); coming back from recents or the background shows no logo
 
 ## 1.3.7 additions
 
