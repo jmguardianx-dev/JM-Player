@@ -266,7 +266,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library health > No year: Find years online; review shows years and the Apple Music album; save; the songs leave the list
 - [ ] Library health > No track number: Find track numbers online; only songs whose album tag matches get a number; save; check the order in the album
 
-## Next release additions
+## 1.3.3 additions
 
 - [ ] Library health > Motion art: Look in other releases runs with a count and Stop; afterwards Could have motion art shows a number
 - [ ] Open Could have motion art: Elsewhere tab, each album names the release with the clip; Without tab lists those albums first
