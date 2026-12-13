@@ -6,6 +6,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 - Queues tab: the queue name drop-down at the top opens again (the tab swipe on the bar was catching the tap).
 - Tag editor: the cover shows its real size instead of 0 × 0, the picture is much bigger (it shrinks while you type), and the tag fields scroll on their own under it.
+- Search has two tabs: Library (first, and where search always opens) and YouTube. The switch stays up while you type, so a search that finds nothing in your library can move to YouTube with one tap.
 
 ## 1.3.1 (13 December 2026)
 

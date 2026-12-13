@@ -277,4 +277,13 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 
 ### Next release
 
-`JmTabs.topBar` no longer puts the swipe handler on the top bar while the Queues tab is on top: the Queues header (`QueuePicker`) is drawn in the bar's row and the bar's `pointerInput` was taking its taps. `JmTagEditor`: cover size read from the image when the FLAC picture block says 0 × 0 (`sizeOf`); cover fixed at the top at 300 dp (96 dp while the keyboard is up), fields in their own scrolling column. No hooks in BitChord files.
+`JmTabs.topBar` no longer puts the swipe handler on the top bar while the Queues tab is on top: the Queues header (`QueuePicker`) is drawn in the bar's row and the bar's `pointerInput` was taking its taps. `JmTagEditor`: cover size read from the image when the FLAC picture block says 0 × 0 (`sizeOf`); cover fixed at the top at 300 dp (96 dp while the keyboard is up), fields in their own scrolling column.
+
+Search source switch: new `JmSearchSource.switcher` (Library, then YouTube; no Addons). Hooks:
+
+| File | Hook |
+|---|---|
+| `MainActivity.kt` | `sourceSwitcher = JmSearchSource.switcher(searchSource, onSearchSourceChange)` (was `null`) |
+| `sharedUi/.../SearchScreen.kt` | switcher `visible = true` (was only while the field is empty) |
+
+Search still opens on Library each time (the existing `onSearchSourceChange(SearchSource.LIBRARY)` hooks).

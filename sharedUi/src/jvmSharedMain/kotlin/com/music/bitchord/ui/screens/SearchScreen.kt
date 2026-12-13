@@ -233,7 +233,7 @@ fun SearchScreen(
             }
             if (sourceSwitcher != null) {
                 AnimatedVisibility(
-                    visible = query.isEmpty(),
+                    visible = true, // JM: stays up while typing, so a search can move from Library to YouTube
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {

@@ -3849,7 +3849,7 @@ private fun BitChordApp(
                                 showField = false,
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
-                                sourceSwitcher = null, // JM: local library only, no YouTube or addon search
+                                sourceSwitcher = com.music.bitchord.jmplayer.JmSearchSource.switcher(searchSource, onSearchSourceChange), // JM: Library first, YouTube second
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
                                 searchingAddons = searchSource == SearchSource.ADDONS,
