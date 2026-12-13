@@ -280,3 +280,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Song menu (three dots) on the playing song: no Convert to video
 - [ ] Play 5 songs with saved motion art, then Settings > Performance: Motion art start lists them with the time of each step
 - [ ] Song info on the song whose cover showed 0 × 0: Cover shows the real size; Library health no longer lists it under small covers
+- [ ] ReplayGain: start Tag, Stop after a minute: the songs measured so far have REPLAYGAIN_TRACK_GAIN in Song info; start again: it carries on (does not measure them again) and later albums get album gain; when only album gain is left, Finish album gain shows

@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -124,6 +125,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val checking by JmQuality.progress.collectAsStateWithLifecycle()
     val rgRun by JmLoudness.progress.collectAsStateWithLifecycle()
     val rgLast by JmLoudness.last.collectAsStateWithLifecycle()
+    val rgAlbum by produceState(0, items, rgRun == null) { value = JmLoudness.albumGainPending(context, items.orEmpty()) }
     LaunchedEffect(rgLast) { rgLast?.let { report(context, it); JmLoudness.clearLast() } }
     var coverMin by remember { mutableStateOf(500) }
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
@@ -280,6 +282,11 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "rg")
                             LinearProgressIndicator(progress = { p }, color = JmTint.Green, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
                         }
+                    } else if (missing == 0 && rgAlbum > 0) {
+                        JmRowShell(
+                            SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_album_left, rgAlbum, rgAlbum),
+                            stringResource(R.string.jm_rg_album_left_sub), accent = true,
+                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
                     } else if (missing == 0) {
                         JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_rg_all), null)
                     } else {
