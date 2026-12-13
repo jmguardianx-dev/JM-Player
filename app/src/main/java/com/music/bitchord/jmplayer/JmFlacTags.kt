@@ -35,7 +35,8 @@ object JmFlacTags {
     private const val VORBIS_COMMENT = 4
     private const val PICTURE = 6
     /** Room left for the next edit, so small changes don't move the audio. */
-    private const val PAD_BYTES = 4096
+    // Room left for later edits, so lyrics added afterwards fit without moving the audio.
+    private const val PAD_BYTES = 16384
     /** Padding kept to avoid rewriting the whole file; more than this and the file is rewritten smaller. */
     private const val MAX_FILL = 256L * 1024
     /** No real metadata chain comes near this; a bigger claim is a broken file. */
@@ -86,7 +87,24 @@ object JmFlacTags {
         val bits: Int,
     ) {
         fun get(key: String): String? = comments.firstOrNull { it.first.equals(key, ignoreCase = true) }?.second?.takeIf { it.isNotBlank() }
+
+        /** The lyrics the file holds: LYRICS, else UNSYNCEDLYRICS, else JM's word-timed field. */
+        fun lyrics(): String? = get("LYRICS") ?: get("UNSYNCEDLYRICS") ?: get(com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD)
+
+        /** The same, with word timing first when the file has it. */
+        fun richestLyrics(): String? = get(com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD) ?: get("LYRICS") ?: get("UNSYNCEDLYRICS")
     }
+
+    /**
+     * The fields lyrics are written to. LYRICS is what most players read;
+     * UNSYNCEDLYRICS gets the same text because some tag editors (Mp3tag among
+     * them) only look there; word timings go to JM Player's own field.
+     */
+    fun lyricsFields(lrc: String?, words: String?): Map<String, String?> = mapOf(
+        "LYRICS" to lrc,
+        "UNSYNCEDLYRICS" to lrc,
+        com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD to words,
+    )
 
     fun info(file: File): Info? = runCatching {
         FileInputStream(file).buffered(64 * 1024).use { input ->

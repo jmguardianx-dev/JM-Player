@@ -1127,6 +1127,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             invalidateQueueUndo()
+            com.music.bitchord.jmplayer.JmTagWriter.onTrack(this@PlaybackService, mediaItem) // JM: write waiting tag edits
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -8664,6 +8665,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         com.music.bitchord.jmplayer.JmLoopDriver.detach() // JM
         com.music.bitchord.jmplayer.JmSleep.detach() // JM
+        com.music.bitchord.jmplayer.JmTagWriter.onTrack(this, null) // JM: nothing playing, write waiting tag edits
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
         queueUndoRestoreBatch = null

@@ -154,6 +154,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        com.music.bitchord.jmplayer.JmPerf.start(this) // JM: Performance page (reads only on app switches)
         com.music.bitchord.jmplayer.JmSavedQueues.init(this) // JM: saved queues
         com.music.bitchord.jmplayer.JmFolderView.init(this) // JM: the Library keeps its tab
         com.music.bitchord.jmplayer.JmPlayCounts.init(this) // JM: play counts for auto playlists

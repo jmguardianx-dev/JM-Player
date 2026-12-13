@@ -123,7 +123,7 @@ object JmLyricsCompare {
     /** The lyrics in the file at [path]: word-timed first, then LYRICS, then UNSYNCEDLYRICS. */
     fun inFile(path: String?): List<LyricLine>? {
         val info = path?.let { JmFlacTags.info(File(it)) } ?: return null
-        val text = info.get(WORD_LYRICS_FIELD) ?: info.get("LYRICS") ?: info.get("UNSYNCEDLYRICS") ?: return null
+        val text = info.richestLyrics() ?: return null
         return EmbeddedLyrics.linesOf(text)
     }
 }

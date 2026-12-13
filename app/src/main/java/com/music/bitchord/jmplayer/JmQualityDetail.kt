@@ -75,7 +75,10 @@ internal fun JmQualityDetail(item: JmLibraryScan.Item, onDone: () -> Unit) {
     var checking by remember { mutableStateOf(false) }
     var gram by remember { mutableStateOf<Bitmap?>(null) }
     var gramRate by remember { mutableStateOf(0) }
-    LaunchedEffect(item.path) {
+    // Drawn only when asked for: decoding the whole song takes a few seconds of CPU.
+    var wanted by remember(item.path) { mutableStateOf(false) }
+    LaunchedEffect(item.path, wanted) {
+        if (!wanted) return@LaunchedEffect
         val g = JmQuality.spectrogram(item.path) ?: return@LaunchedEffect
         gramRate = g.second
         gram = withContext(Dispatchers.Default) { spectrogramBitmap(g.first) }
@@ -165,7 +168,16 @@ internal fun JmQualityDetail(item: JmLibraryScan.Item, onDone: () -> Unit) {
                 JmCard {
                     Box(Modifier.fillMaxWidth().height(200.dp).padding(10.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                         val bmp = gram
-                        if (bmp == null) {
+                        if (!wanted) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.jm_quality_spectrogram_ask), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 16.dp))
+                                TextButton(onClick = { wanted = true }) {
+                                    Text(stringResource(R.string.jm_quality_spectrogram_show), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        } else if (bmp == null) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(Modifier.padding(8.dp))
                                 Text(stringResource(R.string.jm_quality_spectrogram_wait), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

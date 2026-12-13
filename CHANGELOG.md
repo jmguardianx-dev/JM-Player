@@ -4,6 +4,38 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+This batch starts the 1.3 series, so it comes out as 1.3.0.
+
+### Lyrics really go into the file now
+
+Embedding lyrics into the song that was playing often never happened. A change that needs the whole file rewritten (long lyrics, a bigger cover) waits until that song stops playing, and only the open app's screen was checking for that. With the app in the background the write waited for good, while the app still showed the lyrics from its own copy. Now the player writes waiting changes as soon as the next song starts or playback stops, even with the app closed, and a change left over from before goes in at the next song change.
+
+Lyrics are also written to UNSYNCEDLYRICS as well as LYRICS, because some tag editors (Mp3tag among them) only look there. New FLAC writes leave 16 KB of room for later edits instead of 4 KB, so more edits fit without waiting.
+
+### Song info shows the file's own details
+
+Song info in the song menu used to ask YouTube, so a song on the phone showed "Not available" everywhere while Tags had the details. For a song on the phone it now reads the file: album, album artist, genre, year, track, disc and composer (the same tags the tag editor shows), then the format, bit depth and sample rate, bitrate, length, size, its sound quality result if it has been checked, what lyrics the file holds, the size of its cover, and its folder.
+
+### Embed .lrc files shows its progress
+
+The screen has the new look: a card with a ring that fills as songs are written, the song being written and "Embedding 12 of 80", an Options card for replacing synced lyrics already in the file, and every song with its cover and a state that changes as it goes (Queued, a spinner, Saved, Waiting, Failed). At the end it stays open with a summary instead of closing.
+
+### Spectrogram only when asked
+
+A song's sound quality page no longer draws the spectrogram by itself. Tap Show spectrogram when you want it; it reads the whole song, which takes a few seconds of processor time.
+
+### Performance page
+
+Settings > About > Performance shows what JM Player itself uses: memory now, the highest seen, and how it splits between app data and audio and images; processor time since the app started, on screen and in the background, with the share of one core; and how far the phone's battery fell while JM Player was running, on screen and in the background, with a button to Android's own battery page for the app.
+
+It costs nothing worth measuring. There is no timer and no service: the figures are read when you switch to or away from the app, and every two seconds only while the page is open. When JM Player isn't running nothing is measured. Android keeps the battery use of each app to its own battery screen, so the page shows the phone's battery drop while JM Player ran, which includes the screen and other apps.
+
+### Faster and leaner
+
+- The library health check and the duplicate finder rescan much faster: a file whose size and date haven't changed keeps the tags read last time, and four files are read at once.
+- Fetched lyrics are read from storage once, in the background, instead of on the main thread at every app start, and saving or embedding one no longer re-reads every other one (embedding all of them was slowing down as the list grew).
+- The code that tracks which song is playing for tag writes, and the code that reads lyrics out of a file, were each in several places and are now one.
+
 ### Sound quality check
 
 The library health check can now look at the sound inside each file, the way Fakin' The Funk does. Fakin' The Funk is closed source, so this is JM Player's own version of its method: it decodes a dozen short stretches across each song and looks for the hard edge an MP3 or AAC leaves when it throws the top frequencies away. It finds:

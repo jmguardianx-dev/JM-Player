@@ -122,7 +122,7 @@ internal fun JmLyricsEditor(song: Song, controller: MediaController?, viewModel:
         val found = withContext(Dispatchers.IO) {
             val path = song.localPath ?: song.localUri?.let { JmLrc.pathOf(context, Uri.parse(it)) }
             val info = path?.let { JmFlacTags.info(File(it)) }
-            val own = info?.get("LYRICS") ?: info?.get("UNSYNCEDLYRICS") ?: info?.get(WORD_LYRICS_FIELD)
+            val own = info?.lyrics()
             own?.takeIf { JmLrc.timed(it) }
                 ?: JmLrc.sidecarFor(path)?.let(JmLrc::readText)
                 ?: own
@@ -153,7 +153,7 @@ internal fun JmLyricsEditor(song: Song, controller: MediaController?, viewModel:
             val lrc = JmLrcText.build(snapshot)
             val outcome = JmTagWriter.write(
                 context.applicationContext, song,
-                JmFlacTags.Edit(set = mapOf("LYRICS" to lrc.ifBlank { null }, WORD_LYRICS_FIELD to null)),
+                JmFlacTags.Edit(set = JmFlacTags.lyricsFields(lrc.ifBlank { null }, null)),
             )
             saving = false
             JmTools.toast(context, outcome)

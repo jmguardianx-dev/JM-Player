@@ -1915,6 +1915,10 @@ fun SettingsScreen(
             row(jmCheckUpdatesTitle, "update", "version", "release", "jm player") {
                 com.music.bitchord.jmplayer.JmCheckForUpdatesRow()
             }
+            val jmPerfTitle = stringResource(R.string.jm_perf_title)
+            row(jmPerfTitle, "performance", "ram", "memory", "battery", "cpu") {
+                com.music.bitchord.jmplayer.JmPerformanceRow()
+            }
             val jmCrashLogsTitle = stringResource(R.string.jm_export_crash_logs)
             row(jmCrashLogsTitle, "crash", "logs", "bug", "report", "error") {
                 com.music.bitchord.jmplayer.JmExportCrashLogsRow()

@@ -86,7 +86,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmAutoBrowse.kt` | Phase 7. Android Auto's local-only menu: Folders, Playlists, Albums, Artists (`LocalGroups` over `JmLocalLibrary.songs`, root `local:all` like the Library), Saved queues (all but the playing one, played under their own key). Local search; keeps the playing queue before the car replaces it |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQualityMath.kt` | Sound quality maths (no Android): FFT, averaged spectrum in 100 Hz bands, cut-off (deepest drop of 20 dB or more over half a kHz from 10 kHz up, with nothing coming back above), verdicts and the MP3 bitrate a cut-off points to |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQuality.kt` | Sound quality check: `JmPcmReader` decodes short stretches with its own `MediaCodec` (float output where the decoder offers it, so 24-bit padding can be told; never touches playback), 12 windows plus an end-of-file read per song, two songs at a time in the background; results in `files/jm_quality.json` keyed by size and date; spectrogram for the detail page |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmQualityDetail.kt` | One song's verdict, facts, averaged spectrum chart and spectrogram |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmQualityDetail.kt` | One song's verdict, facts, averaged spectrum chart, and a spectrogram drawn only when Show spectrogram is tapped |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmSongInfo.kt` | Song info for a song on the phone: the file's own tags (as the tag editor shows them), format, bitrate, length, size, sound quality result, lyrics and cover in the file, folder. Drawn as BitChord's alert card |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmPerf.kt` | Settings > About > Performance: memory (PSS, peak, Java and native heap), processor time and battery drop for this run, split on screen and in the background. Read at app switches (activity callbacks) and every 2 s while the page is open; no timer or service |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmLook.kt` | Shared look for the library tools: `JmPage` (large title that hands over to the bar, slide in/out), `JmCard` (BitChord's Settings card), headers, icon tiles, counting numbers, ring, artwork, pills, segmented control, search field |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmLyricsCompare.kt` | Lines in the file against fetched lines (by time, or line by line), word match %, and the Compare lyrics page (Keep current / Use fetched, or Add to file / Discard). Replaces the Embed one dialog |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmArtwork.kt` | Phase 6. Download for offline (motion art, folder `cover.jpg`, lyrics into the store; Wi-Fi only, skips what's saved), `JmOnlineRows`, `JmArtworkRows` |
@@ -209,6 +211,17 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `ReplayStories.kt`, `ReplayYearStories.kt`, `ReplayPoster.kt`, `LyricsShareCard.kt`, `ReplayShareSheet.kt`, `LyricsShareVideo.kt`, `data/stats/Backup.kt` | Brand text and share folders say JM Player | 1.2.2 |
 | `app/src/main/res/drawable/ic_logo.xml`, `sharedUi/.../drawable/ic_logo.xml` | The music note instead of the BitChord mark (share cards, Replay, onboarding) | 1.2.2 |
 | `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | Android Auto: `onGetChildren` asks `JmAutoBrowse.children` first (local-only menu, rows built by the new `jmAutoItems` helper); `onGetItem` answers `jm:` ids through `JmAutoBrowse.title`; `searchAll` and the search-query branch of `resolveMediaItems` use `JmAutoBrowse.search`; `onSetMediaItems` calls `JmAutoBrowse.beforePlay` so the playing queue is saved first; `onGetLibraryRoot` skips the YouTube home fetch. All fall back to BitChord's code when `JmOffline.ENABLED` is off | 7 |
+
+### 1.3 hooks
+
+| File | Hook |
+|---|---|
+| `playback/PlaybackService.kt` | Top of the player listener's `onMediaItemTransition`: `JmTagWriter.onTrack(this, mediaItem)`, so tag edits waiting for a song to stop playing are written from the service, with or without the app open. `onDestroy`: `JmTagWriter.onTrack(this, null)` |
+| `ui/components/SongInfoDialog.kt` | First line of `SongInfoDialog`: a song on the phone goes to `JmSongInfoDialog` |
+| `ui/screens/SettingsSheet.kt` | About card: `JmPerformanceRow()` row |
+| `BitChordApplication.kt` | `JmPerf.start(this)` (registers activity callbacks only) |
+
+Other 1.3 changes inside `jmplayer`: `JmFlacTags.lyricsFields` writes LYRICS, UNSYNCEDLYRICS and the word field together; `PAD_BYTES` 16384; `JmFlacTags.Info.lyrics()` / `richestLyrics()` replace four copies of the same lookup; `JmLyricsStore` loads once on IO and updates memory on save instead of re-reading the folder; `JmLibraryScan.scan` reuses unchanged files' tags and reads four files at once; `JmToolsHost` uses `JmTagWriter.onTrack` instead of its own path lookup; `jmplayer.properties` versionName 1.3.
 
 ## Versioning and releases
 

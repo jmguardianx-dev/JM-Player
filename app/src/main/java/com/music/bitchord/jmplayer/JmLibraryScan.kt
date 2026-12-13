@@ -5,6 +5,8 @@ import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import java.io.File
 import java.text.Normalizer
 import java.util.Locale
@@ -47,10 +49,20 @@ object JmLibraryScan {
     suspend fun scan(context: Context): List<Item> = withContext(Dispatchers.IO) {
         JmLocalLibrary.invalidate()
         val songs = JmLocalLibrary.songs(context).filter { !it.localPath.isNullOrBlank() }
-        val out = ArrayList<Item>(songs.size)
-        songs.forEachIndexed { i, song ->
-            if (i % 25 == 0) progress.value = i to songs.size
-            read(song)?.let(out::add)
+        // A file whose size and date are unchanged keeps the tags read last time,
+        // and four files are read at once: a rescan is mostly a check of dates.
+        val before = items.value.orEmpty().associateBy { it.path }
+        val done = java.util.concurrent.atomic.AtomicInteger()
+        val out = kotlinx.coroutines.coroutineScope {
+            songs.chunked(((songs.size + 3) / 4).coerceAtLeast(1)).map { part ->
+                async {
+                    part.mapNotNull { song ->
+                        val n = done.incrementAndGet()
+                        if (n % 25 == 0) progress.value = n to songs.size
+                        read(song, before[song.localPath])
+                    }
+                }
+            }.awaitAll().flatten()
         }
         progress.value = null
         items.value = out
@@ -63,19 +75,22 @@ object JmLibraryScan {
         items.value = list.map { if (it.path in paths) read(it.song) ?: it else it }
     }
 
-    fun read(song: Song): Item? {
+    fun read(song: Song, before: Item? = null): Item? {
         val path = song.localPath ?: return null
         val file = File(path)
         if (!file.isFile) return null
-        val info = if (path.endsWith(".flac", ignoreCase = true)) JmFlacTags.info(file) else null
-        val own = info?.let { it.get("LYRICS") ?: it.get("UNSYNCEDLYRICS") ?: it.get(com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD) }
+        val size = file.length()
+        val modified = file.lastModified()
+        val info = if (before != null && before.size == size && before.modified == modified) before.info
+            else if (path.endsWith(".flac", ignoreCase = true)) JmFlacTags.info(file) else null
+        val own = info?.lyrics()
         val side = JmLrc.sidecarFor(path)?.let(JmLrc::readText)
         val lyrics = when {
             (own != null && JmLrc.timed(own)) || (side != null && JmLrc.timed(side)) -> Lyrics.TIMED
             own != null || side != null -> Lyrics.UNTIMED
             else -> Lyrics.NONE
         }
-        return Item(song, path, file.length(), seconds(song.durationText), info, lyrics, file.lastModified())
+        return Item(song, path, size, seconds(song.durationText), info, lyrics, modified)
     }
 
     internal fun unknown(s: String?): Boolean = s.isNullOrBlank() || s.equals("<unknown>", true) || s.equals("unknown artist", true)

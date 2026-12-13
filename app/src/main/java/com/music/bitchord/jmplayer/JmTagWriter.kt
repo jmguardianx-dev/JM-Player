@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -44,7 +45,37 @@ object JmTagWriter {
 
     fun init(context: Context) {
         dir = File(context.filesDir, "jm_pending_tags").apply { mkdirs() }
+        refreshWaiting()
     }
+
+    private val _waiting = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** How many song files have a change waiting for their song to stop playing. */
+    val waiting: kotlinx.coroutines.flow.StateFlow<Int> = _waiting
+
+    private fun refreshWaiting() {
+        _waiting.value = dir?.listFiles { f -> f.name.endsWith(".json") }?.size ?: 0
+    }
+
+    private val serviceScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Called by the playback service whenever the song changes, and with null
+     * when playback ends, so waiting changes go into their files even while
+     * the app isn't open (before, only the open app's screen did this, and a
+     * change could wait for good).
+     */
+    fun onTrack(context: Context, item: androidx.media3.common.MediaItem?) {
+        val app = context.applicationContext
+        serviceScope.launch {
+            val path = item?.let(::pathOfItem) ?: item?.mediaMetadata?.extras
+                ?.getString(com.music.bitchord.playback.EXTRA_LOCAL_URI)?.let { JmLrc.pathOf(app, android.net.Uri.parse(it)) }
+            playing(app, path)
+        }
+    }
+
+    private fun pathOfItem(item: androidx.media3.common.MediaItem): String? =
+        item.localConfiguration?.uri?.takeIf { it.scheme == "file" }?.path
+            ?: item.mediaMetadata.extras?.getString(com.music.bitchord.playback.EXTRA_LOCAL_PATH)?.takeIf { it.isNotBlank() }
 
     fun pathOf(song: Song): String? = song.localPath?.takeIf { it.isNotBlank() }
 
@@ -67,7 +98,7 @@ object JmTagWriter {
                 rescan(context, listOf(path))
             }
             if (ok) Outcome.SAVED else Outcome.FAILED
-        }
+        }.also { refreshWaiting() }
     }
 
     /** The player moved on: writes what was waiting for songs that aren't playing now. */
@@ -93,6 +124,7 @@ object JmTagWriter {
                 Outcome.NOT_FLAC -> withContext(Dispatchers.IO) { f.delete(); coverFile(target)?.delete() }
             }
         }
+        refreshWaiting()
     }
 
     fun rescan(context: Context, paths: List<String>) {

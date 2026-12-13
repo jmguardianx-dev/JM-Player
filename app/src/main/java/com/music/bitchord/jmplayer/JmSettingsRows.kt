@@ -55,6 +55,17 @@ internal fun JmCheckForUpdatesRow() {
     )
 }
 
+/** About > Performance: RAM, processor and battery while JM Player runs (see JmPerf.kt). */
+@Composable
+internal fun JmPerformanceRow() {
+    SettingsRow(
+        icon = SfIcons.Performance,
+        title = stringResource(R.string.jm_perf_title),
+        subtitle = stringResource(R.string.jm_perf_subtitle),
+        onClick = { JmTools.show(JmTools.Tool.Performance) },
+    )
+}
+
 @Composable
 internal fun JmExportCrashLogsRow() {
     val context = LocalContext.current

@@ -82,9 +82,17 @@ object JmQuality {
         if (file != null) return
         val f = File(context.filesDir, "jm_quality.json")
         file = f
-        scope.launch {
+        loading = scope.launch {
             _results.value = runCatching { json.decodeFromString<Map<String, Result>>(f.readText()) }.getOrDefault(emptyMap())
         }
+    }
+
+    private var loading: Job? = null
+
+    /** [init], then waits until the kept results are read. */
+    suspend fun ready(context: Context) {
+        init(context)
+        loading?.join()
     }
 
     fun stamp(f: File): String = "${f.length()}-${f.lastModified()}"

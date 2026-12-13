@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
  */
 @Composable
 internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
+    // JM: a song on the phone shows its file's own tags, not YouTube's.
+    if (com.music.bitchord.jmplayer.JmSongInfo.isLocal(song)) return com.music.bitchord.jmplayer.JmSongInfoDialog(song, onDismiss)
     var retry by remember(song.videoId) { mutableIntStateOf(0) }
     val info by produceState<SongInfo?>(null, song, retry) {
         value = null

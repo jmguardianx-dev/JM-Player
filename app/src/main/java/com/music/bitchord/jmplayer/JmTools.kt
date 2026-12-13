@@ -67,6 +67,7 @@ object JmTools {
         data object EmbedLrc : Tool
         data object Health : Tool
         data object Duplicates : Tool
+        data object Performance : Tool
         data class DeleteMany(val songs: List<Song>) : Tool
         data class AddToPlaylist(val songs: List<Song>) : Tool
     }
@@ -141,25 +142,16 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
         JmTools.controller = controller
         onDispose { if (JmTools.controller === controller) JmTools.controller = null }
     }
-    val playing = remember(controller) { MutableStateFlow(controller?.currentMediaItem?.toSong()) }
+    // The playback service tells JmTagWriter about every song change itself;
+    // this only covers the moment the app opens onto a song already playing.
     DisposableEffect(controller) {
         val c = controller
         val listener = object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                playing.value = mediaItem?.toSong()
-            }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = JmTagWriter.onTrack(context, mediaItem)
         }
         c?.addListener(listener)
-        playing.value = c?.currentMediaItem?.toSong()
+        JmTagWriter.onTrack(context, c?.currentMediaItem)
         onDispose { c?.removeListener(listener) }
-    }
-    val song by playing.collectAsStateWithLifecycle()
-    LaunchedEffect(song?.localUri, song?.localPath) {
-        val app = context.applicationContext
-        val path = song?.localPath ?: song?.localUri?.let { uri ->
-            withContext(Dispatchers.IO) { JmLrc.pathOf(app, android.net.Uri.parse(uri)) }
-        }
-        JmTagWriter.playing(app, path)
     }
     val notice by JmTagWriter.notices.collectAsStateWithLifecycle()
     LaunchedEffect(notice) {
@@ -178,6 +170,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
             JmTools.Tool.EmbedLrc -> JmEmbedLrcScreen(onDone = done)
             JmTools.Tool.Health -> JmHealthScreen(onDone = done)
             JmTools.Tool.Duplicates -> JmDuplicatesScreen(controller, onDone = done)
+            JmTools.Tool.Performance -> JmPerformanceScreen(onDone = done)
             is JmTools.Tool.DeleteMany -> JmDeleteManyDialog(tool.songs, controller, onDone = done)
             is JmTools.Tool.AddToPlaylist -> JmAddToPlaylistDialog(tool.songs, onDone = done)
         }

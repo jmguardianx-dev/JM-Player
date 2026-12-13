@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -46,11 +47,20 @@ object JmLyricsStore {
     /** Fetched lyrics not yet embedded, newest first. */
     val pending: StateFlow<List<Entry>> = _pending.asStateFlow()
 
+    private var app: Context? = null
+
     fun init(context: Context) {
+        app = context.applicationContext
         dir = File(context.filesDir, "jm_lyrics").apply { mkdirs() }
-        refreshPending()
+        // Read once, off the main thread; after that every change updates memory too.
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { refreshPending() }
         JmTagWriter.whenSaved { path ->
-            waiting.remove(path)?.let { uri -> load(uri)?.let { save(it.copy(embedded = true)) } }
+            // The map is lost if the app closed while the write waited: then the
+            // entry is found by its song's path.
+            val uri = waiting.remove(path) ?: app?.let { c ->
+                all.value.values.firstOrNull { !it.embedded && JmLrc.pathOf(c, Uri.parse(it.uri)) == path }?.uri
+            }
+            uri?.let(::load)?.let { save(it.copy(embedded = true)) }
         }
     }
 
@@ -90,7 +100,7 @@ object JmLyricsStore {
         val path = withContext(Dispatchers.IO) { JmLrc.pathOf(context, Uri.parse(entry.uri)) } ?: return JmTagWriter.Outcome.NOT_FLAC
         val outcome = JmTagWriter.write(
             context, path,
-            JmFlacTags.Edit(set = mapOf("LYRICS" to entry.lrc, WORD_LYRICS_FIELD to entry.words.ifEmpty { null })),
+            JmFlacTags.Edit(set = JmFlacTags.lyricsFields(entry.lrc, entry.words.ifEmpty { null })),
         )
         // Marked embedded only once the words are really in the file: a change that
         // waits for the song to stop is marked when it lands (see init).
@@ -105,13 +115,13 @@ object JmLyricsStore {
     /** The song's own lyrics were edited by hand: what was fetched no longer stands in for them. */
     suspend fun forget(localUri: String?) {
         localUri ?: return
-        withContext(Dispatchers.IO) { file(localUri)?.delete(); refreshPending() }
+        withContext(Dispatchers.IO) { file(localUri)?.delete(); forgetInMemory(localUri) }
     }
 
     /** Forgets fetched lyrics the listener decided against. */
     fun discard(entry: Entry) {
         file(entry.uri)?.delete()
-        refreshPending()
+        forgetInMemory(entry.uri)
     }
 
     private fun file(uri: String): File? = dir?.let { File(it, sha1(uri) + ".json") }
@@ -129,8 +139,13 @@ object JmLyricsStore {
             .put("lrc", e.lrc).put("words", e.words).put("fetchedAt", e.fetchedAt).put("embedded", e.embedded)
             .toString())
         tmp.renameTo(f)
-        refreshPending()
+        update { it + (e.uri to e) }
     }
+
+    private fun forgetInMemory(uri: String) = update { it - uri }
+
+    @Synchronized
+    private fun update(change: (Map<String, Entry>) -> Map<String, Entry>) = publish(change(all.value))
 
     private fun decode(o: JSONObject) = Entry(
         uri = o.getString("uri"), title = o.optString("title"), artist = o.optString("artist"),
@@ -141,8 +156,13 @@ object JmLyricsStore {
     private fun refreshPending() {
         val all = dir?.listFiles { f -> f.name.endsWith(".json") }.orEmpty()
             .mapNotNull { runCatching { decode(JSONObject(it.readText())) }.getOrNull() }
-        this.all.value = all.associateBy { it.uri }
-        _pending.value = all.filterNot { it.embedded }.sortedByDescending { it.fetchedAt }
+        publish(all.associateBy { it.uri })
+    }
+
+    @Synchronized
+    private fun publish(map: Map<String, Entry>) {
+        all.value = map
+        _pending.value = map.values.filterNot { it.embedded }.sortedByDescending { it.fetchedAt }
     }
 
     private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }

@@ -45,7 +45,7 @@ object JmAutoPlaylists {
         scope.launch { runCatching { rebuild(app) } }
     }
 
-    private suspend fun rebuild(context: Context) = lock.withLock {
+    private suspend fun rebuild(context: Context): Unit = lock.withLock {
         val songs = JmLocalLibrary.songs(context)
         if (songs.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

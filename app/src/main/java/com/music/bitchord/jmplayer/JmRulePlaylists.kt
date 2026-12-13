@@ -83,7 +83,7 @@ object JmRulePlaylists {
         scope.launch { runCatching { rebuild(app) } }
     }
 
-    private suspend fun rebuild(context: Context) = lock.withLock {
+    private suspend fun rebuild(context: Context): Unit = lock.withLock {
         // Settings restored from a backup change the stored rules under us.
         _rules.value = decode(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
         val rules = _rules.value

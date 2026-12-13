@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.font.FontWeight
 import com.music.bitchord.ui.icons.SfIcons
@@ -58,7 +60,7 @@ internal enum class JmHeld { NONE, UNTIMED, TIMED }
 
 internal fun jmHeld(path: String?): JmHeld {
     val info = path?.let { JmFlacTags.info(File(it)) } ?: return JmHeld.NONE
-    val text = info.get("LYRICS") ?: info.get("UNSYNCEDLYRICS") ?: info.get(WORD_LYRICS_FIELD) ?: return JmHeld.NONE
+    val text = info.lyrics() ?: return JmHeld.NONE
     return if (JmLrc.timed(text)) JmHeld.TIMED else JmHeld.UNTIMED
 }
 
@@ -186,7 +188,14 @@ internal fun report(context: Context, tally: IntArray) {
 /** One sidecar `.lrc` that can go into its FLAC. */
 private class LrcItem(val song: Song, val path: String, val text: String, val held: JmHeld)
 
-/** Bulk embed: every `.lrc` beside a FLAC, with a preview before anything is written. */
+/** Where one song is in a bulk embed. */
+private enum class LrcState { READY, WORKING, SAVED, LATER, FAILED }
+
+/**
+ * Bulk embed: every `.lrc` beside a FLAC, with a preview before anything is
+ * written, then a ring and a state on each row while it runs, and a summary
+ * that stays on screen at the end.
+ */
 @Composable
 internal fun JmEmbedLrcScreen(onDone: () -> Unit) {
     val context = LocalContext.current
@@ -194,7 +203,10 @@ internal fun JmEmbedLrcScreen(onDone: () -> Unit) {
     var items by remember { mutableStateOf<List<LrcItem>?>(null) }
     var notFlac by remember { mutableStateOf(0) }
     var replaceTimed by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var running by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
+    val states = remember { androidx.compose.runtime.mutableStateMapOf<String, LrcState>() }
+    var current by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val out = ArrayList<LrcItem>()
@@ -210,66 +222,171 @@ internal fun JmEmbedLrcScreen(onDone: () -> Unit) {
             items = out.sortedBy { it.song.title.lowercase() }
         }
     }
-    val chosen = items.orEmpty().filter { it.held != JmHeld.TIMED || replaceTimed }
+    val chosen = remember(items, replaceTimed, running, finished) {
+        if (running || finished) items.orEmpty().filter { it.path in states }
+        else items.orEmpty().filter { it.held != JmHeld.TIMED || replaceTimed }
+    }
+    val done = states.values.count { it != LrcState.READY && it != LrcState.WORKING }
+    val saved = states.values.count { it == LrcState.SAVED }
+    val later = states.values.count { it == LrcState.LATER }
+    val failed = states.values.count { it == LrcState.FAILED }
 
-    JmToolScreen(stringResource(R.string.jm_lrc_bulk), onDone) {
+    JmPage(stringResource(R.string.jm_lrc_bulk), onDone, bottomBar = {
         val list = items
-        if (list == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-            return@JmToolScreen
-        }
-        progress?.let { (done, total) -> LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth()) }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text(
-                stringResource(
-                    R.string.jm_lrc_found, list.size,
-                    list.count { it.held == JmHeld.NONE }, list.count { it.held == JmHeld.UNTIMED }, list.count { it.held == JmHeld.TIMED },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (notFlac > 0) {
-                Text(stringResource(R.string.jm_lrc_not_flac, notFlac), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(Modifier.fillMaxWidth().clickable { replaceTimed = !replaceTimed }, verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = replaceTimed, onCheckedChange = { replaceTimed = it })
-                Text(stringResource(R.string.jm_lrc_replace_timed), style = MaterialTheme.typography.bodyMedium)
-            }
-            Button(
-                enabled = chosen.isNotEmpty() && progress == null,
-                onClick = {
-                    if (!JmTools.canWrite()) return@Button
-                    scope.launch {
-                        val tally = IntArray(JmTagWriter.Outcome.entries.size)
-                        chosen.forEachIndexed { i, item ->
-                            progress = i to chosen.size
-                            tally[embedLrc(context, item.path, item.text).ordinal]++
+        if (list != null && chosen.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                Button(
+                    enabled = !running,
+                    onClick = {
+                        if (finished) { onDone(); return@Button }
+                        if (!JmTools.canWrite()) return@Button
+                        states.clear()
+                        chosen.forEach { states[it.path] = LrcState.READY }
+                        running = true
+                        scope.launch {
+                            val tally = IntArray(JmTagWriter.Outcome.entries.size)
+                            for (item in chosen) {
+                                current = item.song.title
+                                states[item.path] = LrcState.WORKING
+                                val outcome = embedLrc(context, item.path, item.text)
+                                tally[outcome.ordinal]++
+                                states[item.path] = when (outcome) {
+                                    JmTagWriter.Outcome.SAVED -> LrcState.SAVED
+                                    JmTagWriter.Outcome.LATER -> LrcState.LATER
+                                    else -> LrcState.FAILED
+                                }
+                            }
+                            current = null
+                            running = false
+                            finished = true
+                            report(context, tally)
                         }
-                        progress = null
-                        report(context, tally)
-                        onDone()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            ) { Text(stringResource(R.string.jm_lrc_embed_n, chosen.size)) }
-        }
-        LazyColumn(Modifier.fillMaxWidth()) {
-            items(chosen, key = { it.path }) { item ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    Text(item.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
                     Text(
-                        item.song.artist + " · " + stringResource(
-                            when (item.held) {
-                                JmHeld.NONE -> R.string.jm_lrc_adds
-                                JmHeld.UNTIMED -> R.string.jm_lrc_replaces_untimed
-                                JmHeld.TIMED -> R.string.jm_lrc_replaces_timed
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        when {
+                            finished -> stringResource(R.string.done)
+                            running -> stringResource(R.string.jm_lrc_running, done, chosen.size)
+                            else -> stringResource(R.string.jm_lrc_embed_n, chosen.size)
+                        },
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
+            }
+        }
+    }) {
+        val list = items
+        if (list == null) {
+            item(key = "loading") {
+                Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                    Text(stringResource(R.string.jm_lrc_looking), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+                }
+            }
+            return@JmPage
+        }
+        item(key = "hero") {
+            Box(Modifier.jmAppear(0).padding(top = 8.dp)) {
+                JmCard {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+                            val fraction = if (running || finished) done / chosen.size.coerceAtLeast(1).toFloat() else 0f
+                            JmRing(fraction, if (failed > 0 && finished) JmTint.Orange else JmTint.Green, Modifier.fillMaxSize())
+                            if (finished && failed == 0) {
+                                androidx.compose.material3.Icon(SfIcons.Check, null, tint = JmTint.Green, modifier = Modifier.size(30.dp))
+                            } else {
+                                JmCount(if (running || finished) done else chosen.size, MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                when {
+                                    finished -> stringResource(R.string.jm_lrc_finished)
+                                    running -> stringResource(R.string.jm_lrc_running, done, chosen.size)
+                                    else -> stringResource(R.string.jm_lrc_ready, chosen.size)
+                                },
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            )
+                            val sub = when {
+                                running -> current
+                                finished -> stringResource(R.string.jm_lrc_summary, saved, later, failed)
+                                else -> stringResource(
+                                    R.string.jm_lrc_found, list.size,
+                                    list.count { it.held == JmHeld.NONE }, list.count { it.held == JmHeld.UNTIMED }, list.count { it.held == JmHeld.TIMED },
+                                )
+                            }
+                            sub?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                            }
+                        }
+                    }
+                    if (running) {
+                        LinearProgressIndicator(
+                            progress = { done / chosen.size.coerceAtLeast(1).toFloat() },
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                            color = JmTint.Green,
+                        )
+                    }
+                }
+            }
+        }
+        if (!running && !finished) {
+            item(key = "options") {
+                Column(Modifier.jmAppear(1)) {
+                    JmHeader(stringResource(R.string.jm_lrc_options))
+                    JmCard {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { replaceTimed = !replaceTimed }.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.jm_lrc_replace_timed), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.Switch(checked = replaceTimed, onCheckedChange = { replaceTimed = it })
+                        }
+                    }
+                    if (notFlac > 0) JmFooter(stringResource(R.string.jm_lrc_not_flac, notFlac))
+                }
+            }
+        }
+        if (chosen.isNotEmpty()) {
+            item(key = "songs-head") { JmHeader(stringResource(R.string.jm_lrc_songs)) }
+        }
+        itemsIndexed(chosen, key = { _, it -> it.path }) { index, item ->
+            Column(Modifier.animateItem().jmAppear(index + 2)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    JmArt(item.song.thumbnailUrl, size = 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    when (states[item.path]) {
+                        LrcState.WORKING -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        LrcState.SAVED -> JmPill(stringResource(R.string.jm_lrc_state_saved), JmTint.Green, strong = true)
+                        LrcState.LATER -> JmPill(stringResource(R.string.jm_lrc_state_later), JmTint.Orange)
+                        LrcState.FAILED -> JmPill(stringResource(R.string.jm_lrc_state_failed), JmTint.Red, strong = true)
+                        LrcState.READY -> JmPill(stringResource(R.string.jm_lrc_state_waiting), JmTint.Gray)
+                        null -> JmPill(
+                            stringResource(
+                                when (item.held) {
+                                    JmHeld.NONE -> R.string.jm_lrc_adds
+                                    JmHeld.UNTIMED -> R.string.jm_lrc_replaces_untimed
+                                    JmHeld.TIMED -> R.string.jm_lrc_replaces_timed
+                                },
+                            ),
+                            when (item.held) { JmHeld.NONE -> JmTint.Green; JmHeld.UNTIMED -> JmTint.Blue; JmHeld.TIMED -> JmTint.Orange },
+                        )
+                    }
+                }
+                JmDivider(72.dp)
             }
         }
     }
@@ -282,9 +399,6 @@ internal fun JmEmbedLrcScreen(onDone: () -> Unit) {
 internal suspend fun embedLrc(context: Context, path: String, text: String): JmTagWriter.Outcome {
     val lines = EmbeddedLyrics.linesOf(text).orEmpty()
     val words = lines.any { it.isWordSynced }
-    val set = mapOf(
-        "LYRICS" to if (words) lines.toLrc() else text,
-        WORD_LYRICS_FIELD to if (words) text else null,
-    )
+    val set = JmFlacTags.lyricsFields(if (words) lines.toLrc() else text, if (words) text else null)
     return JmTagWriter.write(context.applicationContext, path, JmFlacTags.Edit(set = set))
 }

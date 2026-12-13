@@ -170,6 +170,15 @@ backup, motion art cache) are skipped until their phase lands.
 
 ## Next release additions (sound quality, redesigned tools)
 
+- [ ] About shows 1.3.0
+- [ ] Embed lyrics into the song that's playing (Compare lyrics > Use fetched, or the lyrics editor): the toast says it goes in when the next song starts; press Home, skip to the next song from the notification, then check the file in a tag editor (Mp3tag or another app): LYRICS and UNSYNCEDLYRICS are there
+- [ ] Same, but close the app from recents and stop playback from the notification: the lyrics are in the file
+- [ ] Song menu > Song info on a FLAC: album, album artist, genre, year, track match the Tags screen; format line like FLAC · 24-bit · 96 kHz; Lyrics in file and Cover in file are right; on an MP3 the tags still show
+- [ ] Settings > Local music > Embed .lrc files: ring and "Embedding N of M" while it runs, each row changes from Queued to Saved; at the end the summary stays and Done closes it
+- [ ] A song's sound quality page: no spectrogram until Show spectrogram is tapped
+- [ ] Settings > About > Performance: memory, processor and battery figures; they change while the page is open; play music in the background for 10 minutes and come back: the background figures have grown; the battery button opens Android's app page
+- [ ] Library health: Rescan is quicker the second time
+
 - [ ] Library health opens with the ring and song count animating up; sections Sound quality, Lyrics, Artwork, Tags, Duplicates; checks that find nothing say None in green
 - [ ] Sound quality > Check sound quality: progress counts up, Stop works, leaving the page and coming back shows it still running
 - [ ] A FLAC made from a 128 kbps MP3 is listed under Made from an MP3 or AAC with a 16 kHz pill; open it: verdict, spectrum with the dashed cut-off, spectrogram with a flat ceiling
