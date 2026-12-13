@@ -144,7 +144,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 
 - Version is `<versionName from jmplayer.properties>.<patch>`, for example `1.1.0`. The workflow sets the patch to one more than the highest `v<versionName>.N` release, or 0 for the first, so releases go 1.1.0, 1.1.1, ... Raising `versionName` starts a new series at .0. Releases up to v1.0.15 used the build number as the last part instead.
 - `versionCode` is the run number of the Android Release APK workflow, so each release has a higher one and installs over the last.
-- Every push to `main` builds a signed APK and publishes release `v<version>` with the universal APK and per-ABI APKs.
+- Every push to `main` builds a signed APK and publishes release `v<version>` with the universal APK and per-ABI APKs. The release description is the install line, the commit, and that version's section of `CHANGELOG.md` (the commit subject when there is none).
+- A push that only changes `.md` files or `docs/` builds nothing and publishes no release.
 - Signing uses the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The build fails with a clear message if one is missing.
 
 ## Upstream sync

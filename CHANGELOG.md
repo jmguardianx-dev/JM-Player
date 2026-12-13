@@ -1,6 +1,22 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Every release below came out on 12 December 2026. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 1.1.1 (13 December 2026)
+
+The Playing tab is gone. It was the same player as the pop-up one, drawn a little differently, so the app had two versions of one screen. Now there are two tabs, Queues and Library, and the player is the pop-up you get from the mini player at the bottom. When you open the app and something was playing before, it starts with the player already up; swipe it down and the Queues tab is underneath. With nothing played before, it opens on Library.
+
+The listening history button is gone from the top of Library, because it only works with a YouTube sign-in.
+
+Searching inside the player's queue no longer pushes the play and pause controls up above the keyboard. They hide while you search and come back when you close it.
+
+Playing a song from a queue that isn't the playing one, in the Queues tab, switches over in one go. Before, the old queue showed for a moment under the new queue's name and then jumped.
+
+The sort you pick in Library now sticks and covers every tab. Date added or date modified orders folders, artists and albums by their newest song, and the name sorts order them by name, where before only the Songs list followed the sort and the rest stayed A to Z. Library also reopens on whichever tab you had open last.
+
+Songs on a YouTube artist page that aren't on your phone should start sooner. The app now asks YouTube for the song as soon as you tap it, while the queue is still being set up, and the check for a copy on your phone no longer waits for a fresh scan of your library. I couldn't time this against YouTube from where it was built, so it needs checking on the phone.
+
+New app icon: a black music note on white.
 
 ## 1.1.0 (12 December 2026)
 

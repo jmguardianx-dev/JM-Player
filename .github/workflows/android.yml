@@ -9,6 +9,10 @@ name: Android Release APK
 on:
   push:
     branches: [main]
+    # A push that only touches pages (README, changelog, notes, images) builds nothing.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -235,7 +239,9 @@ jobs:
             echo
             echo "Commit: $sha"
             echo
-            echo "$(git log -1 --format='%s')"
+            # The version's own section of CHANGELOG.md when it has one, else the commit subject.
+            notes=$(awk -v v="## $VERSION " 'index($0, v) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md 2>/dev/null | sed '/./,$!d')
+            if [ -n "$notes" ]; then echo "$notes"; else echo "$(git log -1 --format='%s')"; fi
           } > release-notes.md
           gh release create "v$VERSION" dist/*.apk \
             --title "JM Player $VERSION" \

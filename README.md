@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/jm-logo.png" alt="JM Player logo" width="180" />
+<img src="docs/images/logo.png" alt="JM Player logo" width="160" />
 
 # JM Player
 
@@ -10,64 +10,89 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/jmguardianx-dev/JM-Player/android.yml?branch=main&style=for-the-badge&labelColor=0d1117&label=build)](https://github.com/jmguardianx-dev/JM-Player/actions/workflows/android.yml)
 [![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
+**[Download the latest APK](https://github.com/jmguardianx-dev/JM-Player/releases/latest)** · [Changelog](CHANGELOG.md) · [Plan](SCOPE.md)
+
 </div>
 
-JM Player is a personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord), rebuilt around a local library of FLAC files. It keeps BitChord's Apple Music-style design and its audio engine, removes the streaming side, and adds the library and queue tools of Musicolet.
+JM Player is a personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord), rebuilt around a library of FLAC files on the phone. It keeps BitChord's Apple Music-style design and its audio engine, drops the streaming side, and adds the library and queue tools I liked in Musicolet.
 
-It is built for one person's phone and installed by APK, not from the Play Store.
+It's built for one phone and installed from an APK, not the Play Store.
 
-## Download
+## Install
 
-Get the latest APK from the [Releases](https://github.com/jmguardianx-dev/JM-Player/releases/latest) page:
+From the [latest release](https://github.com/jmguardianx-dev/JM-Player/releases/latest), download:
 
 - `JMPlayer-v…_arm64-v8a.apk` for most phones
-- `JMPlayer-v….apk` (universal) if unsure
+- `JMPlayer-v….apk` (universal) if you're not sure
 
-Allow "Install unknown apps" for the app you open it with. JM Player installs alongside BitChord (it has its own app ID, `com.jmplayer.app`). Every build is signed with the same key, so new versions install over old ones without losing data.
+Allow "Install unknown apps" for whatever you open it with. JM Player has its own app ID (`com.jmplayer.app`), so it installs next to BitChord and leaves it alone. Every release is signed with the same key, so a new version installs over the old one and keeps your queues, playlists and settings.
 
-To update, use **Settings > Miscellaneous > Check for updates**. JM Player never checks on its own.
+To update, tap **Settings > Miscellaneous > Check for updates**. The app never checks by itself.
 
-## What it does
+## The app
 
-**Kept from BitChord**
-- Apple Music-style interface, glass effects, animations and haptics
-- Lossless FLAC and DSD playback, bit-perfect USB output, EQ, gapless playback, crossfade and Automix
-- Synced lyrics, motion artwork, listening stats and Replay, Android Auto, home-screen widgets
+The bottom bar has two tabs, Queues and Library. The player is BitChord's full-screen player, pulled up from the mini player; when there's something to resume, the app opens with it already up.
 
-**Added or planned** (see [SCOPE.md](SCOPE.md) for the full plan)
-- Folders-first local library; only the music folders you choose are scanned
-- Full-length Musicolet-style queues: several saved queues, queue switcher, A-B repeat
-- M3U import and export, auto playlists, rule playlists and smart re-mapping
-- Sidecar `.lrc` lyrics, lyrics editor and embed, tag editor, library health check, duplicate finder
-- ReplayGain, EQ per output device, 32-bit float output on wired and USB
-- Plain `.zip` backups you can read outside the app
-- Crash logs kept on the phone, with **Export crash logs** in Settings. Nothing is sent anywhere.
+### Player
 
-**Removed:** YouTube Music, Spotify, JioSaavn, account sign-in, Discord, Listen Together, Google Drive backup, Chromecast, network shares, Android TV and Wear OS. Online access is limited to lyrics and artwork, off until switched on.
+Artwork read from the file at full resolution, synced lyrics, motion art, EQ, crossfade and Automix, all as BitChord does them. Added: A-B repeat, and tapping the lyric line being sung loops that line. The sleep timer can stop after a number of songs as well as after a set time.
+
+### Queues
+
+Playing a folder, album or playlist queues every song in it, not a 25-song window. Each one you play is kept as its own saved queue (up to 20) with its place, so you can go back to where you were. The Queues tab lets you look through any of them, search it, drag songs around and remove them without switching playback, then switch over when you want.
+
+### Library
+
+Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. A refresh button re-reads tags you changed in another app.
+
+### Search
+
+Search looks only at your own songs, and tapping a result plays it next without throwing your queue away.
+
+### YouTube artist pages
+
+These still work when you tap an artist in the player. A song there that you already have plays your own file instead of YouTube's stream, and the page ends with the artist's songs from your phone.
+
+### Sound
+
+32-bit float output by default on wired headphones and USB DACs, ReplayGain from FLAC tags, and a separate EQ for each output (speaker, each pair of headphones, the car).
+
+### Headset buttons
+
+One press plays or pauses, two skip, three go back, four or more fast-forward. Each count can be changed in Settings.
+
+<!-- Screenshots go in docs/images/screens/ and are listed here. -->
+
+## What's gone
+
+YouTube Music browsing, Spotify, JioSaavn, account sign-in, listening history, Discord, Listen Together, Google Drive backup, Chromecast, network shares, Android TV and Wear OS. Crash logs stay on the phone until you export them from Settings.
 
 ## Progress
 
 | Phase | | Status |
 | --- | --- | --- |
 | 1 | Foundation: app identity, signed builds, upstream sync, crash logs, update check | Done |
-| 2 | Offline build: streaming removed, local library home, folders first | Next |
-| 3 | Queues | Planned |
-| 4 | Playlists and backup | Planned |
-| 5 | Lyrics and library tools | Planned |
+| 2 | Offline build, music folders, 32-bit float, ReplayGain, EQ per output | Done |
+| 3 | Queues, saved queues, A-B repeat, sleep after N songs, headset buttons, main tabs, file actions | Done |
+| 4 | Playlists and backup (M3U, auto and rule playlists, plain `.zip` backups) | Next |
+| 5 | Lyrics and library tools (`.lrc` files, lyrics editor, tag editor, duplicates) | Planned |
 | 6 | Artwork | Planned |
 | 7 | Android Auto cleanup | Planned |
 
-## How it is built
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Builds:** every push to `main` builds a signed APK in GitHub Actions and publishes it as a release. No PC setup is needed.
-- **BitChord updates:** once a week a workflow merges BitChord's latest release. If it merges and builds, a new APK is released. If not, a pull request lists what clashes, and the current version stays as it is.
-- **Changes log:** [JM_CHANGES.md](JM_CHANGES.md) lists every change to BitChord's code, so merges know what to keep.
-- **Testing:** each build is checked on the phone against [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
+## How it's built
+
+Every push to `main` builds a signed APK in GitHub Actions and publishes it as a release, with that version's notes taken from the changelog. No PC setup is needed.
+
+Once a week a workflow merges BitChord's latest release. If it builds, a new APK goes out; if not, a pull request lists what clashes and nothing changes. [JM_CHANGES.md](JM_CHANGES.md) lists every change made to BitChord's code, so a merge knows what to keep.
+
+Each build is checked on the phone against [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
 
 ## Credits and licence
 
-JM Player is based on [BitChord](https://github.com/kushagrasinghx/BitChord) by Kushagra Singh and its contributors. All credit for the original app, design and audio engine goes to them. Lyrics come from the providers BitChord supports, including [LRCLIB](https://lrclib.net).
+JM Player is based on [BitChord](https://github.com/kushagrasinghx/BitChord) by Kushagra Singh and its contributors, who made the original app, its design and its audio engine. Lyrics come from the providers BitChord supports, including [LRCLIB](https://lrclib.net).
 
-JM Player is not affiliated with BitChord, Google, YouTube, Apple, Spotify or Musicolet.
+JM Player isn't affiliated with BitChord, Google, YouTube, Apple, Spotify or Musicolet.
 
-Like BitChord, it is free software under the [GNU General Public License v3.0](LICENSE).
+Like BitChord, it's free software under the [GNU General Public License v3.0](LICENSE).
