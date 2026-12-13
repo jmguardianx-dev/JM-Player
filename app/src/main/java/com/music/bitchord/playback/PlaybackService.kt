@@ -9711,7 +9711,7 @@ class PlaybackService : MediaLibraryService() {
             val rootParams = LibraryParams.Builder()
                 .setExtras(rootExtras)
                 .build()
-            scope.launch(Dispatchers.IO) {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) scope.launch(Dispatchers.IO) { // JM: no YouTube home fetch for the car
                 try {
                     cachedHomeFeed()
                 } catch (_: Exception) {}
@@ -9728,6 +9728,9 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future(Dispatchers.IO) {
+            com.music.bitchord.jmplayer.JmAutoBrowse.children(this@PlaybackService, parentId, MEDIA_ROOT_ID, MEDIA_RECENTS_ID)?.let { node -> // JM: local-only Auto menu
+                return@future LibraryResult.ofItemList(ImmutableList.copyOf(paginate(jmAutoItems(node), page, pageSize)), LibraryParams.Builder().setExtras(buildContentStyleBundle(CONTENT_STYLE_LIST_ITEM_HINT_VALUE, CONTENT_STYLE_LIST_ITEM_HINT_VALUE)).build())
+            }
             val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID
             val items: List<MediaItem> = when (parentId) {
                 MEDIA_ROOT_ID -> listOf(
@@ -9917,6 +9920,7 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = scope.future(Dispatchers.IO) {
+            com.music.bitchord.jmplayer.JmAutoBrowse.title(mediaId)?.let { return@future LibraryResult.ofItem(createFolderItem(mediaId, it), null) } // JM: local-only Auto menu
             if (mediaId.startsWith("auto-browse:")) {
                 val selection = runCatching { autoBrowseSelection(mediaId) }.getOrNull()
                 if (selection != null) {
@@ -10113,6 +10117,7 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     if (CastController.state.value.casting || castPlayback.active) return@withContext null
+                    com.music.bitchord.jmplayer.JmAutoBrowse.beforePlay(player, context.source) // JM: keep the playing queue
                     val token = BoundedContextRequests.put(
                         BoundedContextRequests.Request(
                             songs = context.page.songs,
@@ -10194,7 +10199,7 @@ class PlaybackService : MediaLibraryService() {
                         val songs = if (!cached.isNullOrEmpty()) {
                             cached
                         } else {
-                            try {
+                            com.music.bitchord.jmplayer.JmAutoBrowse.search(this@PlaybackService, searchQuery) ?: try { // JM: "play ..." in the car finds the phone's songs
                                 withTimeoutOrNull(3000L) {
                                     YtMusicRepository.search(searchQuery, SearchFilter.SONGS).getOrNull()
                                         ?.mapNotNull { if (it is SearchResult.Track) it.song else null }
@@ -10369,6 +10374,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun searchAll(query: String): Pair<List<Song>, List<BrowseItem>> {
         val safeQuery = query.trim().take(MAX_AUTO_SEARCH_QUERY_CHARS)
         if (safeQuery.isEmpty()) return emptyList<Song>() to emptyList()
+        com.music.bitchord.jmplayer.JmAutoBrowse.search(this, safeQuery)?.let { return it to emptyList() } // JM: search the phone only
         val results = try {
             withTimeoutOrNull(3_500L) {
                 YtMusicRepository.search(safeQuery, SearchFilter.ALL).getOrNull()
@@ -10512,6 +10518,15 @@ class PlaybackService : MediaLibraryService() {
                     .build(),
             )
             .build()
+
+    // JM: rows for JmAutoBrowse's local-only Auto menu
+    private fun jmAutoItems(node: com.music.bitchord.jmplayer.JmAutoBrowse.Node): List<MediaItem> = when (node) {
+        is com.music.bitchord.jmplayer.JmAutoBrowse.Folders -> node.entries.map { createFolderItem(it.id, it.title, it.subtitle, it.type) }
+        is com.music.bitchord.jmplayer.JmAutoBrowse.Songs -> {
+            node.songs.forEach { songCache[it.videoId] = it }
+            autoBrowseItems(node.songs, node.source, cookie = null)
+        }
+    }
 
     private fun createInfoItem(mediaId: String, title: String, subtitle: String? = null): MediaItem =
         MediaItem.Builder()

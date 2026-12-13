@@ -37,7 +37,8 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Release 1.2.0 = Phase 5 done: Bluetooth codec in the output picker, sidecar `.lrc`, lyrics order and offline lyrics store, Embed and Fetched lyrics review, Embed .lrc files, lyrics editor, tag editor, library health check, duplicate finder (Settings > Local music, and the song menu for FLACs). Song-file writes now go into the file itself (MediaStore keeps its entry) via `JmTagWriter`.
 - Release 1.2.1: one search button on the Library page, Import data (JSON) and Restore a backup ask which parts to bring back, genre auto playlists removed (old ones deleted), multi-select on Library and folder pages (Edit tags, Delete, Play next, Add to a queue, Add to playlist).
 - Release 1.2.2: Phase 6 artwork (JmOnline, JmMotionArt, JmArtwork, JmHls), Settings regrouped into named cards, BitChord name removed from user-visible text, embed-write fix, crash logs copied to Download, genre playlists no longer auto-deleted (1.2.1 launch crash suspected, unconfirmed). 
-- Next: Phase 7 (Android Auto cleanup). Write each batch's CHANGELOG section under "## Next release" and rename it to the version when releasing (release notes are read from `## <version> `). See `JM_CHANGES.md` for every hook.
+- Phase 7 (Android Auto cleanup) done on the branch, waiting for the next release: `JmAutoBrowse` gives the car a local-only menu and search.
+- Next: whatever the owner asks for; SCOPE.md has no phase after 7. Write each batch's CHANGELOG section under "## Next release" and rename it to the version when releasing (release notes are read from `## <version> `). See `JM_CHANGES.md` for every hook.
 
 ## Code notes
 

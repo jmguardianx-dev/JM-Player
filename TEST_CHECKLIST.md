@@ -168,6 +168,16 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Embed lyrics for the playing song: it's marked embedded only after the song changes and the words are in the file (check in another player)
 - [ ] Old Genre: playlists are left alone at start and can be deleted by hand
 
+## Phase 7 additions (Android Auto)
+
+- [ ] Android Auto (Unknown sources on): the menu shows Folders, Playlists, Albums, Artists and Saved queues, nothing from YouTube
+- [ ] Folders, Albums and Artists list the same entries as the Library's tabs; a folder outside the chosen music folders is not there
+- [ ] Open an album and pick the third song: it plays from there with the album as the queue
+- [ ] Playlists: Liked and an auto playlist open; a song whose file was deleted isn't listed
+- [ ] Saved queues: the playing queue isn't listed; pick a song in another one, then check the phone's Queues tab: the old playing queue is still there with its place, and no duplicate of the one picked
+- [ ] Search in the car (typed and "play <song> on JM Player") finds phone songs only
+- [ ] The lyric line still shows under the song title while it plays
+
 ## 1.2.1 additions
 
 - [ ] Library page: one search button in the top bar; album and folder pages still have their own "search this list"

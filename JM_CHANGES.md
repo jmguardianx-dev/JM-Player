@@ -83,6 +83,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmOnline.kt` | Phase 6. Use the internet (off on fresh installs, on for upgrades) and Wi-Fi only; `allowed()` / `blocked()` gate lyrics and artwork fetches |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHls.kt` | Phase 6. Minimal HLS reader: picks an H.264 rendition up to 1080p and lists init map and segments so a clip is saved as one file. Tests: `JmHlsTest.kt` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmMotionArt.kt` | Phase 6. Permanent motion art store in `JM Player/Cache/Motion art` (app folder without All files access), index `files/jm_motion_art.json`, one file per album, per-song files only when different, SHA-256 dedupe, 7-day re-check on play, daily background check (Wi-Fi + charging, WorkManager), replace only after full download. Apple, Tidal, community; no Spotify |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmAutoBrowse.kt` | Phase 7. Android Auto's local-only menu: Folders, Playlists, Albums, Artists (`LocalGroups` over `JmLocalLibrary.songs`, root `local:all` like the Library), Saved queues (all but the playing one, played under their own key). Local search; keeps the playing queue before the car replaces it |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmArtwork.kt` | Phase 6. Download for offline (motion art, folder `cover.jpg`, lyrics into the store; Wi-Fi only, skips what's saved), `JmOnlineRows`, `JmArtworkRows` |
 
 ## Hooks into BitChord files
@@ -202,6 +203,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/res/values*/strings.xml`, `sharedUi/.../composeResources/values*/strings.xml` | "BitChord" replaced by "JM Player" in user-visible strings (not the Music/BitChord download folder, the official Listen Together server or tester text) | 1.2.2 |
 | `ReplayStories.kt`, `ReplayYearStories.kt`, `ReplayPoster.kt`, `LyricsShareCard.kt`, `ReplayShareSheet.kt`, `LyricsShareVideo.kt`, `data/stats/Backup.kt` | Brand text and share folders say JM Player | 1.2.2 |
 | `app/src/main/res/drawable/ic_logo.xml`, `sharedUi/.../drawable/ic_logo.xml` | The music note instead of the BitChord mark (share cards, Replay, onboarding) | 1.2.2 |
+| `app/src/main/java/com/music/bitchord/playback/PlaybackService.kt` | Android Auto: `onGetChildren` asks `JmAutoBrowse.children` first (local-only menu, rows built by the new `jmAutoItems` helper); `onGetItem` answers `jm:` ids through `JmAutoBrowse.title`; `searchAll` and the search-query branch of `resolveMediaItems` use `JmAutoBrowse.search`; `onSetMediaItems` calls `JmAutoBrowse.beforePlay` so the playing queue is saved first; `onGetLibraryRoot` skips the YouTube home fetch. All fall back to BitChord's code when `JmOffline.ENABLED` is off | 7 |
 
 ## Versioning and releases
 
@@ -227,4 +229,4 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 - Other BitChord text in the app (about 30 strings mention "BitChord") is unchanged; Phase 2 removes most of the features they belong to.
 - The notification icon is still BitChord's. The alternative launcher icons are BitChord's too; their Settings row is hidden.
 - Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
-- Voice search ("Play … on JM Player", `MEDIA_PLAY_FROM_SEARCH`) still goes through BitChord's search; Phase 7 (Android Auto cleanup) makes it local.
+- Voice search on the phone itself ("Play … on JM Player" through the Assistant, `MEDIA_PLAY_FROM_SEARCH` into MainActivity) still goes through BitChord's YouTube search. In the car it is local since Phase 7.

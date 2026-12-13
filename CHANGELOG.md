@@ -2,6 +2,20 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.2.2 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+### Android Auto, local only (Phase 7)
+
+The car's browse menu now lists Folders, Playlists, Albums, Artists and Saved queues, all from the phone. The YouTube sections (Quick picks, Recents, Liked, the sign-in prompt and More) are gone, and JM Player no longer loads the YouTube home feed when the car connects.
+
+- Folders, Albums and Artists match the Library's tabs, and only cover your chosen music folders.
+- Playlists include Liked, auto and rule playlists. Songs whose file is gone are left out.
+- Saved queues lists every queue except the one playing. Picking a song in one carries on that queue from that song, rather than making a copy.
+- Starting a list from the car now keeps the queue that was playing as a saved queue, the same as a tap in the app does. Before this, a queue replaced from the car lost its latest position.
+- Search in the car, typed or spoken ("play ... on JM Player"), looks through the phone's songs only.
+
+The synced lyric line in place of the artist name works as before. Android Auto only shows apps from the Play Store until you turn on Unknown sources once in Android Auto's developer settings.
+
 ## 1.2.2 (13 December 2026)
 
 ### Motion art, covers and Download for offline (Phase 6)
