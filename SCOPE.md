@@ -72,20 +72,21 @@ The local library becomes the home screen, with folders as the main way in.
 
 ### Library tools
 
-**Library health check.** One screen that scans the library and lists what needs fixing. Each check is a filter you can switch on or off, and filters can be combined (for example Malayalam folder + no lyrics).
+**Library health check.** One screen that scans the library and shows a health score and how many songs each check finds, grouped into Sound quality, Lyrics, Artwork and Tags. A check opens its songs, which a search box narrows by title, artist, album, folder or genre (for example no lyrics + Malayalam).
 
+- Sound quality, as Fakin' The Funk checks it (that app is closed source, so this is JM Player's own version): files made from an MP3 or AAC (spectrum cut-off), maybe from a 320 kbps file, hi-res made from CD quality, 24-bit files with only 16 bits used, lossy files cut lower than their bitrate, files that don't play to the end. Each song shows its spectrum and a spectrogram.
 - No lyrics, or lyrics without timing
 - No cover, or cover below a chosen size (for example under 500 px)
 - Missing tags: artist, album, genre, year, track number
 - No ReplayGain tags
 - Possible duplicates
-- Narrow by folder, artist, album or genre
+- Narrow by title, artist, album, folder or genre
 
 From the results you can open the tag editor, fetch lyrics or covers, or select many songs and fix them together.
 
 **Tag editor.** Edits title, artist, album artist, album, genre, year, track number and cover, for one song or many at once. Every change is written into the FLAC file, never into an app-only database.
 
-**Duplicate finder.** Finds the same song saved more than once, matched by title + artist + duration, with file-name matches as a hint. Shows each group side by side with format, bit depth, size and folder, so you keep the best copy. Nothing is deleted without confirmation.
+**Duplicate finder.** Finds the same song saved more than once, matched by title + artist + duration, with file-name matches as a hint. Shows each group side by side with format, bit depth, sample rate, size, folder and sound quality verdict, so you keep the best copy (a FLAC made from an MP3 doesn't count as the best). Shows how much space the extra copies take; a copy, or every copy but the best, is deleted only after confirmation.
 
 ## Playback and queues
 

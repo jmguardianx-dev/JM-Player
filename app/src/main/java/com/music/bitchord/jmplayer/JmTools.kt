@@ -173,7 +173,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
         when (tool) {
             is JmTools.Tool.Tags -> JmTagEditor(tool.songs, onDone = done)
             is JmTools.Tool.EditLyrics -> JmLyricsEditor(tool.song, controller, viewModel, onDone = done)
-            is JmTools.Tool.EmbedOne -> JmEmbedOneDialog(tool.entry, onDone = done)
+            is JmTools.Tool.EmbedOne -> JmLyricsCompareScreen(tool.entry, onDone = done)
             JmTools.Tool.Review -> JmLyricsReview(onDone = done)
             JmTools.Tool.EmbedLrc -> JmEmbedLrcScreen(onDone = done)
             JmTools.Tool.Health -> JmHealthScreen(onDone = done)

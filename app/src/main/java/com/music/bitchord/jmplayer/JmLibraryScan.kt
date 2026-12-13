@@ -25,6 +25,8 @@ object JmLibraryScan {
         /** Null for files that aren't FLAC: only what MediaStore says is known about them. */
         val info: JmFlacTags.Info?,
         val lyrics: Lyrics,
+        /** The file's date, so a kept sound quality result can be matched to it. */
+        val modified: Long = 0L,
     ) {
         val name: String get() = path.substringAfterLast('/')
         val folder: String get() = path.substringBeforeLast('/', "").substringAfterLast('/')
@@ -73,7 +75,7 @@ object JmLibraryScan {
             own != null || side != null -> Lyrics.UNTIMED
             else -> Lyrics.NONE
         }
-        return Item(song, path, file.length(), seconds(song.durationText), info, lyrics)
+        return Item(song, path, file.length(), seconds(song.durationText), info, lyrics, file.lastModified())
     }
 
     internal fun unknown(s: String?): Boolean = s.isNullOrBlank() || s.equals("<unknown>", true) || s.equals("unknown artist", true)
@@ -156,19 +158,46 @@ object JmDupes {
 
     /** The copy to keep first: lossless, then more bits, a higher rate, a bigger file. */
     fun best(items: List<JmLibraryScan.Item>): JmLibraryScan.Item? = items.maxWithOrNull(
-        compareBy<JmLibraryScan.Item>({ it.lossless }, { it.info?.bits ?: 0 }, { it.info?.rate ?: 0 }, { !looksLikeCopy(it.name) }, { it.size }),
+        compareBy<JmLibraryScan.Item>(
+            { it.lossless },
+            // A FLAC made from an MP3 is no better than the MP3.
+            { JmQuality.resultFor(it)?.verdict.let { v -> v != JmQualityMath.Verdict.LOSSY && v != JmQualityMath.Verdict.UPSAMPLED } },
+            { it.info?.bits ?: 0 }, { it.info?.rate ?: 0 }, { !looksLikeCopy(it.name) }, { it.size },
+        ),
     )
 }
 
 /** The library health check's checks (SCOPE.md, Library health check). */
 object JmHealth {
-    enum class Issue { NO_LYRICS, UNTIMED_LYRICS, NO_COVER, SMALL_COVER, NO_ARTIST, NO_ALBUM, NO_GENRE, NO_YEAR, NO_TRACK, NO_REPLAYGAIN, DUPLICATE }
+    enum class Issue {
+        LOSSY_SOURCE, MAYBE_LOSSY, UPSAMPLED, PADDED_BITS, WRONG_BITRATE, DAMAGED,
+        NO_LYRICS, UNTIMED_LYRICS, NO_COVER, SMALL_COVER, NO_ARTIST, NO_ALBUM, NO_GENRE, NO_YEAR, NO_TRACK, NO_REPLAYGAIN, DUPLICATE,
+    }
+
+    /** The sound quality issues, from [JmQuality]'s check. */
+    val QUALITY = setOf(Issue.LOSSY_SOURCE, Issue.MAYBE_LOSSY, Issue.UPSAMPLED, Issue.PADDED_BITS, Issue.WRONG_BITRATE, Issue.DAMAGED)
+
+    /** What a sound quality result says is wrong. */
+    fun qualityIssues(r: JmQuality.Result?): Set<Issue> {
+        r ?: return emptySet()
+        val out = HashSet<Issue>()
+        when (r.verdict) {
+            JmQualityMath.Verdict.LOSSY -> out += Issue.LOSSY_SOURCE
+            JmQualityMath.Verdict.MAYBE_LOSSY -> out += Issue.MAYBE_LOSSY
+            JmQualityMath.Verdict.UPSAMPLED -> out += Issue.UPSAMPLED
+            JmQualityMath.Verdict.WRONG_BITRATE -> out += Issue.WRONG_BITRATE
+            else -> Unit
+        }
+        if (r.padded == true) out += Issue.PADDED_BITS
+        if (r.damaged) out += Issue.DAMAGED
+        return out
+    }
 
     enum class Narrow { FOLDER, ARTIST, ALBUM, GENRE }
 
     /** What is wrong with [item]. Files that aren't FLAC are only checked for what MediaStore says. */
-    fun issues(item: JmLibraryScan.Item, coverMin: Int, duplicate: Boolean): Set<Issue> {
-        val out = HashSet<Issue>()
+    fun issues(item: JmLibraryScan.Item, coverMin: Int, duplicate: Boolean, quality: JmQuality.Result? = null): Set<Issue> {
+        val out = HashSet<Issue>(qualityIssues(quality))
         val info = item.info
         if (JmLibraryScan.unknown(item.artist)) out += Issue.NO_ARTIST
         if (JmLibraryScan.unknown(item.album)) out += Issue.NO_ALBUM
@@ -190,6 +219,13 @@ object JmHealth {
         if (info.get("TRACKNUMBER") == null) out += Issue.NO_TRACK
         if (info.get("REPLAYGAIN_TRACK_GAIN") == null && info.get("R128_TRACK_GAIN") == null) out += Issue.NO_REPLAYGAIN
         return out
+    }
+
+    /** Whether [item]'s title, artist, album, genre or folder contains [text]. */
+    fun search(item: JmLibraryScan.Item, text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return true
+        return listOf(item.title, item.artist, item.album, item.genre, item.folderPath).any { it.contains(t, ignoreCase = true) }
     }
 
     /** Whether [item] has the chosen issues ([all]: every one; otherwise any), within [narrow] matching [text]. */

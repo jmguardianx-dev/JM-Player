@@ -2,6 +2,33 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.2.3 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+### Sound quality check
+
+The library health check can now look at the sound inside each file, the way Fakin' The Funk does. Fakin' The Funk is closed source, so this is JM Player's own version of its method: it decodes a dozen short stretches across each song and looks for the hard edge an MP3 or AAC leaves when it throws the top frequencies away. It finds:
+
+- FLACs made from an MP3 or AAC, with the bitrate they most likely came from (a cut at 16 kHz is about 128 kbps)
+- FLACs maybe made from a 320 kbps file (cut at 19.5 to 20.5 kHz). Some masters are cut there on purpose, so these are a separate, softer list
+- Hi-res files (88.2 kHz and up) made from CD quality: nothing above 22 kHz
+- 24-bit files with only 16 bits used
+- MP3s and other lossy files cut lower than their bitrate says
+- Files that can't be read to the end
+
+Start it from Library health > Sound quality > Check sound quality. It runs in the background, two songs at a time, and keeps its results, so next time only new or changed songs are checked. Opening a song shows the verdict in plain words, its format, rate and bit depth, where its sound stops, the averaged spectrum with the cut-off marked, and a spectrogram.
+
+### Library health, duplicates and fetched lyrics redesigned
+
+The three screens now look like the rest of the app's best parts and like Apple Music: a large title that shrinks into the bar as you scroll, grouped rounded cards, coloured icons, artwork on every song, and pages that slide in and out.
+
+- **Library health** opens on a health score ring and the number of songs, then every check grouped into Sound quality, Lyrics, Artwork and Tags with how many songs it finds (a green None when it finds nothing). A check opens its songs, with a search box for title, artist, album, folder or genre. Tap Select (or hold a song) to pick several; Edit tags, Fetch lyrics and Fetch covers slide up from the bottom. The old way of combining two checks with Any or All is gone; open one check and search within it instead.
+- **Duplicates** shows how many songs are saved more than once and how much space the extra copies take. Each song is a card with every copy's format, bit depth, rate, size, folder and sound quality, and the best copy has a star. Keep the best, delete the rest asks once for the whole group; deleted copies fold away.
+- **Fetched lyrics** shows each song's cover, what kind of lyrics were fetched, and what the file holds now. Tapping one opens Compare lyrics.
+
+### Compare lyrics before embedding
+
+Compare lyrics puts the lyrics in the file and the fetched ones side by side, lined up by time (or line by line when there's no timing), with the lines that differ highlighted. Above them: what kind of timing each has, how many lines, how many of the words match, and whether the fetched ones have better timing. You can also view just one side. Then Keep current or Use fetched; when the file has no lyrics, Add to file or Discard. Embed fetched lyrics in the song menu opens the same page.
+
 ## 1.2.3 (13 December 2026)
 
 ### Android Auto, local only (Phase 7)

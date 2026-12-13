@@ -1,26 +1,42 @@
 package com.music.bitchord.jmplayer
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,63 +48,80 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.screens.Chevron
+import com.music.bitchord.ui.screens.GROUP_INSET
 import kotlinx.coroutines.launch
 
-private val issueLabels = mapOf(
-    JmHealth.Issue.NO_LYRICS to R.string.jm_health_no_lyrics,
-    JmHealth.Issue.UNTIMED_LYRICS to R.string.jm_health_untimed,
-    JmHealth.Issue.NO_COVER to R.string.jm_health_no_cover,
-    JmHealth.Issue.SMALL_COVER to R.string.jm_health_small_cover,
-    JmHealth.Issue.NO_ARTIST to R.string.jm_health_no_artist,
-    JmHealth.Issue.NO_ALBUM to R.string.jm_health_no_album,
-    JmHealth.Issue.NO_GENRE to R.string.jm_health_no_genre,
-    JmHealth.Issue.NO_YEAR to R.string.jm_health_no_year,
-    JmHealth.Issue.NO_TRACK to R.string.jm_health_no_track,
-    JmHealth.Issue.NO_REPLAYGAIN to R.string.jm_health_no_rg,
-    JmHealth.Issue.DUPLICATE to R.string.jm_health_dupe,
+/** How each issue is shown: its name, glyph and colour. */
+internal class JmIssueLook(val label: Int, val icon: ImageVector, val tint: Color)
+
+internal val jmIssueLooks: Map<JmHealth.Issue, JmIssueLook> = mapOf(
+    JmHealth.Issue.LOSSY_SOURCE to JmIssueLook(R.string.jm_health_lossy, SfIcons.Waves, JmTint.Red),
+    JmHealth.Issue.MAYBE_LOSSY to JmIssueLook(R.string.jm_health_maybe_lossy, SfIcons.Waves, JmTint.Orange),
+    JmHealth.Issue.UPSAMPLED to JmIssueLook(R.string.jm_health_upsampled, SfIcons.GraphicEq, JmTint.Purple),
+    JmHealth.Issue.PADDED_BITS to JmIssueLook(R.string.jm_health_padded, SfIcons.BarChart, JmTint.Indigo),
+    JmHealth.Issue.WRONG_BITRATE to JmIssueLook(R.string.jm_health_wrong_bitrate, SfIcons.ShowChart, JmTint.Orange),
+    JmHealth.Issue.DAMAGED to JmIssueLook(R.string.jm_health_damaged, SfIcons.Warning, JmTint.Red),
+    JmHealth.Issue.NO_LYRICS to JmIssueLook(R.string.jm_health_no_lyrics, SfIcons.MusicOff, JmTint.Pink),
+    JmHealth.Issue.UNTIMED_LYRICS to JmIssueLook(R.string.jm_health_untimed, SfIcons.Notes, JmTint.Orange),
+    JmHealth.Issue.NO_COVER to JmIssueLook(R.string.jm_health_no_cover, SfIcons.Album, JmTint.Blue),
+    JmHealth.Issue.SMALL_COVER to JmIssueLook(R.string.jm_health_small_cover, SfIcons.Album, JmTint.Teal),
+    JmHealth.Issue.NO_ARTIST to JmIssueLook(R.string.jm_health_no_artist, SfIcons.Artist, JmTint.Indigo),
+    JmHealth.Issue.NO_ALBUM to JmIssueLook(R.string.jm_health_no_album, SfIcons.Album, JmTint.Blue),
+    JmHealth.Issue.NO_GENRE to JmIssueLook(R.string.jm_health_no_genre, SfIcons.Label, JmTint.Purple),
+    JmHealth.Issue.NO_YEAR to JmIssueLook(R.string.jm_health_no_year, SfIcons.Clock, JmTint.Teal),
+    JmHealth.Issue.NO_TRACK to JmIssueLook(R.string.jm_health_no_track, SfIcons.Reorder, JmTint.Gray),
+    JmHealth.Issue.NO_REPLAYGAIN to JmIssueLook(R.string.jm_health_no_rg, SfIcons.VolumeUp, JmTint.Green),
+    JmHealth.Issue.DUPLICATE to JmIssueLook(R.string.jm_health_dupe, SfIcons.ContentCopy, JmTint.Yellow),
 )
 
-private val narrowLabels = mapOf(
-    JmHealth.Narrow.FOLDER to R.string.jm_health_folder,
-    JmHealth.Narrow.ARTIST to R.string.jm_tag_artist,
-    JmHealth.Narrow.ALBUM to R.string.jm_tag_album,
-    JmHealth.Narrow.GENRE to R.string.jm_tag_genre,
+private val sections = listOf(
+    R.string.jm_health_sec_lyrics to listOf(JmHealth.Issue.NO_LYRICS, JmHealth.Issue.UNTIMED_LYRICS),
+    R.string.jm_health_sec_art to listOf(JmHealth.Issue.NO_COVER, JmHealth.Issue.SMALL_COVER),
+    R.string.jm_health_sec_tags to listOf(
+        JmHealth.Issue.NO_ARTIST, JmHealth.Issue.NO_ALBUM, JmHealth.Issue.NO_GENRE,
+        JmHealth.Issue.NO_YEAR, JmHealth.Issue.NO_TRACK, JmHealth.Issue.NO_REPLAYGAIN,
+    ),
 )
 
 private val coverSizes = listOf(300, 500, 1000)
 
+/** Issues that don't count against the score: a soft hint, and duplicates (their own page). */
+private val soft = setOf(JmHealth.Issue.MAYBE_LOSSY, JmHealth.Issue.DUPLICATE)
+
 /**
- * Library health check: the library against the checks the listener switches
- * on, narrowed by folder, artist, album or genre; from the results, the tag
- * editor, fetched lyrics or covers, for one song or many.
+ * Library health: a score for the whole library, then every check grouped
+ * into Sound quality, Lyrics, Artwork and Tags with how many songs each
+ * finds. A row opens its songs; from there, the tag editor, fetched lyrics
+ * or covers for one song or many, and for sound quality the song's spectrum.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun JmHealthScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { JmQuality.init(context.applicationContext) }
     val items by JmLibraryScan.items.collectAsStateWithLifecycle()
     val scanning by JmLibraryScan.progress.collectAsStateWithLifecycle()
-    val changes by JmFiles.changes.collectAsStateWithLifecycle()
-    var chosen by remember { mutableStateOf(setOf<JmHealth.Issue>()) }
-    var matchAll by remember { mutableStateOf(false) }
+    val quality by JmQuality.results.collectAsStateWithLifecycle()
+    val checking by JmQuality.progress.collectAsStateWithLifecycle()
     var coverMin by remember { mutableStateOf(500) }
-    var narrow by remember { mutableStateOf(JmHealth.Narrow.FOLDER) }
-    var narrowText by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(setOf<String>()) }
-    var working by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var covers by remember { mutableStateOf<List<Pair<JmLibraryScan.Item, JmFlacTags.Picture>>?>(null) }
-    var startChanges by remember { mutableStateOf(changes) }
+    var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
     LaunchedEffect(Unit) { if (JmLibraryScan.items.value == null) JmLibraryScan.scan(context.applicationContext) }
 
@@ -96,168 +129,402 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val dupes = remember(list) {
         JmDupes.groups(list, { it.title }, { it.artist }, { it.durationS }, { it.name }).flatMap { g -> g.members.map { it.path } }.toSet()
     }
-    val issues = remember(list, coverMin, dupes) { list.associate { it.path to JmHealth.issues(it, coverMin, it.path in dupes) } }
-    val results = remember(issues, chosen, matchAll, narrow, narrowText) {
-        list.filter { JmHealth.matches(it, issues[it.path].orEmpty(), chosen, matchAll, narrow, narrowText) }
+    val issues = remember(list, coverMin, dupes, quality) {
+        list.associate { it.path to JmHealth.issues(it, coverMin, it.path in dupes, JmQuality.resultFor(it)) }
+    }
+    val counts = remember(issues) { JmHealth.Issue.entries.associateWith { i -> issues.values.count { i in it } } }
+    val healthy = remember(issues) { issues.values.count { set -> set.none { it !in soft } } }
+    val checkable = remember(list) { list.filter(JmQuality::checkable) }
+    val checked = remember(checkable, quality) { checkable.count { JmQuality.resultFor(it) != null } }
+
+    JmPage(
+        title = stringResource(R.string.jm_health_title),
+        onClose = onDone,
+        actions = {
+            IconButton(enabled = scanning == null, onClick = { scope.launch { JmLibraryScan.scan(context.applicationContext) } }) {
+                Icon(SfIcons.Cached, stringResource(R.string.jm_health_rescan), tint = MaterialTheme.colorScheme.primary)
+            }
+        },
+    ) {
+        item(key = "hero") {
+            Box(Modifier.jmAppear(0).padding(top = 8.dp)) {
+                JmCard {
+                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val fraction = if (list.isEmpty()) 0f else healthy / list.size.toFloat()
+                        val ringColor = when {
+                            fraction >= 0.85f -> JmTint.Green
+                            fraction >= 0.6f -> JmTint.Yellow
+                            else -> JmTint.Orange
+                        }
+                        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+                            JmRing(if (scanning != null) 0f else fraction, ringColor, Modifier.fillMaxSize())
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                JmCount((fraction * 100).toInt(), MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.jm_health_healthy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Spacer(Modifier.width(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            val total by androidx.compose.animation.core.animateIntAsState(list.size, androidx.compose.animation.core.tween(900), label = "total")
+                            Text(
+                                stringResource(R.string.jm_health_songs, "%,d".format(total)),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            val attention = list.size - healthy
+                            Text(
+                                if (attention == 0) stringResource(R.string.jm_health_all_good) else stringResource(R.string.jm_health_need_look, attention),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            scanning?.let { (done, total2) ->
+                                Spacer(Modifier.height(8.dp))
+                                LinearProgressIndicator(
+                                    progress = { if (total2 == 0) 0f else done / total2.toFloat() },
+                                    modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                                )
+                                Text(stringResource(R.string.jm_health_reading, done, total2), style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sound quality
+        item(key = "sound") {
+            Column(Modifier.jmAppear(1).animateContentSize()) {
+                JmHeader(stringResource(R.string.jm_health_sec_sound))
+                JmCard {
+                    val found = JmHealth.QUALITY.filter { (counts[it] ?: 0) > 0 }
+                    found.forEachIndexed { i, issue ->
+                        if (i > 0) JmDivider(58.dp)
+                        IssueRow(issue, counts[issue] ?: 0) { open = issue }
+                    }
+                    if (found.isEmpty() && checked > 0 && checking == null) {
+                        JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_quality_all_fine),
+                            stringResource(R.string.jm_quality_checked, checked, checkable.size))
+                    }
+                    val run = checking
+                    if (found.isNotEmpty() || (checked > 0 && checking == null)) JmDivider(58.dp)
+                    if (run != null) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.jm_quality_checking, run.first, run.second), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { JmQuality.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
+                            }
+                            val p by animateFloatAsState(if (run.second == 0) 0f else run.first / run.second.toFloat(), label = "check")
+                            LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
+                        }
+                    } else {
+                        val fresh = checkable.size - checked
+                        when {
+                            checked == 0 -> JmRowShell(
+                                SfIcons.Waves, JmTint.Blue, stringResource(R.string.jm_quality_check),
+                                stringResource(R.string.jm_quality_check_sub, ((checkable.size * 0.15) / 60).toInt().coerceAtLeast(1), checkable.size),
+                                accent = true,
+                            ) { JmQuality.check(context.applicationContext, checkable) }
+                            fresh > 0 -> JmRowShell(SfIcons.Waves, JmTint.Blue, stringResource(R.string.jm_quality_new, fresh), null, accent = true) {
+                                JmQuality.check(context.applicationContext, checkable)
+                            }
+                            else -> JmRowShell(SfIcons.Cached, JmTint.Gray, stringResource(R.string.jm_quality_again), null, accent = true) {
+                                JmQuality.check(context.applicationContext, checkable, again = true)
+                            }
+                        }
+                    }
+                }
+                JmFooter(stringResource(R.string.jm_quality_footer))
+            }
+        }
+
+        sections.forEachIndexed { s, (header, list2) ->
+            item(key = "sec$header") {
+                Column(Modifier.jmAppear(2 + s)) {
+                    JmHeader(stringResource(header))
+                    JmCard {
+                        list2.forEachIndexed { i, issue ->
+                            if (i > 0) JmDivider(58.dp)
+                            IssueRow(issue, counts[issue] ?: 0, coverMin.takeIf { issue == JmHealth.Issue.SMALL_COVER }) { open = issue }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "dupes") {
+            Column(Modifier.jmAppear(6)) {
+                JmHeader(stringResource(R.string.jm_health_sec_dupes))
+                JmCard {
+                    JmRowShell(
+                        SfIcons.ContentCopy, JmTint.Yellow, stringResource(R.string.jm_health_dupe_row), null,
+                        value = (counts[JmHealth.Issue.DUPLICATE] ?: 0),
+                    ) { JmTools.show(JmTools.Tool.Duplicates) }
+                }
+            }
+        }
+    }
+
+    open?.let { issue ->
+        JmIssueList(
+            issue = issue,
+            items = list.filter { issue in issues[it.path].orEmpty() },
+            issues = issues,
+            coverMin = coverMin,
+            onCoverMin = { coverMin = it },
+            onDone = { open = null },
+        )
+    }
+}
+
+/** One check: its tile, its name, and how many songs it finds (a green "None" when it finds nothing). */
+@Composable
+private fun IssueRow(issue: JmHealth.Issue, count: Int, coverMin: Int? = null, onClick: () -> Unit) {
+    val look = jmIssueLooks.getValue(issue)
+    val title = if (coverMin != null) stringResource(R.string.jm_health_small_cover_n, coverMin) else stringResource(look.label)
+    JmRowShell(look.icon, if (count == 0) JmTint.Gray else look.tint, title, null, value = count, onClick = if (count > 0) onClick else null)
+}
+
+/** The standard tool row: tile, title and subtitle, then a count and a chevron. */
+@Composable
+internal fun JmRowShell(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String?,
+    value: Int? = null,
+    accent: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        JmIconTile(icon, tint)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (accent) FontWeight.Medium else FontWeight.Normal)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (value != null) {
+            if (value == 0) {
+                Text(stringResource(R.string.jm_health_none), style = MaterialTheme.typography.bodyLarge, color = JmTint.Green)
+            } else {
+                JmCount(value, MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClick != null && !accent) { Spacer(Modifier.width(4.dp)); Chevron() }
+    }
+}
+
+/**
+ * The songs one check finds: search, select, and act on them. A tap opens
+ * the tag editor, or for a sound quality check the song's spectrum.
+ */
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun JmIssueList(
+    issue: JmHealth.Issue,
+    items: List<JmLibraryScan.Item>,
+    issues: Map<String, Set<JmHealth.Issue>>,
+    coverMin: Int,
+    onCoverMin: (Int) -> Unit,
+    onDone: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val changes by JmFiles.changes.collectAsStateWithLifecycle()
+    var startChanges by remember { mutableStateOf(changes) }
+    var query by remember { mutableStateOf("") }
+    var selecting by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var working by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var covers by remember { mutableStateOf<List<Pair<JmLibraryScan.Item, JmFlacTags.Picture>>?>(null) }
+    var detail by remember { mutableStateOf<JmLibraryScan.Item?>(null) }
+    val look = jmIssueLooks.getValue(issue)
+
+    val shown = remember(items, query) {
+        items.filter { JmHealth.search(it, query) }
             .sortedWith(compareBy({ it.artist.lowercase() }, { it.album.lowercase() }, { it.title.lowercase() }))
     }
-    // After an edit from here, the songs shown are read again.
     LaunchedEffect(changes) {
         if (changes != startChanges) {
             startChanges = changes
-            JmLibraryScan.reread(results.map { it.path }.toSet())
+            JmLibraryScan.reread(shown.map { it.path }.toSet())
         }
     }
-    val picked = results.filter { it.path in selected }
+    val picked = shown.filter { it.path in selected }
+    val title = if (issue == JmHealth.Issue.SMALL_COVER) stringResource(R.string.jm_health_small_cover_n, coverMin) else stringResource(look.label)
 
-    covers?.let { found ->
-        JmCoverReview(found, onDone = { covers = null })
-        return
-    }
-
-    JmToolScreen(stringResource(R.string.jm_health), onDone, actions = {
-        TextButton(enabled = scanning == null && working == null, onClick = { scope.launch { JmLibraryScan.scan(context.applicationContext) } }) {
-            Text(stringResource(R.string.jm_health_rescan))
-        }
-    }) {
-        scanning?.let { (done, total) ->
-            LinearProgressIndicator(progress = { if (total == 0) 0f else done / total.toFloat() }, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(R.string.jm_health_reading, done, total), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
-        }
-        working?.let { (done, total) -> LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth()) }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        JmHealth.Issue.entries.forEach { issue ->
-                            val label = if (issue == JmHealth.Issue.SMALL_COVER) stringResource(R.string.jm_health_small_cover_n, coverMin)
-                            else stringResource(issueLabels.getValue(issue))
-                            FilterChip(
-                                selected = issue in chosen,
-                                onClick = { chosen = if (issue in chosen) chosen - issue else chosen + issue },
-                                label = { Text(label) },
-                            )
+    JmPage(
+        title = title,
+        onClose = onDone,
+        actions = {
+            TextButton(onClick = { selecting = !selecting; if (!selecting) selected = emptySet() }) {
+                Text(stringResource(if (selecting) R.string.jm_health_done else R.string.jm_health_select), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        bottomBar = {
+            AnimatedVisibility(
+                visible = selecting && picked.isNotEmpty(),
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 6.dp),
+                ) {
+                    working?.let { (d, t) -> LinearProgressIndicator(progress = { d / t.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        BarAction(SfIcons.LocalOffer, stringResource(R.string.jm_health_edit), enabled = true) {
+                            JmTools.show(JmTools.Tool.Tags(picked.map { it.song }))
                         }
-                    }
-                    if (JmHealth.Issue.SMALL_COVER in chosen) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            coverSizes.forEach { px ->
-                                FilterChip(selected = coverMin == px, onClick = { coverMin = px }, label = { Text(stringResource(R.string.jm_health_px, px)) })
+                        BarAction(SfIcons.Notes, stringResource(R.string.jm_health_fetch_lyrics), enabled = working == null) {
+                            val sources = if (AppSettings.syncedLyrics.value) AppSettings.lyricsSources.value else emptySet()
+                            if (sources.isEmpty()) {
+                                Toast.makeText(context, R.string.jm_health_lyrics_off, Toast.LENGTH_LONG).show()
+                                return@BarAction
+                            }
+                            val batch = picked
+                            scope.launch {
+                                var found = 0
+                                batch.forEachIndexed { i, item ->
+                                    working = i to batch.size
+                                    val result = runCatching {
+                                        LyricsRepository.lyrics(
+                                            item.song.videoId, item.title, item.artist, (item.durationS ?: 0) * 1000L, item.album.ifBlank { null },
+                                            sources, AppSettings.lyricsSourceOrder.value, prioritizeSyllableSync = true,
+                                        )
+                                    }.getOrNull()
+                                    if (result != null && result.lines.isNotEmpty()) {
+                                        found++
+                                        JmLyricsStore.fetched(item.song.localUri, item.title, item.artist, result)
+                                    }
+                                }
+                                working = null
+                                Toast.makeText(context, context.getString(R.string.jm_health_lyrics_found, found, batch.size), Toast.LENGTH_LONG).show()
+                                if (found > 0) JmTools.show(JmTools.Tool.Review)
                             }
                         }
-                    }
-                    if (chosen.size > 1) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = !matchAll, onClick = { matchAll = false }, label = { Text(stringResource(R.string.jm_health_any)) })
-                            FilterChip(selected = matchAll, onClick = { matchAll = true }, label = { Text(stringResource(R.string.jm_health_all)) })
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        JmHealth.Narrow.entries.forEach { n ->
-                            FilterChip(selected = narrow == n, onClick = { narrow = n }, label = { Text(stringResource(narrowLabels.getValue(n))) })
-                        }
-                    }
-                    OutlinedTextField(
-                        value = narrowText,
-                        onValueChange = { narrowText = it },
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.jm_health_narrow, stringResource(narrowLabels.getValue(narrow)))) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.jm_health_count, results.size, list.size),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = {
-                            selected = if (picked.size == results.size && results.isNotEmpty()) emptySet() else results.map { it.path }.toSet()
-                        }) {
-                            Text(stringResource(if (picked.size == results.size && results.isNotEmpty()) R.string.jm_health_select_none else R.string.jm_health_select_all))
+                        BarAction(SfIcons.Album, stringResource(R.string.jm_health_fetch_covers), enabled = working == null) {
+                            val batch = picked.filter { it.info != null }
+                            scope.launch {
+                                val found = ArrayList<Pair<JmLibraryScan.Item, JmFlacTags.Picture>>()
+                                batch.forEachIndexed { i, item ->
+                                    working = i to batch.size
+                                    JmCoverFetch.find(item.tag("ALBUMARTIST") ?: item.artist, item.album, item.title)?.let { found += item to it }
+                                }
+                                working = null
+                                if (found.isEmpty()) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
+                                else covers = found
+                            }
                         }
                     }
                 }
             }
-            items(results, key = { it.path }) { item ->
+        },
+    ) {
+        item(key = "search") { JmSearchField(query, { query = it }, stringResource(R.string.jm_health_search)) }
+        if (issue == JmHealth.Issue.SMALL_COVER) {
+            item(key = "sizes") {
+                JmSegmented(coverSizes.map { context.getString(R.string.jm_health_px, it) }, coverSizes.indexOf(coverMin).coerceAtLeast(0), { onCoverMin(coverSizes[it]) },
+                    Modifier.padding(vertical = 4.dp))
+            }
+        }
+        item(key = "count") {
+            Row(Modifier.fillMaxWidth().padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (selecting) stringResource(R.string.jm_health_selected, picked.size) else stringResource(R.string.jm_health_list_count, shown.size),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                )
+                if (selecting) {
+                    TextButton(onClick = {
+                        selected = if (picked.size == shown.size && shown.isNotEmpty()) emptySet() else shown.map { it.path }.toSet()
+                    }) {
+                        Text(stringResource(if (picked.size == shown.size && shown.isNotEmpty()) R.string.jm_health_select_none else R.string.jm_health_select_all))
+                    }
+                }
+            }
+        }
+        itemsIndexed(shown, key = { _, it -> it.path }) { index, item ->
+            val isOn = item.path in selected
+            Column(Modifier.animateItem().jmAppear(index + 2)) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { JmTools.show(JmTools.Tool.Tags(listOf(item.song))) }.padding(end = 16.dp, top = 4.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth()
+                        .combinedClickable(
+                            onClick = {
+                                when {
+                                    selecting -> selected = if (isOn) selected - item.path else selected + item.path
+                                    issue in JmHealth.QUALITY -> detail = item
+                                    else -> JmTools.show(JmTools.Tool.Tags(listOf(item.song)))
+                                }
+                            },
+                            onLongClick = { selecting = true; selected = selected + item.path },
+                        )
+                        .padding(horizontal = GROUP_INSET, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(
-                        checked = item.path in selected,
-                        onCheckedChange = { on -> selected = if (on) selected + item.path else selected - item.path },
-                    )
+                    AnimatedVisibility(selecting, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                        Box(Modifier.padding(end = 12.dp)) { JmCheck(isOn) }
+                    }
+                    JmArt(item.song.thumbnailUrl)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            listOf(item.artist.ifBlank { "?" }, item.folder).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            listOf(item.artist.ifBlank { "?" }, item.album.ifBlank { item.folder }).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            issues[item.path].orEmpty().sortedBy { it.ordinal }.joinToString(", ") { issue ->
-                                if (issue == JmHealth.Issue.SMALL_COVER) context.getString(R.string.jm_health_small_cover_n, coverMin)
-                                else context.getString(issueLabels.getValue(issue))
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                HorizontalDivider()
-            }
-        }
-        if (picked.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TextButton(onClick = { JmTools.show(JmTools.Tool.Tags(picked.map { it.song })) }) {
-                    Text(stringResource(R.string.jm_health_edit_n, picked.size))
-                }
-                TextButton(enabled = working == null, onClick = {
-                    val sources = if (AppSettings.syncedLyrics.value) AppSettings.lyricsSources.value else emptySet()
-                    if (sources.isEmpty()) {
-                        Toast.makeText(context, R.string.jm_health_lyrics_off, Toast.LENGTH_LONG).show()
-                        return@TextButton
-                    }
-                    val batch = picked
-                    scope.launch {
-                        var found = 0
-                        batch.forEachIndexed { i, item ->
-                            working = i to batch.size
-                            val result = runCatching {
-                                LyricsRepository.lyrics(
-                                    item.song.videoId, item.title, item.artist, (item.durationS ?: 0) * 1000L, item.album.ifBlank { null },
-                                    sources, AppSettings.lyricsSourceOrder.value, prioritizeSyllableSync = true,
-                                )
-                            }.getOrNull()
-                            if (result != null && result.lines.isNotEmpty()) {
-                                found++
-                                JmLyricsStore.fetched(item.song.localUri, item.title, item.artist, result)
+                        val others = issues[item.path].orEmpty().filter { it != issue }.sortedBy { it.ordinal }.take(3)
+                        val q = JmQuality.resultFor(item)
+                        if (others.isNotEmpty() || (issue in JmHealth.QUALITY && q != null)) {
+                            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (issue in JmHealth.QUALITY && q != null) {
+                                    val cut = q.cutoffHz
+                                    if (cut != null) JmPill(context.getString(R.string.jm_quality_khz, "%.1f".format(cut / 1000f)), look.tint, strong = true)
+                                    JmQualityMath.estimateKbps(cut)?.let { JmPill("≈ " + context.getString(R.string.jm_quality_kbps, it), look.tint) }
+                                }
+                                others.forEach { o -> JmPill(stringResource(jmIssueLooks.getValue(o).label), jmIssueLooks.getValue(o).tint) }
                             }
                         }
-                        working = null
-                        Toast.makeText(context, context.getString(R.string.jm_health_lyrics_found, found, batch.size), Toast.LENGTH_LONG).show()
-                        if (found > 0) JmTools.show(JmTools.Tool.Review)
                     }
-                }) { Text(stringResource(R.string.jm_health_fetch_lyrics)) }
-                TextButton(enabled = working == null, onClick = {
-                    val batch = picked.filter { it.info != null }
-                    scope.launch {
-                        val found = ArrayList<Pair<JmLibraryScan.Item, JmFlacTags.Picture>>()
-                        batch.forEachIndexed { i, item ->
-                            working = i to batch.size
-                            JmCoverFetch.find(item.tag("ALBUMARTIST") ?: item.artist, item.album, item.title)?.let { found += item to it }
-                        }
-                        working = null
-                        if (found.isEmpty()) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
-                        else covers = found
-                    }
-                }) { Text(stringResource(R.string.jm_health_fetch_covers)) }
+                    if (!selecting) Chevron()
+                }
+                JmDivider(GROUP_INSET + 60.dp)
             }
         }
+    }
+
+    covers?.let { found -> JmCoverReview(found, onDone = { covers = null }) }
+    detail?.let { item -> JmQualityDetail(item, onDone = { detail = null }) }
+}
+
+@Composable
+private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** A round tick, filled when on. */
+@Composable
+internal fun JmCheck(on: Boolean) {
+    val fill by animateFloatAsState(if (on) 1f else 0f, label = "tick")
+    Box(
+        Modifier.size(24.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = fill))
+            .border(1.5.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (on) Icon(SfIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp).graphicsLayer { scaleX = fill; scaleY = fill })
     }
 }
 
@@ -271,48 +538,57 @@ private fun JmCoverReview(found: List<Pair<JmLibraryScan.Item, JmFlacTags.Pictur
     val thumbs = remember(found) {
         found.associate { (item, pic) ->
             item.path to runCatching {
-                android.graphics.BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 })
+                android.graphics.BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })
             }.getOrNull()
         }
     }
-    JmToolScreen(stringResource(R.string.jm_health_covers_title), onDone) {
-        progress?.let { (d, t) -> LinearProgressIndicator(progress = { d / t.toFloat() }, modifier = Modifier.fillMaxWidth()) }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-            items(found, key = { it.first.path }) { (item, pic) ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { keep = if (item.path in keep) keep - item.path else keep + item.path }.padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = item.path in keep, onCheckedChange = { on -> keep = if (on) keep + item.path else keep - item.path })
-                    Surface(Modifier.size(64.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                        thumbs[item.path]?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop) }
-                    }
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${item.artist} · ${item.album}", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${pic.width} × ${pic.height}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+    JmPage(
+        title = stringResource(R.string.jm_health_covers_title),
+        onClose = onDone,
+        bottomBar = {
+            Column {
+                progress?.let { (d, t) -> LinearProgressIndicator(progress = { d / t.toFloat() }, modifier = Modifier.fillMaxWidth()) }
+                Button(
+                    enabled = keep.isNotEmpty() && progress == null,
+                    onClick = {
+                        if (!JmTools.canWrite()) return@Button
+                        val batch = found.filter { it.first.path in keep }
+                        scope.launch {
+                            val tally = IntArray(JmTagWriter.Outcome.entries.size)
+                            batch.forEachIndexed { i, (item, pic) ->
+                                progress = i to batch.size
+                                tally[JmTagWriter.write(context.applicationContext, item.path, JmFlacTags.Edit(cover = pic)).ordinal]++
+                            }
+                            progress = null
+                            report(context, tally)
+                            onDone()
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).height(50.dp),
+                ) { Text(stringResource(R.string.jm_health_save_covers, keep.size), fontWeight = FontWeight.SemiBold) }
+            }
+        },
+    ) {
+        itemsIndexed(found, key = { _, it -> it.first.path }) { index, (item, pic) ->
+            val on = item.path in keep
+            Row(
+                Modifier.jmAppear(index).fillMaxWidth().clickable { keep = if (on) keep - item.path else keep + item.path }
+                    .padding(horizontal = GROUP_INSET, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                JmCheck(on)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    thumbs[item.path]?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${item.artist} · ${item.album}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.padding(top = 4.dp)) { JmPill("${pic.width} × ${pic.height}", JmTint.Blue) }
                 }
             }
         }
-        Button(
-            enabled = keep.isNotEmpty() && progress == null,
-            onClick = {
-                if (!JmTools.canWrite()) return@Button
-                val batch = found.filter { it.first.path in keep }
-                scope.launch {
-                    val tally = IntArray(JmTagWriter.Outcome.entries.size)
-                    batch.forEachIndexed { i, (item, pic) ->
-                        progress = i to batch.size
-                        tally[JmTagWriter.write(context.applicationContext, item.path, JmFlacTags.Edit(cover = pic)).ordinal]++
-                    }
-                    progress = null
-                    report(context, tally)
-                    onDone()
-                }
-            },
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-        ) { Text(stringResource(R.string.jm_health_save_covers, keep.size)) }
     }
 }

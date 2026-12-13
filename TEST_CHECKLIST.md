@@ -168,6 +168,22 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Embed lyrics for the playing song: it's marked embedded only after the song changes and the words are in the file (check in another player)
 - [ ] Old Genre: playlists are left alone at start and can be deleted by hand
 
+## Next release additions (sound quality, redesigned tools)
+
+- [ ] Library health opens with the ring and song count animating up; sections Sound quality, Lyrics, Artwork, Tags, Duplicates; checks that find nothing say None in green
+- [ ] Sound quality > Check sound quality: progress counts up, Stop works, leaving the page and coming back shows it still running
+- [ ] A FLAC made from a 128 kbps MP3 is listed under Made from an MP3 or AAC with a 16 kHz pill; open it: verdict, spectrum with the dashed cut-off, spectrogram with a flat ceiling
+- [ ] A real CD rip isn't flagged; a real 24-bit/96 kHz file isn't flagged; a 96 kHz file made from a CD rip is under Hi-res made from CD quality
+- [ ] Run it again: only new or changed songs are checked
+- [ ] A check's page: search narrows the list; Select, tick three, Edit tags / Fetch lyrics / Fetch covers work; Done hides the bar
+- [ ] Cover smaller than: the 300/500/1000 px control changes the list
+- [ ] Duplicates: count and space to free; best copy starred; a FLAC made from an MP3 isn't the best copy; delete one copy (asks, row folds away); Keep the best, delete N (one question for the group)
+- [ ] Fetched lyrics: cover, kind and "File has ..." pills; tap opens Compare lyrics
+- [ ] Compare lyrics on a song with lyrics in the file: both columns line up by time, different lines highlighted, match % and timing note; switch between Side by side, In the file and Fetched; Keep current removes it from the list and leaves the file alone; Use fetched writes it (check in another player)
+- [ ] Compare lyrics on a song with nothing in the file: only the fetched lyrics, Add to file and Discard
+- [ ] Song menu > Embed fetched lyrics opens Compare lyrics
+- [ ] Every page slides in from the right and back out; the large title shrinks into the bar when scrolling
+
 ## Phase 7 additions (Android Auto)
 
 - [ ] Android Auto (Unknown sources on): the menu shows Folders, Playlists, Albums, Artists and Saved queues, nothing from YouTube

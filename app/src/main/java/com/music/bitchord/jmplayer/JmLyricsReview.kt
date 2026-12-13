@@ -4,6 +4,13 @@ import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.text.font.FontWeight
+import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.screens.Chevron
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,88 +70,77 @@ private fun kindOf(entry: JmLyricsStore.Entry): String = stringResource(
     entry.source.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
 )
 
-/** Embed one song's fetched lyrics, after showing them and what they replace. */
-@Composable
-internal fun JmEmbedOneDialog(entry: JmLyricsStore.Entry, onDone: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var held by remember { mutableStateOf<JmHeld?>(null) }
-    LaunchedEffect(entry.uri) {
-        held = withContext(Dispatchers.IO) { jmHeld(JmLrc.pathOf(context, Uri.parse(entry.uri))) }
-    }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(stringResource(R.string.jm_lyrics_embed_title)) },
-        text = {
-            Column {
-                Text("${entry.title} · ${entry.artist}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(kindOf(entry), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Column(Modifier.heightIn(max = 280.dp).padding(vertical = 8.dp).verticalScroll(rememberScrollState())) {
-                    preview(entry.lrc).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                }
-                when (held) {
-                    JmHeld.TIMED, JmHeld.UNTIMED -> Text(stringResource(R.string.jm_lyrics_embed_replaces), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    else -> Unit
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = held != null, onClick = {
-                if (!JmTools.canWrite()) return@TextButton
-                onDone()
-                scope.launch { JmTools.toast(context, JmLyricsStore.embed(context.applicationContext, entry)) }
-            }) { Text(stringResource(R.string.jm_lyrics_embed)) }
-        },
-        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.jm_cancel)) } },
-    )
-}
-
-/** Fetched lyrics not embedded yet: check them, then Embed, Discard, or Embed all. */
+/**
+ * Fetched lyrics not embedded yet: each with what its file holds now. A tap
+ * opens the side-by-side comparison ([JmLyricsCompareScreen]); Embed all
+ * writes every one after a confirmation that says how many it replaces.
+ */
 @Composable
 internal fun JmLyricsReview(onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pending by JmLyricsStore.pending.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf<String?>(null) }
     var confirmAll by remember { mutableStateOf<Int?>(null) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var held by remember { mutableStateOf<Map<String, JmHeld>>(emptyMap()) }
+    var art by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
+    LaunchedEffect(pending) {
+        withContext(Dispatchers.IO) {
+            val songs = JmLocalLibrary.songs(context).associateBy { it.localUri }
+            art = pending.associate { it.uri to songs[it.uri]?.thumbnailUrl }
+            held = pending.associate { it.uri to jmHeld(JmLrc.pathOf(context, Uri.parse(it.uri))) }
+        }
+    }
 
-    JmToolScreen(stringResource(R.string.jm_review), onDone, actions = {
+    JmPage(stringResource(R.string.jm_review_title), onDone, actions = {
         if (pending.isNotEmpty() && progress == null) {
             TextButton(onClick = {
                 if (!JmTools.canWrite()) return@TextButton
-                scope.launch {
-                    confirmAll = withContext(Dispatchers.IO) {
-                        pending.count { jmHeld(JmLrc.pathOf(context, Uri.parse(it.uri))) != JmHeld.NONE }
-                    }
-                }
-            }) { Text(stringResource(R.string.jm_lyrics_embed_all)) }
+                confirmAll = pending.count { (held[it.uri] ?: JmHeld.NONE) != JmHeld.NONE }
+            }) { Text(stringResource(R.string.jm_lyrics_embed_all), fontWeight = FontWeight.SemiBold) }
         }
     }) {
         progress?.let { (done, total) ->
-            LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth())
+            item(key = "progress") { LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
         }
         if (pending.isEmpty()) {
-            Text(stringResource(R.string.jm_review_empty), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        LazyColumn(Modifier.fillMaxWidth()) {
-            items(pending, key = { it.uri }) { entry ->
-                Column(Modifier.fillMaxWidth().clickable { open = if (open == entry.uri) null else entry.uri }.padding(horizontal = 20.dp, vertical = 10.dp)) {
-                    Text(entry.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${entry.artist} · ${kindOf(entry)}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val lines = preview(entry.lrc)
-                    (if (open == entry.uri) lines else lines.take(3)).forEach {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { JmLyricsStore.discard(entry) }) { Text(stringResource(R.string.jm_lyrics_discard)) }
-                        TextButton(onClick = { if (JmTools.canWrite()) JmTools.show(JmTools.Tool.EmbedOne(entry)) }) {
-                            Text(stringResource(R.string.jm_lyrics_embed))
-                        }
+            item(key = "empty") {
+                Box(Modifier.jmAppear(0).padding(top = 8.dp)) {
+                    JmCard {
+                        JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_review_none), stringResource(R.string.jm_review_empty))
                     }
                 }
-                HorizontalDivider()
+            }
+        }
+        itemsIndexed(pending, key = { _, it -> it.uri }) { index, entry ->
+            Column(Modifier.animateItem().jmAppear(index)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { JmTools.show(JmTools.Tool.EmbedOne(entry)) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    JmArt(art[entry.uri])
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            JmPill(kindOf(entry), JmTint.Blue)
+                            when (held[entry.uri]) {
+                                JmHeld.TIMED -> JmPill(stringResource(R.string.jm_review_in_file_timed), JmTint.Orange)
+                                JmHeld.UNTIMED -> JmPill(stringResource(R.string.jm_review_in_file_plain), JmTint.Gray)
+                                JmHeld.NONE -> JmPill(stringResource(R.string.jm_review_in_file_none), JmTint.Green)
+                                null -> Unit
+                            }
+                        }
+                        preview(entry.lrc).take(2).forEach {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                        }
+                    }
+                    Chevron()
+                }
+                JmDivider(76.dp)
             }
         }
     }
