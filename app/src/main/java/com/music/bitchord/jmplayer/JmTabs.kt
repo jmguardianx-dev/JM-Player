@@ -86,14 +86,15 @@ object JmTabs {
     )
 
     /**
-     * With a queue to resume, the app opens on Queues with the player raised
-     * over it (a swipe down shows the queues); else on Library.
+     * With a queue to resume, the app opens on Queues (the mini player at the
+     * foot opens the player); else on Library.
      */
     fun initialTab(context: Context): Int {
         if (!JmOffline.ENABLED) return LIBRARY
         val prefs = context.getSharedPreferences("bitchord_last_played", Context.MODE_PRIVATE)
         if (!prefs.contains("queue")) return LIBRARY
-        com.music.bitchord.playback.PlayerDeepLink.request()
+        // From 1.4.0 the player sheet is not raised at start: it jumped up while the app was
+        // still opening. The Queues tab shows, and the mini player opens the player.
         return QUEUES
     }
 

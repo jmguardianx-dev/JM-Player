@@ -35,7 +35,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmSleepRows.kt` | Sleep timer menu's "After a number of songs" row and page (BitChord's header and step buttons) |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmHeadset.kt` | Headset button press counts: 1 play/pause, 2 next, 3 previous, 4+ fast-forward (each press), hold to fast-forward; each count's action set in Settings. Only the play/pause button is counted |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmQueueMenuRows.kt` | Player menu's A-B repeat row (set A, set B, stop; shows the range or the looping lyric line). Queue menu rows (Move to play next, Move to end of queue) and the player menu's Save queue as playlist, in BitChord's `ActionRow` |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The two main tabs (Queues, Library; BitChord's Library page is `OLD_LIBRARY` and not a tab). From 1.1.1 there is no Playing tab: the player is BitChord's sheet over the mini player, and the app opens with it raised over Queues when there is a queue (`PlayerDeepLink.request`). `PLAYING` is -5 and never selected, so `JmPlayingTab` is unreachable. Swipe between tabs; Search keeps its tab lit |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmTabs.kt` | The two main tabs (Queues, Library; BitChord's Library page is `OLD_LIBRARY` and not a tab). From 1.1.1 there is no Playing tab: the player is BitChord's sheet over the mini player, and the app opens on Queues when there is a queue (until 1.4.0 with the player raised over it via `PlayerDeepLink.request`; no longer, it jumped up while the app opened). `PLAYING` is -5 and never selected, so `JmPlayingTab` is unreachable. Swipe between tabs; Search keeps its tab lit |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFullArt.kt` | Full-resolution covers: large requests (600px and up) for a device file get the picture embedded in the file, or a cover image in its folder, instead of Android's downscaled, re-compressed thumbnail; extracted once and kept in `cache/jm_full_art` |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFolderScope.kt` | Artists and Albums inside one folder: ids carry the folder's path before the name, and `split` turns them back into BitChord's plain id plus a folder test |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmLocalLinks.kt` | Which phone songs belong to an artist (`byArtist`): their own and joint credits ("A & B", "A feat. B") |
@@ -319,6 +319,8 @@ Timing check: `JmLyricsCompare.timing` pairs lines through the same word LCS (ea
 Auto playlists: Most played dropped (`JmAutoPlaylists.MOST` kept only for the one-off delete). On first run of 1.4.0 (`v140` pref) it is removed with `OfflinePlaylists.jmDrop` and MOST/NEVER are taken out of the `made` set, so Never played is built again even if it was deleted before. String `jm_auto_most` removed.
 
 Review pass: `JmLyricsSaved.own` reuses the last read of a song's own lyrics for 15 s (cleared by `JmTagWriter` writes and waiting-write saves); `MainViewModel`, `JmLyricsSaved.best` and `JmLyricsStore.ownTier` use it. `JmArtistPhotos.fetchMissing` groups through `JmArtistSplit.groups`. `JmLocalLinks.byArtist` matches only through `JmArtistSplit` (the loose `credits` split stays for `JmM3u`). `JmLyricsCompare.timing` cap 1M cells.
+
+Start: `JmTabs.initialTab` no longer calls `PlayerDeepLink.request()`; the app opens on the Queues tab with the mini player.
 
 ### 1.3.7
 
