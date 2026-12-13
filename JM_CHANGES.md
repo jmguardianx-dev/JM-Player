@@ -221,6 +221,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `ui/screens/SettingsSheet.kt` | About card: `JmPerformanceRow()` row |
 | `BitChordApplication.kt` | `JmPerf.start(this)` (registers activity callbacks only) |
 
+Fix: both `ic_logo.xml` files had `pathData` without the `android:` prefix (since 1.2.2), so Android loaded a vector with no path and the Replay story crashed ("No path data available"). Test `JmDrawablesTest` checks every vector drawable in `app` and `sharedUi`.
+
 Other 1.3 changes inside `jmplayer`: `JmFlacTags.lyricsFields` writes LYRICS, UNSYNCEDLYRICS and the word field together; `PAD_BYTES` 16384; `JmFlacTags.Info.lyrics()` / `richestLyrics()` replace four copies of the same lookup; `JmLyricsStore` loads once on IO and updates memory on save instead of re-reading the folder; `JmLibraryScan.scan` reuses unchanged files' tags and reads four files at once; `JmToolsHost` uses `JmTagWriter.onTrack` instead of its own path lookup; `jmplayer.properties` versionName 1.3.
 
 ## Versioning and releases

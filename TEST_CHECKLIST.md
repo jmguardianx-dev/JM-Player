@@ -171,6 +171,7 @@ backup, motion art cache) are skipped until their phase lands.
 ## Next release additions (sound quality, redesigned tools)
 
 - [ ] About shows 1.3.0
+- [ ] Replay: tap each card (minutes, song, artist, album): the story opens with the music note in its corner, no crash; Share a card: the picture has the note
 - [ ] Embed lyrics into the song that's playing (Compare lyrics > Use fetched, or the lyrics editor): the toast says it goes in when the next song starts; press Home, skip to the next song from the notification, then check the file in a tag editor (Mp3tag or another app): LYRICS and UNSYNCEDLYRICS are there
 - [ ] Same, but close the app from recents and stop playback from the notification: the lyrics are in the file
 - [ ] Song menu > Song info on a FLAC: album, album artist, genre, year, track match the Tags screen; format line like FLAC · 24-bit · 96 kHz; Lyrics in file and Cover in file are right; on an MP3 the tags still show

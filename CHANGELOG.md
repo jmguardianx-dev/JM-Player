@@ -6,6 +6,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 This batch starts the 1.3 series, so it comes out as 1.3.0.
 
+### Replay no longer crashes
+
+Tapping a Replay card ("Your listening experience") closed the app since 1.2.2. The music-note logo that replaced BitChord's mark in 1.2.2 had a typo that left Android with no shape to draw, and the Replay story crashes when it draws the logo in its corner. The logo is fixed, which also covers the other places it appears (the year Replay, share pictures, lyrics cards), and a new test checks every icon file so a mistake like this stops the build instead of reaching the phone.
+
 ### Lyrics really go into the file now
 
 Embedding lyrics into the song that was playing often never happened. A change that needs the whole file rewritten (long lyrics, a bigger cover) waits until that song stops playing, and only the open app's screen was checking for that. With the app in the background the write waited for good, while the app still showed the lyrics from its own copy. Now the player writes waiting changes as soon as the next song starts or playback stops, even with the app closed, and a change left over from before goes in at the next song change.
