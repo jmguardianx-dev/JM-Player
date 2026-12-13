@@ -42,6 +42,38 @@ class JmLyricsCompareTest {
         assertEquals(JmLyricsCompare.Kind.NONE, JmLyricsCompare.kind(null))
     }
 
+    private val own = listOf(l(1000, "Amazing grace how sweet the sound"), l(5000, "That saved a wretch like me"), l(9000, "I once was lost but now am found"), l(13000, "Was blind but now I see"))
+
+    @Test
+    fun timingInSyncWithinHalfASecond() {
+        val got = listOf(l(1200, "Amazing grace, how sweet the sound"), l(4800, "That saved a wretch like me"), l(9300, "I once was lost but now am found"), l(13000, "Was blind but now I see"))
+        val t = JmLyricsCompare.timing(own, got)!!
+        assertEquals(4, t.lines)
+        assertEquals(100, t.inSync)
+        assertEquals(JmLyricsCompare.Timing.Verdict.IN_SYNC, t.verdict)
+    }
+
+    @Test
+    fun timingWholeSongOffset() {
+        val got = own.map { l(it.timeMs + 2000, it.text) }
+        val t = JmLyricsCompare.timing(own, got)!!
+        assertEquals(0, t.inSync)
+        assertEquals(2000L, t.offsetMs)
+        assertEquals(JmLyricsCompare.Timing.Verdict.OFFSET, t.verdict)
+        assertEquals("+2.0", JmLyricsCompare.seconds(t.offsetMs))
+    }
+
+    @Test
+    fun timingDriftIsOutOfSync() {
+        val got = own.mapIndexed { i, it -> l(it.timeMs + i * 1500L, it.text) }
+        assertEquals(JmLyricsCompare.Timing.Verdict.OUT_OF_SYNC, JmLyricsCompare.timing(own, got)!!.verdict)
+    }
+
+    @Test
+    fun timingNeedsTimesOnBothSides() {
+        assertNull(JmLyricsCompare.timing(own, own.map { l(0, it.text) }))
+    }
+
     @Test
     fun matchFollowsYourLyricsInOrder() {
         val mine = listOf(l(1000, "one two three four"))

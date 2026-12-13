@@ -129,6 +129,72 @@ object JmLyricsCompare {
         return Match(a.size, common, b.size - common)
     }
 
+    /**
+     * Whether the fetched timing follows the song's own: each of your timed
+     * lines is paired with the fetched line holding most of its words (in
+     * order), and their start times compared. [inSync] is the share of paired
+     * lines starting within [TOLERANCE_MS]; [offsetMs] the typical gap
+     * (fetched minus yours, the median); [shifted] the share within
+     * [TOLERANCE_MS] once that gap is taken out, which tells a whole-song
+     * offset apart from timing that wanders.
+     */
+    data class Timing(val lines: Int, val inSync: Int, val offsetMs: Long, val shifted: Int) {
+        enum class Verdict { IN_SYNC, OFFSET, OUT_OF_SYNC }
+        val verdict: Verdict get() = when {
+            inSync >= 80 -> Verdict.IN_SYNC
+            shifted >= 80 -> Verdict.OFFSET
+            else -> Verdict.OUT_OF_SYNC
+        }
+    }
+
+    const val TOLERANCE_MS = 500L
+
+    /** Null when either side has no timing, or no lines could be paired. */
+    fun timing(current: List<LyricLine>, fetched: List<LyricLine>): Timing? {
+        val a = current.filter { it.text.isNotBlank() }
+        val b = fetched.filter { it.text.isNotBlank() }
+        if (a.none { it.timeMs > 0 } || b.none { it.timeMs > 0 }) return null
+        val aw = a.flatMapIndexed { i, l -> norm(l.text).split(' ').filter { it.isNotEmpty() }.map { it to i } }
+        val bw = b.flatMapIndexed { i, l -> norm(l.text).split(' ').filter { it.isNotEmpty() }.map { it to i } }
+        if (aw.isEmpty() || bw.isEmpty() || aw.size.toLong() * bw.size > 4_000_000L) return null
+        // Longest common run of words, kept whole so the pairs can be read back.
+        val dp = Array(aw.size + 1) { IntArray(bw.size + 1) }
+        for (i in aw.indices.reversed()) for (j in bw.indices.reversed()) {
+            dp[i][j] = if (aw[i].first == bw[j].first) dp[i + 1][j + 1] + 1 else maxOf(dp[i + 1][j], dp[i][j + 1])
+        }
+        val votes = HashMap<Int, HashMap<Int, Int>>() // your line -> fetched line -> words shared
+        var i = 0; var j = 0
+        while (i < aw.size && j < bw.size) {
+            when {
+                aw[i].first == bw[j].first -> {
+                    votes.getOrPut(aw[i].second) { HashMap() }.merge(bw[j].second, 1, Int::plus); i++; j++
+                }
+                dp[i + 1][j] >= dp[i][j + 1] -> i++
+                else -> j++
+            }
+        }
+        val diffs = votes.mapNotNull { (ai, v) ->
+            val bj = v.maxByOrNull { it.value }?.key ?: return@mapNotNull null
+            b[bj].timeMs - a[ai].timeMs
+        }
+        if (diffs.isEmpty()) return null
+        val median = diffs.sorted()[diffs.size / 2]
+        val within = diffs.count { abs(it) <= TOLERANCE_MS }
+        val shifted = diffs.count { abs(it - median) <= TOLERANCE_MS }
+        return Timing(diffs.size, within * 100 / diffs.size, median, shifted * 100 / diffs.size)
+    }
+
+    /** Short label and colour for a [Timing], shared by the compare page and the Fetched lyrics list. */
+    @Composable
+    fun timingLabel(t: Timing): Pair<String, Color> = when (t.verdict) {
+        Timing.Verdict.IN_SYNC -> stringResource(R.string.jm_timing_in_sync) to JmTint.Green
+        Timing.Verdict.OFFSET -> stringResource(R.string.jm_timing_offset, seconds(t.offsetMs)) to JmTint.Orange
+        Timing.Verdict.OUT_OF_SYNC -> stringResource(R.string.jm_timing_out) to JmTint.Red
+    }
+
+    /** Signed seconds, one decimal: "+1.2" means the fetched lines come later. */
+    fun seconds(ms: Long): String = (if (ms >= 0) "+" else "-") + String.format(java.util.Locale.US, "%.1f", abs(ms) / 1000.0)
+
     /** [match]'s percentage. */
     fun similarity(current: List<LyricLine>, fetched: List<LyricLine>): Int = match(current, fetched).percent
 
@@ -264,6 +330,22 @@ internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Uni
                                     JmIconTile(timing.third, timing.second, size = 18.dp)
                                     Spacer(Modifier.width(6.dp))
                                     Text(stringResource(timing.first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        // Whether the fetched lines start when the song's own do.
+                        val sync = remember(current, fetched) { JmLyricsCompare.timing(current.orEmpty(), fetched) }
+                        if (sync != null) {
+                            JmDivider(0.dp)
+                            val (label, tint) = JmLyricsCompare.timingLabel(sync)
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.width(56.dp)) { JmCount(sync.inSync, MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint) }
+                                Column(Modifier.weight(1f)) {
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.jm_timing_detail, sync.inSync, sync.lines, JmLyricsCompare.seconds(sync.offsetMs)),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }

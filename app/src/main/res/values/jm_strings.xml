@@ -859,5 +859,9 @@
     <string name="jm_lyrics_reject_all_body">Throw away %1$d fetched lyrics shown here? Nothing in the songs\' files changes. A song can get new lyrics again only if a later fetch finds a better kind.</string>
     <string name="jm_lyrics_rejected">%1$d fetched lyrics rejected</string>
     <string name="jm_compare_word_counts">%1$d of your %2$d words in the same order · %3$d missing · %4$d extra (each counts half against)</string>
+    <string name="jm_timing_in_sync">Timing in sync</string>
+    <string name="jm_timing_offset">Off by %1$s s</string>
+    <string name="jm_timing_out">Timing out of sync</string>
+    <string name="jm_timing_detail">%1$d%% of %2$d matching lines start within 0.5 s of yours · typical gap %3$s s</string>
     <string name="jm_review_match">%1$d%% match</string>
 </resources>

@@ -96,6 +96,7 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     var held by remember { mutableStateOf<Map<String, JmHeld>>(emptyMap()) }
     var art by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var match by remember { mutableStateOf<Map<String, Int>>(emptyMap()) } // vs the song's own lyrics, when it has some
+    var sync by remember { mutableStateOf<Map<String, JmLyricsCompare.Timing>>(emptyMap()) } // fetched timing vs the song's own
     var filter by remember { mutableStateOf(JmFetchedKind.ALL) }
     var confirmReject by remember { mutableStateOf(false) }
     // Drops what the songs themselves have caught up with (only a tier up is kept).
@@ -108,10 +109,12 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
             art = pending.associate { it.uri to songs[it.uri]?.thumbnailUrl }
             val paths = pending.associate { it.uri to JmLrc.pathOf(context, Uri.parse(it.uri)) }
             held = pending.associate { it.uri to jmHeld(paths[it.uri]) }
-            match = pending.mapNotNull { e ->
+            val pairs = pending.mapNotNull { e ->
                 val own = JmLyricsCompare.inFile(paths[e.uri])?.takeIf { l -> l.any { it.text.isNotBlank() } } ?: return@mapNotNull null
-                e.uri to JmLyricsCompare.match(own, EmbeddedLyrics.linesOf(e.words.ifEmpty { e.lrc }).orEmpty()).percent
-            }.toMap()
+                Triple(e.uri, own, EmbeddedLyrics.linesOf(e.words.ifEmpty { e.lrc }).orEmpty())
+            }
+            match = pairs.associate { (uri, own, got) -> uri to JmLyricsCompare.match(own, got).percent }
+            sync = pairs.mapNotNull { (uri, own, got) -> JmLyricsCompare.timing(own, got)?.let { uri to it } }.toMap()
         }
     }
 
@@ -189,6 +192,10 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
                             }
                             match[entry.uri]?.let { pct ->
                                 JmPill(stringResource(R.string.jm_review_match, pct), if (pct >= 80) JmTint.Green else JmTint.Orange)
+                            }
+                            sync[entry.uri]?.let { t ->
+                                val (label, tint) = JmLyricsCompare.timingLabel(t)
+                                JmPill(label, tint)
                             }
                         }
                         preview(entry.lrc).take(2).forEach {

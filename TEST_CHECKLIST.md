@@ -318,6 +318,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Stats for nerds on: a tagged FLAC shows "ReplayGain -x.xx dB · track" (album in Album mode); an untagged one "No ReplayGain tags"; ReplayGain off says so
 - [ ] Fetched lyrics > Reject all: confirm, the shown entries go, toast says how many; play one of those songs again: it doesn't come back unless a better kind is found
 - [ ] Fetched lyrics: songs with lyrics in the file show "NN% match" in the list; opening one shows the same % and matched / missing / extra words
+- [ ] Fetched lyrics: timed songs also show "Timing in sync", "Off by X s" or "Timing out of sync"; opening one shows the % of lines within 0.5 s, the lines compared and the typical gap
 
 ## 1.3.7 additions
 
