@@ -1,5 +1,8 @@
 package com.music.bitchord.jmplayer
 
+import com.music.bitchord.ui.components.liquidGlassRim
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import com.music.bitchord.ui.components.TopBarContentHeight
 import com.music.bitchord.ui.components.topBarHeight
@@ -413,37 +416,45 @@ private fun QueueReview(
     }
 }
 
-/** Search box over a queue, styled like BitChord's playlist search. */
+/**
+ * Search box over a queue: a glass capsule like the app's bars (translucent
+ * white over the dark Queues tab, with the glass rim and hairline edge),
+ * not a solid fill.
+ */
 @Composable
 internal fun QueueSearchField(query: String, modifier: Modifier = Modifier, endPadding: Dp = 22.dp, onQueryChange: (String) -> Unit) {
+    val shape = RoundedCornerShape(percent = 50)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 22.dp, end = endPadding, top = 8.dp, bottom = 8.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.12f), shape)
+            .liquidGlassRim(shape)
+            .border(com.music.bitchord.ui.components.GLASS_EDGE_WIDTH, com.music.bitchord.ui.components.GLASS_EDGE_COLOR, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
-        Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Search, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(stringResource(R.string.jm_queue_search), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = Color.White.copy(alpha = 0.6f))
             }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onBackground),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                cursorBrush = SolidColor(Color.White),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (query.isNotEmpty()) {
             IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.clear), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(Icons.Rounded.Close, stringResource(R.string.clear), tint = Color.White.copy(alpha = 0.7f),
                     modifier = Modifier.size(16.dp))
             }
         }

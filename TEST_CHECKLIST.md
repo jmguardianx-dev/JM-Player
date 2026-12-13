@@ -297,3 +297,4 @@ backup, motion art cache) are skipped until their phase lands.
 
 - [ ] Motion art > Elsewhere > an album > open a release with motion art > Not this album: it leaves the list and shows at the bottom; back on Elsewhere the album no longer names it (and leaves the tab if it was its only one)
 - [ ] Look in other releases again / reopen the album: the unlinked release stays out; Link again brings it back
+- [ ] Queues tab: the search box is a see-through glass capsule matching the bar and the round play button, not black

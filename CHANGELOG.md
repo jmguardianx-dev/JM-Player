@@ -4,6 +4,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+- Queues tab: the Search this queue box is now a glass capsule like the app's bars and the jump button beside it (translucent, with the glass edge), instead of a solid dark box.
 - Motion art: on an album's page, open a release with motion art and tap Not this album when it's a wrong match (the song isn't on it, or it isn't linked). That release stops counting for the album, here and in Could have motion art, and stays that way on later searches; any other release found later still counts. Unlinked releases are listed at the bottom of the page with Link again.
 
 ## 1.3.6 (13 December 2026)
