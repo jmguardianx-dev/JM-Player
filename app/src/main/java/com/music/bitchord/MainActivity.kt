@@ -4268,10 +4268,10 @@ private fun BitChordApp(
                             // Shuffle / Play / Add.
                             if ((isReleaseDetail || isLocalDetail) && detail != null) {
                                 val releaseSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
-                                if (releaseSongs.isNotEmpty() && !jmMusicRoot) { // JM: the Library page has the main search button already
+                                if (releaseSongs.isNotEmpty()) { // JM: on the Library page too, where it searches the tab on show
                                     IconButton(onClick = { detailSearching = !detailSearching }) {
                                         Icon(
-                                            if (detailSearching) Icons.Rounded.Close else BitChordIcons.Search,
+                                            if (detailSearching) Icons.Rounded.Close else com.music.bitchord.jmplayer.JmTabSearch.icon(jmMusicRoot), // JM:
                                             contentDescription = stringResource(
                                                 if (detailSearching) R.string.close_search else R.string.search_this_list,
                                             ),

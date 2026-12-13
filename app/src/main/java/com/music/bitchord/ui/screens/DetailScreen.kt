@@ -625,6 +625,7 @@ fun DetailScreen(
                         onFocused = { focusSearch = false },
                         palette = palette,
                         type = page.type,
+                        jmHint = com.music.bitchord.jmplayer.JmTabSearch.hint(folderState?.tab), // JM:
                     )
                 }
             }
@@ -1222,6 +1223,7 @@ private fun DetailSearchField(
     onFocused: () -> Unit,
     palette: ArtworkPalette,
     type: BrowseType,
+    jmHint: String? = null, // JM: "Search artists" and so on, for the tab on show (JmTabSearch)
 ) {
     // Opened by a tap on a button, which is as clear a statement of intent as
     // the keyboard is going to get — so it comes up with the field rather than
@@ -1256,7 +1258,7 @@ private fun DetailSearchField(
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.search_this_list),
+                    text = jmHint ?: stringResource(R.string.search_this_list), // JM:
                     style = MaterialTheme.typography.bodyLarge,
                     color = palette.onBackgroundVariant,
                     maxLines = 1,

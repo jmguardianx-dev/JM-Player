@@ -356,6 +356,11 @@
     <string name="jm_tag_waiting_failed_card">Couldn\'t write the waiting change into %1$s, which looks like it\'s on an SD card (%2$s). It\'s kept in JM Player.</string>
     <!-- Phase 6: online switch, motion art, Download for offline -->
     <string name="jm_online_features">Use the internet</string>
+    <string name="jm_tab_search_songs">Search songs</string>
+    <string name="jm_tab_search_artists">Search artists</string>
+    <string name="jm_tab_search_albums">Search albums</string>
+    <string name="jm_tab_search_playlists">Search playlists</string>
+    <string name="jm_tab_search_folders">Search folders</string>
     <string name="jm_net_title">Network activity</string>
     <string name="jm_net_row_sub">%1$d sent, %2$d refused. Every server JM Player contacted, and what it stopped.</string>
     <string name="jm_net_clear">Clear</string>

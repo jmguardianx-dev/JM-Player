@@ -299,6 +299,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Online off: Settings > Check for updates still works and shows as sent
 - [ ] Online on: YouTube and lyrics work; Network activity > Servers lists the servers with what they are for
 - [ ] Network activity: Clear empties it; it survives closing the app
+- [ ] Library: the list-search button beside the main search opens a box under the tabs; on Artists it says Search artists and narrows the artists; same on Albums, Songs, Playlists, Folders; X closes it
 - [ ] Play a song with line-by-line lyrics in the file: a line-by-line fetch doesn't appear in Fetched lyrics; a word-by-word one does
 - [ ] A song with untimed lyrics: a line-by-line fetch appears; a song with word-by-word lyrics never gets an entry
 
