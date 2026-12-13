@@ -171,6 +171,11 @@ backup, motion art cache) are skipped until their phase lands.
 ## Next release additions (sound quality, redesigned tools)
 
 - [ ] About shows 1.3.0
+- [ ] Library health > Motion art: with and without counts; nothing is looked up until a row is tapped (no data use while the page just sits open)
+- [ ] Open an album without motion art: Why says whether the tagged release was found and whether others have a clip; releases listed with covers and labels; tap one with Motion art: it expands and plays; Use for this album: the state turns to You picked and the player shows the clip for every song of the album
+- [ ] Go back to automatic removes it
+- [ ] Look in other releases: progress counts up, Stop works; albums it fixed show From another release; a live-only match isn't used
+- [ ] Offline (online features off): the card says to turn them on, and the album page explains instead of spinning
 - [ ] Replay: tap each card (minutes, song, artist, album): the story opens with the music note in its corner, no crash; Share a card: the picture has the note
 - [ ] Embed lyrics into the song that's playing (Compare lyrics > Use fetched, or the lyrics editor): the toast says it goes in when the next song starts; press Home, skip to the next song from the notification, then check the file in a tag editor (Mp3tag or another app): LYRICS and UNSYNCEDLYRICS are there
 - [ ] Same, but close the app from recents and stop playback from the notification: the lyrics are in the file

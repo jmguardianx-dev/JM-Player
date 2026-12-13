@@ -252,8 +252,12 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             }
         }
 
+        item(key = "motion") {
+            Box(Modifier.jmAppear(6)) { JmMotionSection(list) }
+        }
+
         item(key = "dupes") {
-            Column(Modifier.jmAppear(6)) {
+            Column(Modifier.jmAppear(7)) {
                 JmHeader(stringResource(R.string.jm_health_sec_dupes))
                 JmCard {
                     JmRowShell(

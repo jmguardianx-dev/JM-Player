@@ -6,6 +6,17 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 This batch starts the 1.3 series, so it comes out as 1.3.0.
 
+### Motion art tools in Library health
+
+Some songs have motion art in Apple Music, just not on the release your album tag names: it is often on the deluxe, the remaster or the single. Library health has a new Motion art card for this.
+
+- **Albums with and without motion art**, each with its state: Motion art, From another release, You picked, None on this release, None anywhere, or Not checked yet. Search by album or artist.
+- **Why it has none.** Open an album and the page says in plain words what happened: Apple Music has no release by that name, or it has one but without motion art, and how many other releases of the song do have a clip. If the file has an ISRC tag (the code for one exact recording), releases with that same recording are marked.
+- **Pick it yourself.** The same page lists every release the song is on, with its cover, year, type (album, deluxe or remaster, single, EP, live, remixes, compilation) and a Motion art or Still cover label. Tap one with motion art to preview it, then Use for this album. A live album, remix or compilation warns that its clip may not match your recording. Go back to automatic undoes a pick.
+- **Look in other releases** goes through every album without motion art and uses a clip from the same song's album, deluxe, single or EP where there is one. It never picks a live album, remix or compilation by itself. It shows its progress and can be stopped.
+
+Your tags are never changed: the choice is kept in the app's motion art list, and the weekly check leaves a chosen clip alone. Lookups use the phone's country catalogue first and the US one when nothing is found there. Nothing runs unless you open these pages or tap Look in other releases.
+
 ### Replay no longer crashes
 
 Tapping a Replay card ("Your listening experience") closed the app since 1.2.2. The music-note logo that replaced BitChord's mark in 1.2.2 had a typo that left Android with no shape to draw, and the Replay story crashes when it draws the logo in its corner. The logo is fixed, which also covers the other places it appears (the year Replay, share pictures, lyrics cards), and a new test checks every icon file so a mistake like this stops the build instead of reaching the phone.

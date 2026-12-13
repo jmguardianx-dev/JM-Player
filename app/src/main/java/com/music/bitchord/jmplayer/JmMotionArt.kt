@@ -60,6 +60,14 @@ object JmMotionArt {
         val hash: String? = null,
         val source: String? = null,
         val checked: Long = 0,
+        /** The release the clip came from, when it isn't the one the tag names. */
+        val release: String? = null,
+        /** Set by the Motion art tools: the automatic check leaves this clip alone. */
+        val pinned: Boolean = false,
+        /** Chosen by hand (rather than found by "Look in other releases"). */
+        val picked: Boolean = false,
+        /** When the other releases were last looked through and none had motion art. */
+        val lookedOthers: Long = 0,
     )
 
     @Serializable
@@ -191,6 +199,63 @@ object JmMotionArt {
         return localAlbum(album, artist)
     }
 
+    // ---- Motion art tools (Library health) ----
+
+    /** Whether [clip]'s file is on the phone. */
+    fun hasFile(clip: Clip?): Boolean = fileOf(clip?.file) != null
+
+    /**
+     * Saves [release]'s clip for the album (or, with no album tag, the song)
+     * and pins it, so the automatic check never replaces it. False when the
+     * clip couldn't be downloaded.
+     */
+    suspend fun use(context: Context, album: String?, artist: String, title: String, release: JmMotionFinder.Release, picked: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            val found = release.motion ?: return@withContext false
+            val c = context.applicationContext
+            lock.withLock {
+                val aKey = albumKey(album, artist)
+                val sKey = songKey(title, artist, album)
+                val prior = if (aKey != null) _index.value.albums[aKey] else _index.value.songs[sKey]
+                val name = listOfNotNull(album ?: title, artist).joinToString(" - ")
+                val stored = store(c, prior?.copy(url = null), found, name)
+                if (fileOf(stored.file) == null || stored.url != found.url) return@withLock false
+                // The tagged release found by the automatic look is simply the album's own clip.
+                val clip = stored.copy(release = release.name.takeUnless { release.tagged && !picked }, pinned = true, picked = picked)
+                if (aKey != null) put(albums = mapOf(aKey to clip)) else put(songs = mapOf(sKey to clip))
+                if (prior?.file != clip.file) dropIfUnused(prior?.file)
+                save(c)
+                true
+            }
+        }
+
+    /** Notes that the other releases were looked through (found nothing, or were unreachable). */
+    suspend fun markLooked(context: Context, album: String?, artist: String, title: String, reached: Boolean) = withContext(Dispatchers.IO) {
+        if (!reached) return@withContext
+        lock.withLock {
+            val aKey = albumKey(album, artist)
+            val sKey = songKey(title, artist, album)
+            val prior = (if (aKey != null) _index.value.albums[aKey] else _index.value.songs[sKey]) ?: Clip()
+            if (fileOf(prior.file) != null) return@withLock
+            val now = System.currentTimeMillis()
+            val clip = prior.copy(lookedOthers = now, checked = maxOf(prior.checked, now))
+            if (aKey != null) put(albums = mapOf(aKey to clip)) else put(songs = mapOf(sKey to clip))
+            save(context.applicationContext)
+        }
+    }
+
+    /** Drops a picked clip; the automatic check looks for the tagged release again next time. */
+    suspend fun unpin(context: Context, album: String?, artist: String, title: String) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val aKey = albumKey(album, artist)
+            val sKey = songKey(title, artist, album)
+            val prior = if (aKey != null) _index.value.albums[aKey] else _index.value.songs[sKey]
+            if (aKey != null) put(albums = mapOf(aKey to Clip())) else put(songs = mapOf(sKey to Clip()))
+            dropIfUnused(prior?.file)
+            save(context.applicationContext)
+        }
+    }
+
     // ---- Checking the sources ----
 
     private fun firstHit(vararg sources: () -> CanvasArtwork?, accept: (CanvasArtwork) -> Boolean): CanvasArtwork? {
@@ -218,6 +283,7 @@ object JmMotionArt {
         lock.withLock {
             val key = albumKey(album, artist) ?: return@withLock
             val prior = _index.value.albums[key]
+            if (prior?.pinned == true) return@withLock
             if (!force && !old(prior, System.currentTimeMillis())) return@withLock
             val clip = store(c, prior, searchAlbum(album, artist), "$album - $artist")
             put(albums = mapOf(key to clip))
@@ -237,6 +303,8 @@ object JmMotionArt {
             val album = song.albumName?.takeUnless { JmLibraryScan.unknown(it) }
             val aKey = albumKey(album, artist)
             var albumClip = aKey?.let { _index.value.albums[it] }
+            // A clip picked in the Motion art tools stays as it is.
+            if (albumClip?.pinned == true || _index.value.songs[songKey(title, artist, album)]?.pinned == true) return@withLock
             if (aKey != null && album != null && (force || old(albumClip, now))) {
                 val prior = albumClip
                 albumClip = store(c, prior, searchAlbum(album, artist), "$album - $artist")

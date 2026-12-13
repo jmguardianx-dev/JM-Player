@@ -163,6 +163,12 @@ object AppleMusicCanvas {
         return null
     }
 
+    // JM: catalog reads for JM Player's motion art finder (jmplayer/JmMotionFinder.kt).
+    internal val jmCatalog: String get() = AMP
+    internal fun jmGet(url: String): String? = token()?.let { get(url, it) }
+    internal fun jmMotion(video: JsonObject): Pair<String, String?>? = motionUrls(video)
+    internal fun jmTall(video: JsonObject): String? = tallUrl(video)
+
     // ---- Search scoring ------------------------------------------------
 
     /**
