@@ -723,6 +723,32 @@
     <string name="jm_rg_batch_hint">Number of songs</string>
     <string name="jm_rg_batch_time">About %1$d min. It keeps going if you leave this screen.</string>
     <string name="jm_rg_batch_start">Start</string>
+    <string name="jm_rg_list_row">Songs</string>
+    <string name="jm_rg_list_row_sub">Every FLAC and where it stands. Pick songs and measure just those.</string>
+    <string name="jm_rg_list_title">ReplayGain</string>
+    <string name="jm_rg_tab_all">All</string>
+    <string name="jm_rg_tab_measured">Measured</string>
+    <string name="jm_rg_tab_tagged">Tagged</string>
+    <string name="jm_rg_tab_untagged">Untagged</string>
+    <string name="jm_rg_state_tagged">Tagged</string>
+    <string name="jm_rg_state_measured">Measured, not saved</string>
+    <string name="jm_rg_state_untagged">Untagged</string>
+    <string name="jm_rg_state_failed">Couldn\'t measure</string>
+    <string name="jm_rg_state_now">Measuring now</string>
+    <string name="jm_rg_list_all">Select all</string>
+    <string name="jm_rg_list_none">Select none</string>
+    <string name="jm_rg_list_clear">Clear</string>
+    <string name="jm_rg_list_chosen">%1$d chosen</string>
+    <string name="jm_rg_list_search">Search songs</string>
+    <string name="jm_rg_list_empty">No songs here</string>
+    <plurals name="jm_rg_list_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="jm_rg_list_measure">
+        <item quantity="one">Measure %1$d song</item>
+        <item quantity="other">Measure %1$d songs</item>
+    </plurals>
     <plurals name="jm_rg_failed">
         <item quantity="one">%1$d couldn\'t be measured: %2$s</item>
         <item quantity="other">%1$d couldn\'t be measured: %2$s</item>

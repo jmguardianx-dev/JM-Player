@@ -12,6 +12,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - ReplayGain scanner: a song that can't be measured is counted and the reason is shown ("N couldn't be measured: ...", and a row after the run); it is skipped by later runs until the app restarts, and the first few are written to Export crash logs.
 - ReplayGain scanner: tapping it asks how many songs to do this time (25, 50, 100, 250, all, or a number of your own). The run stops after that many and opens the review; the next run carries on from there.
 - ReplayGain scanner: keeps running when you leave Library health or the app, with a progress notification and a Pause button. Stop is now "Pause and review": measurements are kept and the next run picks up where it paused.
+- ReplayGain > Songs: a list of every FLAC, like the motion art one, with tabs All, Measured, Tagged and Untagged. Each song shows its state (Tagged, Measured not saved, Untagged, Couldn't measure with the reason, or Measuring now) and its track gain. Tick songs (or Select all) and Measure to run just those; songs that already have ReplayGain are measured again and offered in the review. Review button at the bottom when measured songs wait.
 
 ## 1.3.6 (13 December 2026)
 

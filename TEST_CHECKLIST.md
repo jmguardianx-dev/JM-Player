@@ -304,3 +304,5 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] During a run the measured count goes up (not stuck at 0); if any fail, the red line says why
 - [ ] Leave Library health and the app during a run: a notification shows progress and the run keeps going; Pause in the notification ends it and the review is waiting in Library health
 - [ ] Pause and review keeps what was measured; the next run starts with the rest
+- [ ] ReplayGain > Songs: tabs All / Measured / Tagged / Untagged filter right; the song being measured shows Measuring now; a failed song shows the reason in red
+- [ ] Tick one song (and then several, including a tagged one) > Measure: only those run; review lists them; after Save they show Tagged

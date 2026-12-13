@@ -131,6 +131,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     }
     val rgProblem by JmLoudness.problem.collectAsStateWithLifecycle()
     var rgAsk by remember { mutableStateOf<Int?>(null) } // songs waiting, while the batch size is asked
+    var rgList by remember { mutableStateOf(false) }
     var coverMin by remember { mutableStateOf(500) }
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
@@ -272,6 +273,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                     val missing = counts[JmHealth.Issue.NO_REPLAYGAIN] ?: 0
                     IssueRow(JmHealth.Issue.NO_REPLAYGAIN, missing) { open = JmHealth.Issue.NO_REPLAYGAIN }
                     JmDivider(58.dp)
+                    JmRowShell(SfIcons.MusicNote, JmTint.Blue, stringResource(R.string.jm_rg_list_row), stringResource(R.string.jm_rg_list_row_sub)) { rgList = true }
+                    JmDivider(58.dp)
                     val run = rgRun
                     if (run != null) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -363,6 +366,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             onDone = { open = null },
         )
     }
+    if (rgList) JmReplayGainList(list, onDone = { rgList = false })
     rgAsk?.let { waiting ->
         JmReplayGainBatchDialog(
             waiting = waiting,
