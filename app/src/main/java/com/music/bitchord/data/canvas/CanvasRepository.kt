@@ -163,7 +163,7 @@ object CanvasRepository {
      */
     fun cached(song: Song): CanvasArtwork? {
         if (com.music.bitchord.jmplayer.JmOffline.ENABLED && (song.localUri != null || song.localPath != null)) {
-            return com.music.bitchord.jmplayer.JmMotionArt.local(song) // JM: saved clips paint at once, offline too
+            return com.music.bitchord.jmplayer.JmMotionArt.cached(song) // JM: saved clips (or one already streaming) paint at once, offline too
         }
         val key = cacheKey(
             base = "song|${song.videoId}",

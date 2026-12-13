@@ -78,7 +78,7 @@ The local library becomes the home screen, with folders as the main way in.
 - No lyrics, or lyrics without timing
 - No cover, or cover below a chosen size (for example under 500 px)
 - Missing tags: artist, album, genre, year, track number
-- No ReplayGain tags
+- No ReplayGain tags (1.3.1: Measure and tag writes them, measuring each song once)
 - Possible duplicates
 - Narrow by title, artist, album, folder or genre
 

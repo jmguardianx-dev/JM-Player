@@ -230,13 +230,24 @@ Motion art tools: `data/canvas/AppleMusicCanvas.kt` gets four `internal` one-lin
 
 Other 1.3 changes inside `jmplayer`: `JmFlacTags.lyricsFields` writes LYRICS, UNSYNCEDLYRICS and the word field together; `PAD_BYTES` 16384; `JmFlacTags.Info.lyrics()` / `richestLyrics()` replace four copies of the same lookup; `JmLyricsStore` loads once on IO and updates memory on save instead of re-reading the folder; `JmLibraryScan.scan` reuses unchanged files' tags and reads four files at once; `JmToolsHost` uses `JmTagWriter.onTrack` instead of its own path lookup; `jmplayer.properties` versionName 1.3.
 
-### Next release (1.3.1)
+### 1.3.1
 
 Find genres: new `JmGenreFetch` (Apple Music catalogue by ISRC, then artist and title, then the public iTunes search; keeps only the genre; album-mates share a genre) and `JmGenreReview` (review page and change-genre dialog), shown from `JmHealthScreen`'s No genre list. Writes go through `JmTagWriter.write` with only `GENRE` set. `JmMotionFinder.artistOk` is now `internal` so both share the artist gate. No hooks in BitChord files. Test `JmGenreFetchTest`.
 
 Performance history: new `JmPerfLog` (by-day and by-hour log in `files/jm_perf_days.json`, 400 days, stretches split by hour and midnight) and `JmPerfHistory` (Day / Week / Month charts and calendar) on `JmPerformanceScreen`. `JmPerf.closeStretch` hands each stretch to the log on IO; new `JmPerf.checkpoint()` is called from `JmTagWriter.onTrack` (song changes and player close, through the existing PlaybackService hook) and every 30 s while the page is open. No new hooks in BitChord files. Test `JmPerfLogTest`.
 
 Motion art tools search only: `JmMotionFinder.lookAll` / `best` / progress removed; `JmMotionArt.use`, `unpin` and `markLooked` removed, and the automatic check no longer skips pinned clips. `JmMotionArt.Clip` keeps `release`, `pinned`, `picked`, `lookedOthers` only so old index files load; `JmMotionArt.dropBorrowed` (run in `init`) deletes clips from other releases or picked by hand, with their files, and clears the old marks. `JmMotionAlbums.State` is now HAS / NONE / NOT_CHECKED. The `AppleMusicCanvas` hook is unchanged (the finder still reads the catalogue).
+
+ReplayGain scanner: new `JmLoudnessMath` (BS.1770 / EBU R128 integrated loudness, 0.1 LU block histogram so album loudness comes from the songs' histograms) and `JmLoudness` (cache `files/jm_loudness.json`, album-by-album run, writes `REPLAYGAIN_*` through `JmTagWriter.write`), with `JmPcmReader.stream` decoding a whole file. The card is in `JmHealthScreen` (No ReplayGain moved there from Tags). `JmTagWriter.write` now calls `JmQuality.restamp` and `JmLoudness.restamp` after a successful write (only tags changed, so results stay), and `JmReplayGain.forgetAll` when ReplayGain tags were written. Test `JmLoudnessMathTest` (EBU reference tone).
+
+Lyrics not needed: new `JmNoLyrics` (`files/jm_no_lyrics.json`, in the backup as `no_lyrics.json` with the Lyrics part); `JmHealth.Issue.LYRICS_NOT_NEEDED` replaces the lyrics issues for marked songs and doesn't count against the score; bar actions Not needed / Needs lyrics in `JmHealthScreen`.
+
+Motion art speed: `JmMotionArt.canvasFor` with nothing saved looks up song and album at once, returns the online clip to stream and downloads in the background (was: waited for the whole download); lookups are remembered for 30 minutes so the download doesn't search again (`force` bypasses); `JmMotionArt.cached` adds the streaming clip to the paint-at-once path; resolved clip files are remembered per run.
+
+| File | Hook |
+|---|---|
+| `data/canvas/CanvasRepository.kt` | `cached`: calls `JmMotionArt.cached` (was `local`) |
+| `ui/player/CanvasArtworkPlayer.kt` | `mimeTypeOf`: `.ts` is `VIDEO_MP2T`, so saved Apple clips open without sniffing |
 
 ## Versioning and releases
 

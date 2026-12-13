@@ -1,10 +1,28 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.1 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.3.1 (13 December 2026)
 
-Planned as 1.3.1.
+### ReplayGain scanner
+
+Library health has a new ReplayGain card. Measure and tag works out each FLAC's loudness on the phone, the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS), and writes the track and album gain and peak into the file. Only those tags are written; the music itself is untouched, and the safe write flow is used as for every tag edit.
+
+- **Once only.** Every measurement is remembered, so the first run does the whole library and later runs only do songs added since.
+- **Albums stay even.** A new song on an album that already has album gain takes that album gain, so the rest of the album isn't changed.
+- **Stop any time.** It shows progress and how many songs are tagged, and the next run carries on from where it stopped.
+- Writing tags no longer throws away a song's sound quality result: the check only looks at the audio, which hasn't changed.
+
+### Lyrics not needed
+
+Songs that need no lyrics (instrumentals and the like) can be marked in Library health. In No lyrics or Lyrics without timing, select songs and tap Not needed. They move to a new Lyrics not needed row and stop counting against the health score. Needs lyrics in that row undoes it. The marks are kept in the backup.
+
+### Motion art shows sooner
+
+- The first time a song with motion art plays, the clip now streams straight away and is saved to the phone in the background. Before, nothing showed until the whole clip had downloaded.
+- The song's own clip and its album's clip are looked up at the same time instead of one after the other, and the lookup is reused for the download instead of being asked again.
+- A clip that is downloading in the background no longer holds up the player.
+- Saved clips are found on the phone once per run instead of every time they're painted, and saved Apple clips are opened as what they are rather than the video player trying each format in turn.
 
 ### Find genres for songs without one
 

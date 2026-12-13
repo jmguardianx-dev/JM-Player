@@ -220,7 +220,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Selection > ⋯ > Play next puts them after the playing song in order; Add to a queue and Add to playlist work for all of them
 - [ ] Holding an album or artist still opens its menu; the ⋮ on a song row still opens the song menu
 
-## Next release additions (find genres)
+## 1.3.1 additions (find genres)
 
 - [ ] Library health > No genre: Find genres online (N songs) runs with a progress bar; Stop ends it and still shows what was found
 - [ ] Genres found: each song shows a genre and Exact recording / Same artist and title / From the same album
@@ -230,7 +230,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Select three songs in No genre > Find genre looks up only those three
 - [ ] Offline: Find genres says nothing was found and writes nothing
 
-## Next release additions (performance history)
+## 1.3.1 additions (performance history)
 
 - [ ] Settings > About > Performance: History card shows Week by default with today's bar highlighted
 - [ ] Use the app and play music for a while, reopen the page: today's bar grows; on screen (blue) and background (teal) both show
@@ -239,9 +239,20 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Battery switch shows battery points instead of time; totals below match the shown period
 - [ ] Force-stop the app, reopen: earlier days are still there
 
-## Next release additions (motion art search only)
+## 1.3.1 additions (motion art search only)
 
 - [ ] Library health > Motion art: only the With and Without rows; no Look in other releases
 - [ ] An album's page lists releases with Motion art / Still cover and plays a preview; there is no Use for this album or Go back to automatic
 - [ ] An album that had a clip from another release in 1.3.0 has none after updating (and the clip file is gone from the motion art folder)
 - [ ] Opening an album's page doesn't change its state in the list
+
+## 1.3.1 additions (ReplayGain scanner, lyrics not needed, motion art speed)
+
+- [ ] Library health > ReplayGain: No ReplayGain count; Measure and tag N songs runs with progress and Stop
+- [ ] After it finishes, the count drops to 0 (or only songs that failed); check a few files in the tag editor or another player: REPLAYGAIN_TRACK_GAIN / _PEAK and REPLAYGAIN_ALBUM_GAIN / _PEAK
+- [ ] With ReplayGain on (Track), a loud and a quiet song now play at a similar volume
+- [ ] Stop half way, run again: it carries on and doesn't measure the finished songs again
+- [ ] Add one new FLAC to an album that was tagged, run again: only that song is measured; its album gain matches the album's other songs
+- [ ] Sound quality results stay after tagging (the songs aren't checked again)
+- [ ] No lyrics: select two songs, Not needed: they move to Lyrics not needed and the score goes up; Needs lyrics brings them back
+- [ ] A song with motion art that was never played: the clip shows within a second or two of the player opening; the next time it plays from the phone (works in flight mode)

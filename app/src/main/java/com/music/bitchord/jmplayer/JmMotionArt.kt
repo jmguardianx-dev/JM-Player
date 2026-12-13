@@ -23,6 +23,7 @@ import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -145,10 +146,15 @@ object JmMotionArt {
         File(context.getExternalFilesDir(null) ?: context.filesDir, "Motion art"),
     )
 
+    /** Clip files already found on this run, so painting a saved clip doesn't ask the storage again each time. */
+    private val known = java.util.concurrent.ConcurrentHashMap<String, File>()
+
     private fun fileOf(name: String?): File? {
         val c = app ?: return null
         name ?: return null
+        known[name]?.let { return it }
         return folders(c).map { File(it, name) }.firstOrNull { runCatching { it.isFile }.getOrDefault(false) }
+            ?.also { known[name] = it }
     }
 
     /** How many clip files the index points at, and their size in bytes. */
@@ -195,20 +201,43 @@ object JmMotionArt {
         return (a != null && old(idx.albums[a], now)) || old(idx.songs[songKey(song.title, song.artist, song.albumName)], now)
     }
 
+    /** Clips found online on this run for songs whose clip isn't saved yet: played from the internet meanwhile. */
+    private val streaming = java.util.concurrent.ConcurrentHashMap<String, CanvasArtwork>()
+
+    /** For the player's "paint at once" (CanvasRepository.cached hook): the saved clip, else one being streamed. */
+    fun cached(song: Song): CanvasArtwork? =
+        local(song) ?: streaming[songKey(song.title, song.artist, song.albumName)]
+
     /**
-     * For the player (CanvasRepository hook): the saved clip at once; a check
-     * runs in the background when it's due, or is waited for when nothing is
-     * saved yet and JM Player may go online.
+     * For the player (CanvasRepository hook): the saved clip at once, with a
+     * check in the background when it's due. With nothing saved yet (and
+     * JM Player allowed online) the clip is looked up (song and album at
+     * once) and handed over to stream straight away, while it downloads into
+     * the store in the background. Before, the player waited for the whole
+     * download, which was the slow first showing.
      */
     suspend fun canvasFor(song: Song): CanvasArtwork? {
         val have = local(song)
-        if (!JmOnline.allowed() || !needsCheck(song)) return have
+        val key = songKey(song.title, song.artist, song.albumName)
+        if (!JmOnline.allowed() || !needsCheck(song)) return have ?: streaming[key]
         if (have != null) {
             scope.launch { refresh(song) }
             return have
         }
-        refresh(song)
-        return local(song)
+        val album = song.albumName?.takeUnless { JmLibraryScan.unknown(it) }
+        val found = withContext(Dispatchers.IO) {
+            kotlinx.coroutines.coroutineScope {
+                val own = async { searchSong(song.title, song.artist, album) }
+                val albums = async { album?.let { searchAlbum(it, song.artist) } }
+                own.await() ?: albums.await()
+            }
+        }
+        scope.launch {
+            refresh(song)
+            if (local(song) != null) streaming.remove(key)
+        }
+        found?.let { streaming[key] = it }
+        return found
     }
 
     /** For an album page: the saved clip, fetched first when due and allowed. */
@@ -236,17 +265,36 @@ object JmMotionArt {
         return null
     }
 
-    private fun searchAlbum(album: String, artist: String): CanvasArtwork? = firstHit(
-        { AppleMusicCanvas.searchAlbum(album, artist) },
-        { TidalCanvas.searchAlbum(album, artist) },
-        { CommunityCanvas.searchAlbum(album, artist) },
-    ) { it.matches(album, artist, album) }
+    /**
+     * Lookups from the last half hour, so the player's quick look and the
+     * download after it ask the sources once between them.
+     */
+    private val looked = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, CanvasArtwork?>>()
+    private const val LOOK_MS = 30L * 60 * 1000
 
-    private fun searchSong(title: String, artist: String, album: String?): CanvasArtwork? = firstHit(
-        { AppleMusicCanvas.search(title, artist, album) },
-        { TidalCanvas.search(title, artist, album) },
-        { CommunityCanvas.search(title, artist, album) },
-    ) { it.matches(title, artist, album) }
+    private fun remembered(key: String, fresh: Boolean, find: () -> CanvasArtwork?): CanvasArtwork? {
+        val now = System.currentTimeMillis()
+        if (!fresh) looked[key]?.takeIf { now - it.first < LOOK_MS }?.let { return it.second }
+        return find().also { looked[key] = now to it }
+    }
+
+    private fun searchAlbum(album: String, artist: String, fresh: Boolean = false): CanvasArtwork? =
+        remembered("a|$album|$artist", fresh) {
+            firstHit(
+                { AppleMusicCanvas.searchAlbum(album, artist) },
+                { TidalCanvas.searchAlbum(album, artist) },
+                { CommunityCanvas.searchAlbum(album, artist) },
+            ) { it.matches(album, artist, album) }
+        }
+
+    private fun searchSong(title: String, artist: String, album: String?, fresh: Boolean = false): CanvasArtwork? =
+        remembered("s|$title|$artist|$album", fresh) {
+            firstHit(
+                { AppleMusicCanvas.search(title, artist, album) },
+                { TidalCanvas.search(title, artist, album) },
+                { CommunityCanvas.search(title, artist, album) },
+            ) { it.matches(title, artist, album) }
+        }
 
     suspend fun refreshAlbum(album: String, artist: String, force: Boolean = false) = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext
@@ -254,7 +302,7 @@ object JmMotionArt {
             val key = albumKey(album, artist) ?: return@withLock
             val prior = _index.value.albums[key]
             if (!force && !old(prior, System.currentTimeMillis())) return@withLock
-            val clip = store(c, prior, searchAlbum(album, artist), "$album - $artist")
+            val clip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist")
             put(albums = mapOf(key to clip))
             dropIfUnused(prior?.file)
             save(c)
@@ -274,14 +322,14 @@ object JmMotionArt {
             var albumClip = aKey?.let { _index.value.albums[it] }
             if (aKey != null && album != null && (force || old(albumClip, now))) {
                 val prior = albumClip
-                albumClip = store(c, prior, searchAlbum(album, artist), "$album - $artist")
+                albumClip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist")
                 put(albums = mapOf(aKey to albumClip))
                 dropIfUnused(prior?.file)
             }
             val sKey = songKey(title, artist, album)
             val priorSong = _index.value.songs[sKey]
             if (force || old(priorSong, now)) {
-                val found = searchSong(title, artist, album)
+                val found = searchSong(title, artist, album, force)
                 val sameAsAlbum = found != null && albumClip?.url != null &&
                     (found.url == albumClip.url || found.fallbackUrl == albumClip.url)
                 var clip = if (found == null || sameAsAlbum) {
@@ -347,6 +395,7 @@ object JmMotionArt {
         val idx = _index.value
         if ((idx.albums.values + idx.songs.values).any { it.file == name }) return
         fileOf(name)?.delete()
+        known.remove(name)
     }
 
     private fun save(context: Context) {

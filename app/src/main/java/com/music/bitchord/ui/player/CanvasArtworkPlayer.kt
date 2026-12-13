@@ -1093,6 +1093,7 @@ internal fun mimeTypeOf(url: String): String? {
     return when {
         path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
         path.endsWith(".mp4") -> MimeTypes.VIDEO_MP4
+        path.endsWith(".ts") -> MimeTypes.VIDEO_MP2T // JM: saved Apple clips (JM Player's motion art store), no format sniffing
         else -> null
     }
 }
