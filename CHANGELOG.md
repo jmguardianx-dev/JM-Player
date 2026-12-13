@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1, 1.1.2 and 1.2.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.2.1 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.2.1 (13 December 2026)
 
 The Library page had two search buttons: the main search and the "search this list" button that album and folder pages have. On the Library both did the same job, so only the main one is left there. Album and folder pages keep theirs.
 
