@@ -61,7 +61,13 @@ These still work when you tap an artist in the player. A song there that you alr
 
 One press plays or pauses, two skip, three go back, four or more fast-forward. Each count can be changed in Settings.
 
-<!-- Screenshots go in docs/images/screens/ and are listed here. -->
+<p align="center">
+  <img src="docs/images/screens/player.jpg" alt="The player" width="200">
+  <img src="docs/images/screens/queues.jpg" alt="The Queues tab" width="200">
+  <img src="docs/images/screens/library.jpg" alt="The Library tab" width="200">
+  <img src="docs/images/screens/artist.jpg" alt="A YouTube artist page" width="200">
+</p>
+<p align="center"><sub>The player, Queues, Library and an artist page.</sub></p>
 
 ## What's gone
 
