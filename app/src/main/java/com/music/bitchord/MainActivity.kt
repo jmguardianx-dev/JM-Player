@@ -447,7 +447,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            BitChordTheme(darkTheme = darkTheme || com.music.bitchord.jmplayer.JmTabs.queuesOnTop, font = appFont) { // JM: Queues tab is dark
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -483,7 +483,7 @@ class MainActivity : AppCompatActivity() {
                 // the split is about to be laid out in.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     BitChordApp(
-                        darkTheme = darkTheme,
+                        darkTheme = darkTheme || com.music.bitchord.jmplayer.JmTabs.queuesOnTop, // JM: Queues tab is dark
                         windowWidth = maxWidth,
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
@@ -874,6 +874,7 @@ private fun BitChordApp(
         if (reorderTarget?.browseId != detail?.browseId) reorderTarget = null
     }
 
+    com.music.bitchord.jmplayer.JmTabs.queuesShown(route == null && detail == null && selectedTab == TAB_QUEUES) // JM: Queues tab is dark
     SystemBarIcons(
         dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
     )

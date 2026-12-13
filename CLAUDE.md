@@ -37,5 +37,5 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 
 ## Code notes
 
-- `MainActivity.kt`'s `BitChordApp` composable is at the JVM 64 KB method size limit (65051 of 65535 bytes at 1.1.1). Any hook inside it must be a single call into `jmplayer`, with no new state or lambdas there.
+- `MainActivity.kt`'s `BitChordApp` composable is at the JVM 64 KB method size limit (65083 of 65535 bytes after the Phase 4 work). Any hook inside it must be a single call into `jmplayer`, with no new state or lambdas there.
 - Local builds here need `ANDROID_HOME=/opt/android-sdk` and `-x checkDevDebugAarMetadata`; CI is the build that counts.

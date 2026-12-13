@@ -150,6 +150,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `sharedUi/.../ui/player/NowPlayingScreen.kt` | The controls deck is hidden while the queue search is open (`JmQueueFind.open`), so the keyboard doesn't push them up | 1.1.1 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | `rememberLocalFolderGroups` orders its groups with `JmFolderView.sorted` (not Playlists) and reports the tab shown | 1.1.1 |
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmFolderView.init(this)` | 1.1.1 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | `BitChordTheme` and `BitChordApp` get `darkTheme || JmTabs.queuesOnTop`; `BitChordApp` calls `JmTabs.queuesShown(...)` before `SystemBarIcons`, so the Queues tab uses the dark colours in light mode | 4 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Playlists tab: `JmPlaylistRows` under New playlist | 4 |
 | `app/src/main/java/com/music/bitchord/ui/components/BrowseActionsMenu.kt` | `jmMakePlaylist` parameter and its row after Shuffle | 4 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | The browse menu passes `jmMakePlaylist` for Library groupings (`JmFolderPlaylist`) | 4 |

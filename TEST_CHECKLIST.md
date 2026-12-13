@@ -111,6 +111,8 @@ backup, motion art cache) are skipped until their phase lands.
 
 ## Phase 4 additions
 
+- [ ] Light mode: the Queues tab's title, songs, queue menu, search box and status bar are all readable; Library and Settings stay light
+
 - [ ] Library > Playlists > Import playlist (M3U): pick a Musicolet or PC `.m3u`/`.m3u8`; the report shows found, unsure (tick to keep) and not found; Save makes the playlist
 - [ ] Export playlists (M3U) into a folder: every playlist is there as `.m3u8` and opens in another player
 - [ ] Long-press a folder, artist or album in Library: Make a playlist from this makes one with its songs

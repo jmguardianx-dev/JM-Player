@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -43,6 +45,21 @@ import kotlin.math.abs
  * Queues under it. Swiping left or right on a tab page changes tab.
  */
 object JmTabs {
+    /**
+     * True while the Queues tab is the page on screen. It is drawn over the
+     * player's dark artwork wash in light text, so the app takes its dark
+     * colours there (title, fades, status bar, menus), as the player does.
+     * Read where the theme is chosen in MainActivity.
+     */
+    var queuesOnTop by mutableStateOf(false)
+        private set
+
+    /** Called from BitChordApp with whether the Queues tab is the page on screen. */
+    @Composable
+    fun queuesShown(onTop: Boolean) {
+        SideEffect { queuesOnTop = onTop }
+    }
+
     /** No longer a tab: the player is the sheet over the mini player. Never selected. */
     const val PLAYING = -5
     const val QUEUES = 0

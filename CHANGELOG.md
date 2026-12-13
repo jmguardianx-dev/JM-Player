@@ -16,6 +16,8 @@ If you move or rename songs with a file manager or from a PC, refreshing the Lib
 
 Settings has a full backup now. Back up everything saves one `.zip` with your playlists (as `.m3u8` files other players can open), saved queues, play counts, rule playlists, listening history and settings, all readable on a computer and none of it encrypted. Restore a backup puts it all back and matches the playlists to the songs on whichever phone you restore on. Weekly backup writes `JMPlayer-backup.zip` into a folder you choose once a week, replacing last week's copy.
 
+In light mode the Queues tab was hard to read: light text on pale menus and a dark title over the dark artwork. The Queues tab now always uses the dark colours, as the player does, and the rest of the app stays light.
+
 None of this has been tried on a phone yet.
 
 ## 1.1.1 (13 December 2026)
