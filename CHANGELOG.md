@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 and 1.1.2 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+When the music goes to Bluetooth headphones or a speaker, the audio output picker (the button under the volume bar in the player) now says which codec the phone is using, after "Playing": SBC, AAC, aptX, aptX HD, LDAC and so on, with the sample rate and bit depth, and LDAC's quality mode. LE Audio devices show LC3. Android tells apps the codec when the headphones connect or the codec changes, so if they were already connected before JM Player started, the line may say the codec isn't shared yet until you reconnect them. Apps can't switch the codec themselves (Android keeps that for system apps), so tapping the line opens Developer options, where the phone's own Bluetooth audio codec setting is. Which codecs are on offer depends on your headphones.
+
 ## 1.1.2 (13 December 2026)
 
 Playlists can now come in and go out as M3U files. In Library > Playlists, Import playlist (M3U) reads a `.m3u` or `.m3u8` from Musicolet, a PC or another player and finds each song on your phone: by its path first, then its file name, then title, artist and length. Before anything is saved you get a report of what it found, what it wasn't sure about (tick the ones it got right) and what isn't on the phone. Export playlists (M3U) asks which playlists you want, all ticked to start with, then writes each one as a `.m3u8` into a folder you pick.

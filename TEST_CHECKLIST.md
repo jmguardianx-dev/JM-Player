@@ -130,3 +130,9 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Restore a backup on a fresh install: playlists, saved queues, play counts and JM settings come back after reopening the app
 - [ ] Weekly backup: choose a folder; `JMPlayer-backup.zip` appears there; Back up now replaces it rather than adding a second file
 
+## Phase 5 additions
+
+- [ ] Connect Bluetooth headphones with the app open, play a song, open the output picker: the playing row reads "Playing · AAC · 44.1 kHz · 16-bit" (or whatever codec is in use)
+- [ ] Change the codec in Developer options: the line follows
+- [ ] Headphones connected before the app started: the line says the codec isn't shared yet; reconnecting fills it in
+- [ ] Tap the codec line: Developer options open (or a message says how to turn them on)

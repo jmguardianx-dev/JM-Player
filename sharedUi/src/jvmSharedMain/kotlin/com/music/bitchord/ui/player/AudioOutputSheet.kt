@@ -401,11 +401,8 @@ private fun OutputRow(
             )
             if (active) {
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(Res.string.audio_output_playing),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.55f),
-                )
+                // JM: the Bluetooth codec after "Playing" (see jmplayer/JmBtCodec.kt).
+                com.music.bitchord.jmplayer.JmBtCodecLine(device.kind == AudioOutputKind.BLUETOOTH, stringResource(Res.string.audio_output_playing))
             }
         }
         if (active) {

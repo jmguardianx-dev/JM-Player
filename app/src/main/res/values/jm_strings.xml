@@ -182,4 +182,8 @@
     <string name="jm_relink_failed">Couldn\'t read the Library</string>
     <string name="jm_playlist_export_every">All playlists</string>
     <string name="jm_playlist_export_choose_folder">Choose folder</string>
+    <string name="jm_bt_codec_le_audio">LE Audio · LC3</string>
+    <string name="jm_bt_codec_unknown">codec not shared yet, reconnect to see it</string>
+    <string name="jm_bt_codec_dev_off">To change the codec, turn on Developer options (Settings, About phone, tap Build number 7 times), then find Bluetooth audio codec there.</string>
+    <string name="jm_bt_codec_dev_hint">Scroll to Bluetooth audio codec to change it. Your headphones decide which codecs are offered.</string>
 </resources>
