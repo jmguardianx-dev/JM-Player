@@ -451,15 +451,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // on them would cost every such file the synced lyrics it got
             // before the file's own words were read at all.
             var embeddedPlain: List<LyricLine>? = null
-            // JM: word-by-word lyrics fetched before and kept on the phone come first (see jmplayer/JmLyricsStore.kt).
-            com.music.bitchord.jmplayer.JmLyricsStore.wordsFor(localUri)?.let { kept ->
+            // JM: the file's own word-by-word lyrics first, then word-by-word ones fetched before and kept on the phone (see jmplayer/JmLyricsStore.kt).
+            val jmOwn = localUri?.let { EmbeddedLyrics.forUri(getApplication(), it) }
+            if (jmOwn == null || com.music.bitchord.jmplayer.JmLyricsOrder.lookForWords(jmOwn)) com.music.bitchord.jmplayer.JmLyricsStore.wordsFor(localUri)?.let { kept ->
                 _lyrics.value = kept
                 _lyricsSource.value = null
                 _lyricsChecked.value = true
                 return@launch
             }
             if (localUri != null) {
-                EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
+                jmOwn?.let { embedded ->
                     _lyrics.value = embedded
                     // No source to name: what the file records is the lyrics,
                     // not which of the eight services they came from months ago.

@@ -291,7 +291,8 @@ object EmbeddedLyrics {
             // This app's own field wins outright; the standard one is held in
             // case it turns out to be the only one there.
             if (name == WORD_LYRICS_FIELD && value.isNotBlank()) return value
-            if (name == "LYRICS" && plain == null && value.isNotBlank()) plain = value
+            // JM: LYRICS or another tagger's field (UNSYNCEDLYRICS, SYNCEDLYRICS), whichever is richer.
+            if ((name == "LYRICS" || name in com.music.bitchord.jmplayer.JmLyricFields.OTHER) && value.isNotBlank()) plain = com.music.bitchord.jmplayer.JmLyricFields.better(plain, value)
         }
         return plain
     }

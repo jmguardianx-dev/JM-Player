@@ -305,6 +305,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Online on, Library > Artists: photos fill in over a minute or so; they are the artists, not album covers; tapping an artist shows the photo at the top of the page
 - [ ] Online off, reopen the app: the saved photos still show; artists with none show the person icon
 - [ ] Library > Artists: a song tagged "A & B" (with A or B having songs of their own) shows under A and under B, not as "A & B"; both pages list it; a band like "Mumford & Sons" stays one artist
+- [ ] Online on, play a FLAC with word-by-word lyrics embedded: lyrics show at once, and Network activity shows no lyrics servers for it
+- [ ] A FLAC whose lyrics are only in UNSYNCEDLYRICS (Mp3tag): lyrics show from the file
 
 ## 1.3.7 additions
 
