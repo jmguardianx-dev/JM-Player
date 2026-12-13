@@ -111,6 +111,7 @@ backup, motion art cache) are skipped until their phase lands.
 
 ## Phase 4 additions
 
+- [ ] Play a YouTube-only song and open the player's song menu: no Upgrade quality row
 - [ ] Queues tab: the queue name and song count sit level with the account button, with no empty band above; the search box has the find-playing button (and Play this, on a saved queue) beside it; nothing is blurred at the top
 - [ ] Play a song with a white or very light cover (Coldplay, A Rush of Blood to the Head): the title, artist, the FLAC line, lyrics and the Queues tab's songs are readable; a dark cover looks the same as before
 - [ ] Light mode: the Queues tab's title, songs, queue menu, search box and status bar are all readable; Library and Settings stay light

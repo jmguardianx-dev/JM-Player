@@ -4871,7 +4871,7 @@ private fun BitChordApp(
                 // due to look at it again — [QualityUpgrade.refuseUpgrades]
                 // takes a broken track off the automatic path for the rest
                 // of the session, and `askByHand` is what clears that.
-                onUpgradeQuality = if (fromPlayer &&
+                onUpgradeQuality = if (!com.music.bitchord.jmplayer.JmOffline.ENABLED && fromPlayer && // JM: no other sources to upgrade from
                     (
                         song.videoId in pinnedToOriginal ||
                             playingYouTubesOwn(song.videoId, controller)

@@ -22,6 +22,8 @@ Songs with a white or very light cover were hard to read in the player and the Q
 
 The Queues tab had an empty band at the top. The queue name now sits level with the account button, and the button that finds the playing song moved beside the search box, so the list starts higher.
 
+Upgrade quality is gone from the song menu for YouTube songs. It looked for a better copy on the streaming services JM Player removed, so tapping it did nothing.
+
 None of this has been tried on a phone yet.
 
 ## 1.1.1 (13 December 2026)

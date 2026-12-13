@@ -153,6 +153,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmFolderView.init(this)` | 1.1.1 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | `BitChordTheme` and `BitChordApp` get `darkTheme || JmTabs.queuesOnTop`; `BitChordApp` calls `JmTabs.queuesShown(...)` before `SystemBarIcons`, so the Queues tab uses the dark colours in light mode | 4 |
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | The two top fades use `JmTabs.fadeGone(jmPlayingTab)` (was `gone`), so there is none on the Queues tab, whose header now sits in the bar's row beside the account button | 4 |
+| `app/src/main/java/com/music/bitchord/MainActivity.kt` | Song menu's Upgrade quality row switched off (`!JmOffline.ENABLED`): it swaps a YouTube stream for one from the streaming sources JM Player removed, so it did nothing | 4 |
 | `sharedUi/.../ui/player/ArtworkMeshBackdrop.kt` | Both backdrops (mesh and full-cover blur) draw `JmBackdropShade.extra(...)` after BitChord's own shade | 4 |
 | `app/src/main/java/com/music/bitchord/ui/screens/LocalFolder.kt` | Playlists tab: `JmPlaylistRows` under New playlist | 4 |
 | `app/src/main/java/com/music/bitchord/ui/components/BrowseActionsMenu.kt` | `jmMakePlaylist` parameter and its row after Shuffle | 4 |
