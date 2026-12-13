@@ -124,9 +124,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val quality by JmQuality.results.collectAsStateWithLifecycle()
     val checking by JmQuality.progress.collectAsStateWithLifecycle()
     val rgRun by JmLoudness.progress.collectAsStateWithLifecycle()
-    val rgLast by JmLoudness.last.collectAsStateWithLifecycle()
+    val rgReview by JmLoudness.review.collectAsStateWithLifecycle()
     val rgAlbum by produceState(0, items, rgRun == null) { value = JmLoudness.albumGainPending(context, items.orEmpty()) }
-    LaunchedEffect(rgLast) { rgLast?.let { report(context, it); JmLoudness.clearLast() } }
     var coverMin by remember { mutableStateOf(500) }
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
@@ -274,7 +273,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(stringResource(R.string.jm_rg_measuring, run.done, run.total), style = MaterialTheme.typography.bodyLarge)
-                                    Text(stringResource(R.string.jm_rg_written, run.written), style = MaterialTheme.typography.bodySmall,
+                                    Text(stringResource(R.string.jm_rg_ready, run.ready), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 TextButton(onClick = { JmLoudness.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
@@ -328,6 +327,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             onDone = { open = null },
         )
     }
+    rgReview?.let { JmReplayGainReview(it, onDone = { JmLoudness.dismissReview() }) }
 }
 
 /** One check: its tile, its name, and how many songs it finds (a green "None" when it finds nothing). */

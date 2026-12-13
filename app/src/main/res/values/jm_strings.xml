@@ -690,12 +690,31 @@
     </plurals>
     <string name="jm_rg_tag_sub">About %1$d min. Only the ReplayGain tags are written; the music is untouched.</string>
     <string name="jm_rg_measuring">Measuring %1$d of %2$d</string>
-    <string name="jm_rg_written">%1$d songs tagged so far</string>
+    <string name="jm_rg_ready">%1$d songs ready to review</string>
+    <string name="jm_rg_review_title">ReplayGain</string>
+    <string name="jm_rg_review_hint">Nothing is written until you tap Save.</string>
+    <string name="jm_rg_review_songs">Songs</string>
+    <string name="jm_rg_pill_track">Track %1$s</string>
+    <string name="jm_rg_pill_album">Album %1$s</string>
+    <string name="jm_rg_pill_album_later">Album gain later</string>
+    <string name="jm_rg_review_foot">Track gain is how much each song is turned up or down to sit at -18 LUFS; album gain does the same for a whole album, keeping the gaps between its songs. Album gain is added once every song of the album is measured. Close without saving and the measurements are kept: the next run shows them again straight away.</string>
+    <plurals name="jm_rg_review_found">
+        <item quantity="one">%1$d song measured</item>
+        <item quantity="other">%1$d songs measured</item>
+    </plurals>
+    <plurals name="jm_rg_review_album_later">
+        <item quantity="one">%1$d song gets album gain on a later run, when the rest of its album is measured. Nothing is written until you tap Save.</item>
+        <item quantity="other">%1$d songs get album gain on a later run, when the rest of their albums are measured. Nothing is written until you tap Save.</item>
+    </plurals>
+    <plurals name="jm_rg_save">
+        <item quantity="one">Save ReplayGain to %1$d song</item>
+        <item quantity="other">Save ReplayGain to %1$d songs</item>
+    </plurals>
     <plurals name="jm_rg_album_left">
         <item quantity="one">Finish album gain for %1$d song</item>
         <item quantity="other">Finish album gain for %1$d songs</item>
     </plurals>
     <string name="jm_rg_album_left_sub">A stopped run gave these songs their track gain; this measures the rest of their albums and adds album gain.</string>
     <string name="jm_rg_all">Every FLAC has ReplayGain</string>
-    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. Stop any time: every song measured so far is tagged with its track gain straight away, and the next run carries on and adds album gain once the whole album is measured.</string>
+    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. When it finishes or you stop it, the gains are shown for you to check and save; nothing is written before that. Stop any time: songs measured so far are kept, and the next run carries on and adds album gain once the whole album is measured.</string>
 </resources>

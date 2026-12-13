@@ -23,8 +23,9 @@ import java.util.Locale
 
 /**
  * Library health's ReplayGain scanner: measures the loudness of FLACs that
- * have no ReplayGain tags (on the phone, see [JmLoudnessMath]) and writes
- * REPLAYGAIN_TRACK_GAIN / _PEAK and REPLAYGAIN_ALBUM_GAIN / _PEAK into them
+ * have no ReplayGain tags (on the phone, see [JmLoudnessMath]); when the run
+ * ends or is stopped the gains are shown for review, and the ones saved are
+ * written as REPLAYGAIN_TRACK_GAIN / _PEAK and REPLAYGAIN_ALBUM_GAIN / _PEAK
  * through [JmTagWriter]'s safe write. Only the tags change, never the audio.
  *
  * Every measurement is kept in `files/jm_loudness.json` (keyed by path, with
@@ -38,7 +39,7 @@ object JmLoudness {
     @Serializable
     data class Measure(val stamp: String, val lufs: Double, val peak: Double, val hist: String)
 
-    data class Progress(val done: Int, val total: Int, val written: Int)
+    data class Progress(val done: Int, val total: Int, val ready: Int)
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -50,9 +51,6 @@ object JmLoudness {
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
 
-    private val _last = MutableStateFlow<IntArray?>(null)
-    /** How the last run's writes went, by [JmTagWriter.Outcome] ordinal. */
-    val last: StateFlow<IntArray?> = _last.asStateFlow()
 
     private fun load(context: Context) {
         if (file != null) return
@@ -83,21 +81,47 @@ object JmLoudness {
         items.count(::needsAlbumGain)
     }
 
-    private fun trackTags(m: Measure) = linkedMapOf<String, String?>(
-        "REPLAYGAIN_TRACK_GAIN" to db(JmLoudnessMath.gainDb(m.lufs)),
-        "REPLAYGAIN_TRACK_PEAK" to peak(m.peak),
-    )
-
     private fun stampOf(path: String) = File(path).let { "${it.length()}-${it.lastModified()}" }
 
     private fun albumKey(item: JmLibraryScan.Item): String =
         if (JmLibraryScan.unknown(item.album)) "song:" + item.path
         else item.album.lowercase(Locale.ROOT).trim() + "|" + (item.tag("ALBUMARTIST") ?: item.artist).lowercase(Locale.ROOT).trim()
 
-    /** Measures and tags every FLAC in [items] that has no ReplayGain, album by album, in the background. */
+    /**
+     * The gains a run worked out for one song, shown for review before
+     * anything is written. Album gain is there only when the whole album was
+     * measured (or the album already had it); otherwise it follows later.
+     */
+    data class Proposal(
+        val item: JmLibraryScan.Item,
+        val trackGain: String?,
+        val trackPeak: String?,
+        val albumGain: String?,
+        val albumPeak: String?,
+    ) {
+        val tags: Map<String, String?> get() = buildMap {
+            trackGain?.let { put("REPLAYGAIN_TRACK_GAIN", it) }
+            trackPeak?.let { put("REPLAYGAIN_TRACK_PEAK", it) }
+            albumGain?.let { put("REPLAYGAIN_ALBUM_GAIN", it) }
+            albumPeak?.takeIf { it.isNotBlank() }?.let { put("REPLAYGAIN_ALBUM_PEAK", it) }
+        }
+    }
+
+    private val _review = MutableStateFlow<List<Proposal>?>(null)
+    /** What the last run (finished or stopped) found, waiting to be saved. */
+    val review: StateFlow<List<Proposal>?> = _review.asStateFlow()
+
+    fun dismissReview() { _review.value = null }
+
+    /**
+     * Measures every FLAC in [items] that has no ReplayGain, album by album,
+     * in the background. Nothing is written: when the run ends or is stopped,
+     * what was measured so far goes to [review], to be saved from there.
+     */
     fun run(context: Context, items: List<JmLibraryScan.Item>) {
         if (job?.isActive == true) return
         val app = context.applicationContext
+        _review.value = null
         job = scope.launch {
             withContext(Dispatchers.IO) { load(app) }
             val flacs = items.filter { it.info != null }
@@ -106,10 +130,9 @@ object JmLoudness {
             val albums = flacs.groupBy(::albumKey).filter { (_, songs) -> songs.any { needsTags(it) || needsAlbumGain(it) } }
             val toMeasure = targets.count { cache[it.path]?.stamp != stampOf(it.path) }
             var done = 0
-            var written = 0
-            val tally = IntArray(JmTagWriter.Outcome.entries.size)
+            val found = ArrayList<Proposal>()
             _progress.value = Progress(0, toMeasure, 0)
-            // Songs of the album being measured that are measured but not tagged yet: a stop tags them with their track gain.
+            // Songs of the album being measured: if the run stops, the measured ones are offered with track gain only.
             var pending = emptyList<JmLibraryScan.Item>()
             try {
                 for ((_, songs) in albums) {
@@ -124,7 +147,7 @@ object JmLoudness {
                             .awaitAll()
                             .forEach { (path, m) -> if (m != null) cache = cache + (path to m) }
                         done += pair.size
-                        _progress.value = Progress(done, toMeasure, written)
+                        _progress.value = Progress(done, toMeasure, found.size + pending.count { cache[it.path]?.stamp == stampOf(it.path) })
                     }
                     if (!isActive) break
                     // Album gain: the one the album's tagged songs already carry, else worked out from this album's measurements.
@@ -140,42 +163,52 @@ object JmLoudness {
                     pending = emptyList()
                     for (item in need) {
                         val m = cache[item.path] ?: continue
-                        // A song that already has its track gain only gets the album's.
-                        val tags = if (needsTags(item)) trackTags(m) else linkedMapOf()
-                        if (album != null && !albumKey(item).startsWith("song:")) {
-                            tags["REPLAYGAIN_ALBUM_GAIN"] = album.first
-                            if (album.second.isNotBlank()) tags["REPLAYGAIN_ALBUM_PEAK"] = album.second
-                        }
-                        if (tags.isEmpty()) continue
-                        val outcome = JmTagWriter.write(app, item.path, JmFlacTags.Edit(set = tags))
-                        tally[outcome.ordinal]++
-                        if (outcome == JmTagWriter.Outcome.SAVED || outcome == JmTagWriter.Outcome.LATER) written++
+                        val own = needsTags(item)
+                        val withAlbum = album != null && !albumKey(item).startsWith("song:")
+                        if (!own && !withAlbum) continue
+                        found += Proposal(
+                            item,
+                            trackGain = if (own) db(JmLoudnessMath.gainDb(m.lufs)) else null,
+                            trackPeak = if (own) peak(m.peak) else null,
+                            albumGain = if (withAlbum) album!!.first else null,
+                            albumPeak = if (withAlbum) album!!.second else null,
+                        )
                     }
-                    _progress.value = Progress(done, toMeasure, written)
+                    _progress.value = Progress(done, toMeasure, found.size)
                     save()
                 }
             } finally {
                 withContext(NonCancellable) {
-                    // Stopped mid-album: what was measured is written now (track gain), not lost.
+                    // Stopped mid-album: what was measured is offered too (track gain), not lost.
                     for (item in pending) {
                         val m = cache[item.path]?.takeIf { it.stamp == stampOf(item.path) } ?: continue
-                        val outcome = JmTagWriter.write(app, item.path, JmFlacTags.Edit(set = trackTags(m)))
-                        tally[outcome.ordinal]++
-                        if (outcome == JmTagWriter.Outcome.SAVED || outcome == JmTagWriter.Outcome.LATER) written++
+                        found += Proposal(item, db(JmLoudnessMath.gainDb(m.lufs)), peak(m.peak), null, null)
                     }
                     save()
-                    _last.value = tally
                     _progress.value = null
-                    JmLibraryScan.reread(targets.map { it.path }.toSet())
+                    if (found.isNotEmpty()) _review.value = found.toList()
                 }
             }
         }
     }
 
+    /** Writes [chosen] (from [review]) into the files; returns the tally by [JmTagWriter.Outcome] ordinal. */
+    suspend fun write(context: Context, chosen: List<Proposal>, onStep: (Int, Int) -> Unit): IntArray {
+        val app = context.applicationContext
+        val tally = IntArray(JmTagWriter.Outcome.entries.size)
+        chosen.forEachIndexed { i, p ->
+            onStep(i, chosen.size)
+            val tags = p.tags
+            if (tags.isNotEmpty()) tally[JmTagWriter.write(app, p.item.path, JmFlacTags.Edit(set = tags)).ordinal]++
+        }
+        save()
+        JmLibraryScan.reread(chosen.map { it.item.path }.toSet())
+        _review.value = null
+        return tally
+    }
+
     fun stop() { job?.cancel() }
 
-    /** The last run's report was shown. */
-    fun clearLast() { _last.value = null }
 
     /** Decodes [path] in full and measures it (blocking). */
     internal fun measure(path: String, stop: () -> Boolean): Measure? {
