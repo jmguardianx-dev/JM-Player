@@ -832,4 +832,7 @@
         <item quantity="one">%1$d playlist deleted</item>
         <item quantity="other">%1$d playlists deleted</item>
     </plurals>
+    <string name="jm_cache_clear_title">Clear image cache?</string>
+    <string name="jm_cache_clear_body">Removes the cover thumbnails the app keeps so lists draw fast. They are made again as you scroll. Saved motion art, artist photos and the covers inside your songs are not touched.</string>
+    <string name="jm_cache_clear_confirm">Clear</string>
 </resources>

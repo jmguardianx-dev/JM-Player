@@ -308,6 +308,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Online on, play a FLAC with word-by-word lyrics embedded: lyrics show at once, and Network activity shows no lyrics servers for it
 - [ ] A FLAC whose lyrics are only in UNSYNCEDLYRICS (Mp3tag): lyrics show from the file
 - [ ] Hold a playlist > Delete several playlists: tick 5 (or Select all), Delete…, Delete: they go, the toast says how many, songs still on the phone; restart the app: they stay gone
+- [ ] Settings > Clear image cache: a dialog asks first; Cancel does nothing; Clear shows the toast; motion art still plays
 
 ## 1.3.7 additions
 
