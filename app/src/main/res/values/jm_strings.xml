@@ -815,4 +815,21 @@
     <string name="jm_rg_album_left_sub">A stopped run gave these songs their track gain; this measures the rest of their albums and adds album gain.</string>
     <string name="jm_rg_all">Every FLAC has ReplayGain</string>
     <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. Each run asks how many songs to do and keeps going in the background (with a notification) if you leave the screen. When the batch ends or you pause it, the gains are shown for you to check and save; nothing is written before that. Songs measured so far are kept, and the next run carries on and adds album gain once the whole album is measured.</string>
+    <string name="jm_playlists_delete_many">Delete several playlists</string>
+    <string name="jm_playlists_delete_title">Delete playlists</string>
+    <string name="jm_playlists_select_all">Select all</string>
+    <string name="jm_playlists_delete_next">Delete…</string>
+    <string name="jm_playlists_delete_body">Only the playlists go. The songs stay on the phone and in your other playlists.</string>
+    <plurals name="jm_playlists_delete_confirm">
+        <item quantity="one">Delete %1$d playlist?</item>
+        <item quantity="other">Delete %1$d playlists?</item>
+    </plurals>
+    <plurals name="jm_playlists_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="jm_playlists_deleted">
+        <item quantity="one">%1$d playlist deleted</item>
+        <item quantity="other">%1$d playlists deleted</item>
+    </plurals>
 </resources>

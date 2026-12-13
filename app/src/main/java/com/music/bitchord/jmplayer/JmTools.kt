@@ -71,6 +71,7 @@ object JmTools {
         data object Network : Tool
         data class DeleteMany(val songs: List<Song>) : Tool
         data class AddToPlaylist(val songs: List<Song>) : Tool
+        data object DeletePlaylists : Tool
     }
 
     /** The player, set by the host, for actions started outside it (Play next on a selection). */
@@ -175,6 +176,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
             JmTools.Tool.Network -> JmNetScreen(onDone = done)
             is JmTools.Tool.DeleteMany -> JmDeleteManyDialog(tool.songs, controller, onDone = done)
             is JmTools.Tool.AddToPlaylist -> JmAddToPlaylistDialog(tool.songs, onDone = done)
+            JmTools.Tool.DeletePlaylists -> JmDeletePlaylistsDialog(onDone = done)
         }
     }
 }

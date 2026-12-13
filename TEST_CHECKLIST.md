@@ -307,6 +307,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library > Artists: a song tagged "A & B" (with A or B having songs of their own) shows under A and under B, not as "A & B"; both pages list it; a band like "Mumford & Sons" stays one artist
 - [ ] Online on, play a FLAC with word-by-word lyrics embedded: lyrics show at once, and Network activity shows no lyrics servers for it
 - [ ] A FLAC whose lyrics are only in UNSYNCEDLYRICS (Mp3tag): lyrics show from the file
+- [ ] Hold a playlist > Delete several playlists: tick 5 (or Select all), Delete…, Delete: they go, the toast says how many, songs still on the phone; restart the app: they stay gone
 
 ## 1.3.7 additions
 

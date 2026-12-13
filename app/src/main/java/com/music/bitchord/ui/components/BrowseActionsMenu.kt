@@ -288,6 +288,7 @@ fun BrowseActionsMenu(
                     ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist)) { confirmingDelete = true }
                 }
             }
+            com.music.bitchord.jmplayer.JmDeletePlaylistsRow(target.browseId) // JM: delete several playlists at once
             if (onDeleteDownload != null) {
                 if (confirmingDeleteDownload) {
                     ActionRow(
