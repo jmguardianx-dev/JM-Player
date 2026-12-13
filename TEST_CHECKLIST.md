@@ -219,3 +219,13 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Selection > Edit tags opens the editor for all of them; Delete asks first and deletes only those files
 - [ ] Selection > ⋯ > Play next puts them after the playing song in order; Add to a queue and Add to playlist work for all of them
 - [ ] Holding an album or artist still opens its menu; the ⋮ on a song row still opens the song menu
+
+## Next release additions (find genres)
+
+- [ ] Library health > No genre: Find genres online (N songs) runs with a progress bar; Stop ends it and still shows what was found
+- [ ] Genres found: each song shows a genre and Exact recording / Same artist and title / From the same album
+- [ ] Tap a genre: pick another or type one; Same for all N songs on this album changes the album's other songs too
+- [ ] Untick one, Save: only the ticked songs get GENRE (check in the tag editor or another player); the rest of the tags are unchanged; saved songs leave the No genre list
+- [ ] Not found songs open the tag editor
+- [ ] Select three songs in No genre > Find genre looks up only those three
+- [ ] Offline: Find genres says nothing was found and writes nothing

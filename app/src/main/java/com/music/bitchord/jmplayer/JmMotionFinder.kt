@@ -249,7 +249,7 @@ object JmMotionFinder {
         return list.map { if (it === stand) it.copy(tagged = true) else it }
     }
 
-    private fun artistOk(credited: String, wanted: String): Boolean {
+    internal fun artistOk(credited: String, wanted: String): Boolean {
         val want = splitArtists(wanted)
         val got = splitArtists(credited)
         if (want.isEmpty() || got.isEmpty()) return false

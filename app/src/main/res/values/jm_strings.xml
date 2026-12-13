@@ -590,4 +590,28 @@
         <item quantity="one">%1$d other release of \"%2$s\" has motion art.</item>
         <item quantity="other">%1$d other releases of \"%2$s\" have motion art.</item>
     </plurals>
+
+    <!-- Find genres (Library health > No genre) -->
+    <string name="jm_genre_title">Genres found</string>
+    <string name="jm_genre_saving">Saving %1$d of %2$d</string>
+    <plurals name="jm_genre_save">
+        <item quantity="one">Save 1 genre into the file</item>
+        <item quantity="other">Save %d genres into the files</item>
+    </plurals>
+    <string name="jm_genre_found">Found a genre for %1$d of %2$d songs</string>
+    <string name="jm_genre_hint">Tap a genre to change it. Untick a song to leave it as it is.</string>
+    <string name="jm_genre_sec_found">Found</string>
+    <string name="jm_genre_by_isrc">Exact recording</string>
+    <string name="jm_genre_by_search">Same artist and title</string>
+    <string name="jm_genre_by_album">From the same album</string>
+    <string name="jm_genre_sec_missed">Not found (%1$d)</string>
+    <string name="jm_genre_missed_foot">Apple Music had no match for these. Tap one to type its genre in the tag editor.</string>
+    <string name="jm_genre_change">Genre</string>
+    <string name="jm_genre_whole_album">Same for all %1$d songs on this album</string>
+    <string name="jm_genre_use">Use</string>
+    <string name="jm_genre_none">No genres found. Check the internet connection, or the songs\' artist and title tags.</string>
+    <string name="jm_genre_find_short">Find genre</string>
+    <string name="jm_genre_looking">Looking up %1$d of %2$d</string>
+    <string name="jm_genre_find">Find genres online (%1$d songs)</string>
+    <string name="jm_genre_find_sub">Looks each song up in Apple Music and keeps only its genre. Nothing is saved until you check them.</string>
 </resources>

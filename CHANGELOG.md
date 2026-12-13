@@ -2,6 +2,16 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+Planned as 1.3.1.
+
+### Find genres for songs without one
+
+Library health > Tags > No genre has a new Find genres online row (and a Find genre button when songs are selected). It looks each song up in Apple Music, by its ISRC when the file has one and otherwise by artist and title, and takes only the genre; no other tag is touched. A song Apple Music doesn't have takes the genre found for another song on the same album. The run shows its progress and Stop keeps what it found so far.
+
+Nothing is written until you check the results. The Genres found page lists each song with its genre and how it was matched (exact recording, same artist and title, or same album). Tap a genre to change it, from Apple's other genres for that song, the genres already in your library, or by typing; it can apply to the whole album. Untick any you don't want, then Save. Songs with no match are listed separately and open the tag editor.
+
 ## 1.3.0 (13 December 2026)
 
 The first release of the 1.3 series.

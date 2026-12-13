@@ -230,6 +230,10 @@ Motion art tools: `data/canvas/AppleMusicCanvas.kt` gets four `internal` one-lin
 
 Other 1.3 changes inside `jmplayer`: `JmFlacTags.lyricsFields` writes LYRICS, UNSYNCEDLYRICS and the word field together; `PAD_BYTES` 16384; `JmFlacTags.Info.lyrics()` / `richestLyrics()` replace four copies of the same lookup; `JmLyricsStore` loads once on IO and updates memory on save instead of re-reading the folder; `JmLibraryScan.scan` reuses unchanged files' tags and reads four files at once; `JmToolsHost` uses `JmTagWriter.onTrack` instead of its own path lookup; `jmplayer.properties` versionName 1.3.
 
+### Next release (1.3.1)
+
+Find genres: new `JmGenreFetch` (Apple Music catalogue by ISRC, then artist and title, then the public iTunes search; keeps only the genre; album-mates share a genre) and `JmGenreReview` (review page and change-genre dialog), shown from `JmHealthScreen`'s No genre list. Writes go through `JmTagWriter.write` with only `GENRE` set. `JmMotionFinder.artistOk` is now `internal` so both share the artist gate. No hooks in BitChord files. Test `JmGenreFetchTest`.
+
 ## Versioning and releases
 
 - Version is `<versionName from jmplayer.properties>.<patch>`, for example `1.1.0`. The workflow sets the patch to one more than the highest `v<versionName>.N` release, or 0 for the first, so releases go 1.1.0, 1.1.1, ... Raising `versionName` starts a new series at .0. Releases up to v1.0.15 used the build number as the last part instead.

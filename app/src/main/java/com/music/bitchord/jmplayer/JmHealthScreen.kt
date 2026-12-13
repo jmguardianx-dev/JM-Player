@@ -347,7 +347,24 @@ private fun JmIssueList(
     var working by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var covers by remember { mutableStateOf<List<Pair<JmLibraryScan.Item, JmFlacTags.Picture>>?>(null) }
     var detail by remember { mutableStateOf<JmLibraryScan.Item?>(null) }
+    var genreRun by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var genreJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var genres by remember { mutableStateOf<Pair<List<JmLibraryScan.Item>, Map<String, JmGenreFetch.Found>>?>(null) }
     val look = jmIssueLooks.getValue(issue)
+    val findGenres: (List<JmLibraryScan.Item>) -> Unit = { batch ->
+        if (genreJob == null && batch.isNotEmpty()) {
+            genreJob = scope.launch {
+                try {
+                    val (looked, found) = JmGenreFetch.findAll(batch) { d, t -> genreRun = d to t }
+                    if (found.isEmpty()) Toast.makeText(context, R.string.jm_genre_none, Toast.LENGTH_LONG).show()
+                    else genres = looked to found
+                } finally {
+                    genreRun = null
+                    genreJob = null
+                }
+            }
+        }
+    }
 
     val shown = remember(items, query) {
         items.filter { JmHealth.search(it, query) }
@@ -382,6 +399,9 @@ private fun JmIssueList(
                 ) {
                     working?.let { (d, t) -> LinearProgressIndicator(progress = { d / t.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        if (issue == JmHealth.Issue.NO_GENRE) {
+                            BarAction(SfIcons.Label, stringResource(R.string.jm_genre_find_short), enabled = genreJob == null) { findGenres(picked) }
+                        }
                         BarAction(SfIcons.LocalOffer, stringResource(R.string.jm_health_edit), enabled = true) {
                             JmTools.show(JmTools.Tool.Tags(picked.map { it.song }))
                         }
@@ -431,6 +451,30 @@ private fun JmIssueList(
         },
     ) {
         item(key = "search") { JmSearchField(query, { query = it }, stringResource(R.string.jm_health_search)) }
+        if (issue == JmHealth.Issue.NO_GENRE && (!selecting || genreRun != null)) {
+            item(key = "genres") {
+                Column(Modifier.animateContentSize().padding(top = 8.dp)) {
+                    JmCard {
+                        val run = genreRun
+                        if (run != null) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(R.string.jm_genre_looking, run.first, run.second), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { JmGenreFetch.stop() }) { Text(stringResource(R.string.jm_quality_stop)) }
+                                }
+                                val p by animateFloatAsState(if (run.second == 0) 0f else run.first / run.second.toFloat(), label = "genres")
+                                LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
+                            }
+                        } else {
+                            JmRowShell(
+                                SfIcons.Label, JmTint.Purple, stringResource(R.string.jm_genre_find, shown.size),
+                                stringResource(R.string.jm_genre_find_sub), accent = true,
+                            ) { findGenres(shown) }
+                        }
+                    }
+                }
+            }
+        }
         if (issue == JmHealth.Issue.SMALL_COVER) {
             item(key = "sizes") {
                 JmSegmented(coverSizes.map { context.getString(R.string.jm_health_px, it) }, coverSizes.indexOf(coverMin).coerceAtLeast(0), { onCoverMin(coverSizes[it]) },
@@ -504,6 +548,7 @@ private fun JmIssueList(
 
     covers?.let { found -> JmCoverReview(found, onDone = { covers = null }) }
     detail?.let { item -> JmQualityDetail(item, onDone = { detail = null }) }
+    genres?.let { (asked, found) -> JmGenreReview(asked, found, onDone = { genres = null; selecting = false; selected = emptySet() }) }
 }
 
 @Composable

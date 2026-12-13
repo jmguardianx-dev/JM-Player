@@ -1,0 +1,167 @@
+package com.music.bitchord.jmplayer
+
+import com.music.bitchord.data.canvas.AppleMusicCanvas
+import com.music.bitchord.data.canvas.normalizeForMatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * Genres for songs that have none, for Library health's No genre list.
+ *
+ * Looks the song up in Apple Music's catalogue (the song's full tags) and
+ * keeps only the genre: by ISRC when the file has one, else by artist and
+ * title with the artist as a gate. When the catalogue can't be reached it
+ * tries Apple's public iTunes search. A song that isn't found takes the genre
+ * found for another song on the same album in the same run. Runs only when
+ * Find genres is tapped; nothing is written until the listener saves.
+ */
+object JmGenreFetch {
+    enum class How { ISRC, SEARCH, ALBUM }
+
+    data class Found(val genre: String, val options: List<String>, val how: How, val matched: String?)
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    @Volatile private var stopping = false
+
+    /** Ends a run after the song it is on; what it found so far is kept. */
+    fun stop() { stopping = true }
+
+    /**
+     * Genres for [items], keyed by path, with the songs that were looked up
+     * (fewer than [items] when stopped). Songs with no match are left out of
+     * the map. [onStep] reports progress.
+     */
+    suspend fun findAll(
+        items: List<JmLibraryScan.Item>,
+        onStep: (done: Int, total: Int) -> Unit,
+    ): Pair<List<JmLibraryScan.Item>, Map<String, Found>> = withContext(Dispatchers.IO) {
+        stopping = false
+        val out = LinkedHashMap<String, Found>()
+        var asked = 0
+        for (item in items) {
+            if (stopping || !isActive) break
+            onStep(asked, items.size)
+            find(item.title, item.artist, item.album, item.tag("ISRC"))?.let { out[item.path] = it }
+            asked++
+        }
+        onStep(asked, items.size)
+        val looked = items.take(asked)
+        // Songs not found take their album-mate's genre.
+        val byAlbum = looked.filter { it.path in out && it.album.isNotBlank() }
+            .groupBy { albumKey(it) }
+            .mapValues { (_, songs) -> songs.groupingBy { out.getValue(it.path).genre }.eachCount().maxBy { it.value }.key }
+        looked.filter { it.path !in out && it.album.isNotBlank() }.forEach { item ->
+            byAlbum[albumKey(item)]?.let { out[item.path] = Found(it, listOf(it), How.ALBUM, null) }
+        }
+        looked to out
+    }
+
+    private fun albumKey(item: JmLibraryScan.Item) =
+        item.album.normalizeForMatch() + "|" + (item.tag("ALBUMARTIST") ?: item.artist).normalizeForMatch()
+
+    /** One song's genre, or null. Network: call off the main thread. */
+    fun find(title: String, artist: String, album: String?, isrc: String?): Found? {
+        if (title.isBlank()) return null
+        val stores = listOf(AppleMusicCanvas.storefront, "us").distinct()
+        for (sf in stores) {
+            isrc?.trim()?.takeIf { it.isNotEmpty() }?.let { code ->
+                amp("$sf/songs", "filter[isrc]" to code.uppercase(Locale.ROOT))?.let { body ->
+                    pickCatalog(body, null, null, album)?.let { return it.copy(how = How.ISRC) }
+                }
+            }
+            if (artist.isBlank()) continue
+            amp("$sf/search", "term" to "$artist $title", "types" to "songs", "limit" to "15")?.let { body ->
+                pickCatalog(body, title, artist, album)?.let { return it }
+            }
+        }
+        if (artist.isBlank()) return null
+        return itunes("$artist $title")?.let { pickItunes(it, title, artist, album) }
+    }
+
+    // ---- Parsing (no network; tested) ----
+
+    /**
+     * The best song in a catalogue answer (a songs-by-ISRC list, or a search's
+     * songs). With [title] and [artist], only the same title by the same
+     * artist counts; a song on the tagged album wins over the rest.
+     */
+    internal fun pickCatalog(body: String, title: String?, artist: String?, album: String?): Found? {
+        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
+        val data = (root["data"] ?: root["results"]?.jsonObject?.get("songs")?.jsonObject?.get("data"))
+            ?.let { runCatching { it.jsonArray }.getOrNull() } ?: return null
+        val songs = data.mapNotNull { (it as? JsonObject)?.get("attributes") as? JsonObject }.mapNotNull { a ->
+            val name = a.str("name") ?: return@mapNotNull null
+            val genres = runCatching { a["genreNames"]!!.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull().orEmpty()
+            Hit(name, a.str("artistName").orEmpty(), a.str("albumName").orEmpty(), genres)
+        }
+        return pick(songs, title, artist, album, How.SEARCH)
+    }
+
+    /** The same for an iTunes search answer. */
+    internal fun pickItunes(body: String, title: String, artist: String, album: String?): Found? {
+        val results = runCatching { json.parseToJsonElement(body).jsonObject["results"]!!.jsonArray }.getOrNull() ?: return null
+        val songs = results.mapNotNull { it as? JsonObject }.mapNotNull { r ->
+            Hit(r.str("trackName") ?: return@mapNotNull null, r.str("artistName").orEmpty(), r.str("collectionName").orEmpty(), listOfNotNull(r.str("primaryGenreName")))
+        }
+        return pick(songs, title, artist, album, How.SEARCH)
+    }
+
+    private class Hit(val title: String, val artist: String, val album: String, val genres: List<String>)
+
+    private fun pick(hits: List<Hit>, title: String?, artist: String?, album: String?, how: How): Found? {
+        val want = title?.let(JmMotionFinder::baseTitle)
+        val ok = hits.filter { h ->
+            clean(h.genres).isNotEmpty() &&
+                (want == null || JmMotionFinder.baseTitle(h.title) == want) &&
+                (artist == null || JmMotionFinder.artistOk(h.artist, artist))
+        }
+        if (ok.isEmpty()) return null
+        val tag = album?.takeIf { it.isNotBlank() }?.let(JmMotionFinder::baseTitle)
+        val best = ok.firstOrNull { tag != null && JmMotionFinder.baseTitle(it.album) == tag }
+            ?: ok.firstOrNull { JmMotionFinder.kindOf(it.album, false, false) == JmMotionFinder.Kind.ALBUM }
+            ?: ok.first()
+        val options = (clean(best.genres) + ok.flatMap { clean(it.genres) }).distinct()
+        return Found(options.first(), options, how, "${best.artist} · ${best.album}".trim(' ', '·'))
+    }
+
+    /** Genre names without Apple's catch-all "Music". */
+    internal fun clean(genres: List<String>): List<String> =
+        genres.map { it.trim() }.filter { it.isNotEmpty() && !it.equals("Music", ignoreCase = true) }.distinct()
+
+    private fun JsonObject.str(key: String): String? = runCatching { this[key]?.jsonPrimitive?.contentOrNull }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    // ---- Network ----
+
+    private fun amp(path: String, vararg query: Pair<String, String>): String? = runCatching {
+        val url = "${AppleMusicCanvas.jmCatalog}/$path".toHttpUrl().newBuilder().apply {
+            query.forEach { (k, v) -> addQueryParameter(k, v) }
+        }.build().toString()
+        AppleMusicCanvas.jmGet(url)
+    }.getOrNull()
+
+    private fun itunes(term: String): String? = runCatching {
+        val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
+            .addQueryParameter("term", term).addQueryParameter("entity", "song").addQueryParameter("limit", "15")
+            .build().toString()
+        val conn = URL(url).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 15_000
+            if (conn.responseCode != 200) null else conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrNull()
+}
