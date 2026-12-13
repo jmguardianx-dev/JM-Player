@@ -130,6 +130,7 @@ object JioSaavnService {
     // Note: BitChord uses OkHttp engine for ktor
     private val client by lazy {
         HttpClient(OkHttp) {
+            engine { config { addInterceptor(com.music.bitchord.data.Http.jmGateInterceptor) } } // JM: through JmNet's gate
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) {
                 requestTimeoutMillis = 6_000

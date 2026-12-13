@@ -157,6 +157,14 @@ internal fun JmOnlineRows() {
             onCheckedChange = { JmOnline.setWifiOnly(context, it) },
         )
     }
+    val netVersion by JmNet.version.collectAsStateWithLifecycle()
+    val log = remember(netVersion) { JmNet.snapshot() }
+    SettingsRow(
+        icon = SfIcons.Wifi,
+        title = stringResource(R.string.jm_net_title),
+        subtitle = stringResource(R.string.jm_net_row_sub, log.count { !it.blocked }, log.count { it.blocked }),
+        onClick = { JmTools.show(JmTools.Tool.Network) },
+    )
 }
 
 /** Settings > Online and artwork > Artwork: Download for offline and the motion art store. */

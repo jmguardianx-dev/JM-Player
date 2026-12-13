@@ -356,8 +356,30 @@
     <string name="jm_tag_waiting_failed_card">Couldn\'t write the waiting change into %1$s, which looks like it\'s on an SD card (%2$s). It\'s kept in JM Player.</string>
     <!-- Phase 6: online switch, motion art, Download for offline -->
     <string name="jm_online_features">Use the internet</string>
-    <string name="jm_online_on">For lyrics, motion art and covers. What was fetched stays on the phone.</string>
-    <string name="jm_online_off">Off: no lyrics, motion art or covers are fetched. What was saved before still shows.</string>
+    <string name="jm_net_title">Network activity</string>
+    <string name="jm_net_row_sub">%1$d sent, %2$d refused. Every server JM Player contacted, and what it stopped.</string>
+    <string name="jm_net_clear">Clear</string>
+    <string name="jm_net_online_on">Online is on</string>
+    <string name="jm_net_online_off">Online is off: nothing leaves the phone</string>
+    <string name="jm_net_counts">%1$d sent · %2$d refused · %3$d servers</string>
+    <string name="jm_net_since">Since %1$s</string>
+    <string name="jm_net_empty">Nothing logged yet</string>
+    <string name="jm_net_tab_servers">Servers</string>
+    <string name="jm_net_tab_recent">Recent</string>
+    <string name="jm_net_tab_refused">Refused</string>
+    <string name="jm_net_pill_refused">Refused</string>
+    <string name="jm_net_pill_failed">No answer</string>
+    <plurals name="jm_net_sent">
+        <item quantity="one">%1$d sent</item>
+        <item quantity="other">%1$d sent</item>
+    </plurals>
+    <plurals name="jm_net_refused">
+        <item quantity="one">%1$d refused</item>
+        <item quantity="other">%1$d refused</item>
+    </plurals>
+    <string name="jm_net_footer">Every request JM Player makes passes one gate. With Online off nothing goes out except Check for updates when you tap it. Discord, scrobbling (Last.fm, Libre.fm, ListenBrainz), Listen Together, and Spotify and Google sign-in are refused always, Online or not. Only the server and the path are kept (no search words), on this phone only, the newest 2,000.</string>
+    <string name="jm_online_on">Lyrics, motion art, covers and YouTube may go online. Network activity shows every server contacted.</string>
+    <string name="jm_online_off">Off: nothing leaves the phone (no YouTube, lyrics, motion art or covers), except Check for updates when you tap it. What was saved before still shows.</string>
     <string name="jm_online_wifi_only">Only on Wi-Fi</string>
     <string name="jm_offline_download">Download for offline</string>
     <string name="jm_offline_download_subtitle">Fetches missing motion art, folder covers and lyrics for the whole library on Wi-Fi, skipping what\'s already saved</string>

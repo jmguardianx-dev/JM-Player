@@ -223,6 +223,7 @@ object ListenTogether {
     private val http = HttpClient(OkHttp) {
         engine {
             config {
+                addInterceptor(com.music.bitchord.data.Http.jmOffInterceptor("Listen Together")) // JM: off for good
                 // Not the shared [Http.client]: that one is tuned for streaming
                 // media, and its read timeout would take down a socket that is
                 // merely quiet. A party can sit paused for ten minutes and the

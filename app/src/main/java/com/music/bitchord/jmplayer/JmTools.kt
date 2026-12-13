@@ -68,6 +68,7 @@ object JmTools {
         data object Health : Tool
         data object Duplicates : Tool
         data object Performance : Tool
+        data object Network : Tool
         data class DeleteMany(val songs: List<Song>) : Tool
         data class AddToPlaylist(val songs: List<Song>) : Tool
     }
@@ -171,6 +172,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
             JmTools.Tool.Health -> JmHealthScreen(onDone = done)
             JmTools.Tool.Duplicates -> JmDuplicatesScreen(controller, onDone = done)
             JmTools.Tool.Performance -> JmPerformanceScreen(onDone = done)
+            JmTools.Tool.Network -> JmNetScreen(onDone = done)
             is JmTools.Tool.DeleteMany -> JmDeleteManyDialog(tool.songs, controller, onDone = done)
             is JmTools.Tool.AddToPlaylist -> JmAddToPlaylistDialog(tool.songs, onDone = done)
         }

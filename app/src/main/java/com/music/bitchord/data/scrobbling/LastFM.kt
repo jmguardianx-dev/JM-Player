@@ -64,6 +64,7 @@ object LastFM {
 
     private val client by lazy {
         HttpClient(OkHttp) {
+            engine { config { addInterceptor(com.music.bitchord.data.Http.jmOffInterceptor("Scrobbling")) } } // JM: off for good
             install(ContentNegotiation) {
                 json(json)
             }

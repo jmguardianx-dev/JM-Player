@@ -90,7 +90,7 @@ open class DiscordWebSocket(
     private var heartbeatInterval = 0L
     private var resumeGatewayUrl: String? = null
     private var heartbeatJob: Job? = null
-    private var client: HttpClient = HttpClient {
+    private var client: HttpClient = HttpClient(io.ktor.client.engine.okhttp.OkHttp) { engine { config { addInterceptor(com.music.bitchord.data.Http.jmOffInterceptor("Discord")) } }  // JM: Discord off for good
         install(WebSockets)
     }
     private val json = Json {

@@ -2,6 +2,13 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.7 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Privacy: one gate for every network request the app makes. With Online off, nothing leaves the phone: no YouTube, lyrics, motion art, covers or tag lookups. The one exception is Check for updates, when you tap it. Before this, only motion art and a few other places checked the switch.
+- Privacy: Discord, scrobbling (Last.fm, Libre.fm, ListenBrainz), Listen Together, and Spotify and Google sign-in are now refused always, even with Online on. Their code stays in the app, switched off, because it runs through the player service and the main screen, but it can no longer reach the internet.
+- New Settings > Library, online and artwork > Network activity: every server JM Player contacted or was stopped from contacting. Tabs Servers (per server: what it is for, how many sent and refused, when), Recent and Refused. Only the server and path are kept (no search words), on the phone only, the newest 2,000. Clear empties it.
+- Settings: the Online switch now says what Off means: nothing goes online except Check for updates.
+
 ## 1.3.7 (13 December 2026)
 
 - Settings: Library and Online and artwork are one page, "Library, online and artwork" (music folders, tools, online switches, artwork, in that order).

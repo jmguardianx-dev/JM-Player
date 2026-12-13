@@ -122,6 +122,7 @@ internal object QuickJsExecutor {
      */
     private val syncHttpClient by lazy {
         OkHttpClient.Builder()
+            .addInterceptor(com.music.bitchord.data.Http.jmGateInterceptor) // JM: through JmNet's gate
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .followRedirects(false)

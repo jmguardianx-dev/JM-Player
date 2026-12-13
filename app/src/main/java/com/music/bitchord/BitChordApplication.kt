@@ -67,6 +67,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     override fun onCreate() {
         super.onCreate()
         com.music.bitchord.jmplayer.JmCrashLog.install(this) // JM: save crashes on the phone
+        com.music.bitchord.jmplayer.JmNet.install(this) // JM: one gate and log for every network request, before anything goes online
         com.music.bitchord.jmplayer.JmMusicFolders.init(this) // JM: music folders
         com.music.bitchord.jmplayer.JmReplayGain.init(this) // JM: ReplayGain mode
         // The player is drawn by the shared UI module; this is what it reads
@@ -276,6 +277,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
      */
     private val coilHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .addInterceptor(com.music.bitchord.data.Http.jmGateInterceptor) // JM: through JmNet's gate
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()

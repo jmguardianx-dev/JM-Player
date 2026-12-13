@@ -35,6 +35,7 @@ object JmUpdateCheck {
             val request = Request.Builder()
                 .url("https://api.github.com/repos/${BuildConfig.JM_UPDATE_REPO}/releases/latest")
                 .header("Accept", "application/vnd.github+json")
+                .tag(JmNet.Pass::class.java, JmNet.Pass("Check for updates")) // you tapped it: allowed with Online off
                 .build()
             val body = Http.client.newCall(request).execute().use { response ->
                 if (response.code == 404) return@withContext Result.NoReleases

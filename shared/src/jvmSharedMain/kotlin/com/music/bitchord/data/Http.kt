@@ -133,7 +133,39 @@ object Http {
         chain.proceed(request)
     }
 
+    // JM: one gate for every request the app makes. JM Player's JmNet sets
+    // [jmGate] (null = allow, else why not) and [jmLog] (status, or -1 when
+    // refused); every OkHttp client and Ktor engine in the app carries
+    // [jmGateInterceptor].
+    @Volatile var jmGate: ((okhttp3.Request) -> String?)? = null
+    @Volatile var jmLog: ((okhttp3.Request, Int, String?) -> Unit)? = null
+
+    val jmGateInterceptor = okhttp3.Interceptor { chain ->
+        val request = chain.request()
+        val why = jmGate?.invoke(request)
+        if (why != null) {
+            jmLog?.invoke(request, -1, why)
+            throw java.io.IOException("Blocked by JM Player: $why")
+        }
+        val response = try {
+            chain.proceed(request)
+        } catch (e: java.io.IOException) {
+            jmLog?.invoke(request, 0, null)
+            throw e
+        }
+        jmLog?.invoke(request, response.code, null)
+        response
+    }
+
+    /** JM: for an integration JM Player has switched off for good: every request is refused, whatever the Online switch says. */
+    fun jmOffInterceptor(feature: String) = okhttp3.Interceptor { chain ->
+        val why = "$feature is switched off in JM Player"
+        jmLog?.invoke(chain.request(), -1, why)
+        throw java.io.IOException("Blocked by JM Player: $why")
+    }
+
     private val baseClient: OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(jmGateInterceptor) // JM: first, so nothing passes it
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)

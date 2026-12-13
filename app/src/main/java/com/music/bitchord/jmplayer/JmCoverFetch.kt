@@ -54,12 +54,15 @@ object JmCoverFetch {
     }
 
     private fun get(url: String): ByteArray? {
+        JmNet.check(url, "Covers")
         val conn = URL(url).openConnection() as HttpURLConnection
         return try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", "JM-Player")
-            if (conn.responseCode != 200) return null
+            val code = runCatching { conn.responseCode }.getOrElse { JmNet.done(url, "Covers", 0); throw it }
+            JmNet.done(url, "Covers", code)
+            if (code != 200) return null
             conn.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(32 * 1024)

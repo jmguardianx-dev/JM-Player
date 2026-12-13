@@ -180,11 +180,14 @@ object JmGenreFetch {
         val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
             .addQueryParameter("term", term).addQueryParameter("entity", "song").addQueryParameter("limit", "15")
             .build().toString()
+        JmNet.check(url, "Tags online")
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
-            if (conn.responseCode != 200) null else conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+            val code = runCatching { conn.responseCode }.getOrElse { JmNet.done(url, "Tags online", 0); throw it }
+            JmNet.done(url, "Tags online", code)
+            if (code != 200) null else conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         } finally {
             conn.disconnect()
         }

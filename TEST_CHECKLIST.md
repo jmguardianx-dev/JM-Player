@@ -293,6 +293,13 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Fetched lyrics: tabs All / Words / Lines / Untimed with counts that add up; each tab lists only its kind; Embed all on Words embeds only those
 - [ ] ReplayGain: while running, tap Review: measured songs listed, run keeps going; Stop: the review opens; close it: "Review N measured songs" row stays until saved
 
+## Next release additions
+
+- [ ] Online off: YouTube search, lyrics fetch, covers and motion art fetch fail quietly; Network activity > Refused lists them with "Online is off"; local songs play as before
+- [ ] Online off: Settings > Check for updates still works and shows as sent
+- [ ] Online on: YouTube and lyrics work; Network activity > Servers lists the servers with what they are for
+- [ ] Network activity: Clear empties it; it survives closing the app
+
 ## 1.3.7 additions
 
 - [ ] Motion art > Elsewhere > an album > open a release with motion art > Not this album: it leaves the list and shows at the bottom; back on Elsewhere the album no longer names it (and leaves the tab if it was its only one)

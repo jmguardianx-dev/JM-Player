@@ -22,6 +22,14 @@ object JmOnline {
     val wifiOnly: StateFlow<Boolean> = _wifiOnly.asStateFlow()
 
     fun init(context: Context) {
+        read(context)
+        // A clip that is already on the phone costs nothing to play on mobile data;
+        // fetching is what Wi-Fi only governs (see allowed()).
+        if (JmOffline.ENABLED) AppSettings.setCanvasOverCellular(true)
+    }
+
+    /** Reads the switches only (safe before settings are loaded: JmNet's gate needs them at start). */
+    fun read(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.contains(KEY_ON)) {
             // A phone that already ran JM Player was fetching lyrics online before
@@ -32,9 +40,6 @@ object JmOnline {
         }
         _enabled.value = prefs.getBoolean(KEY_ON, false)
         _wifiOnly.value = prefs.getBoolean(KEY_WIFI, true)
-        // A clip that is already on the phone costs nothing to play on mobile data;
-        // fetching is what Wi-Fi only governs (see allowed()).
-        if (JmOffline.ENABLED) AppSettings.setCanvasOverCellular(true)
     }
 
     fun setEnabled(context: Context, on: Boolean) {

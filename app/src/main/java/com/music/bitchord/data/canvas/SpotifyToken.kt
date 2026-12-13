@@ -144,6 +144,8 @@ object SpotifyToken {
      */
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun harvestViaWebView(context: Context, cookie: String): HarvestedToken? {
+        // JM: a web page skips OkHttp, so it asks JmNet's gate itself (and is logged there)
+        if (runCatching { com.music.bitchord.jmplayer.JmNet.check("https://open.spotify.com/", "Motion art (Spotify)") }.isFailure) return null
         val deferred = CompletableDeferred<HarvestedToken?>()
 
         val cookieManager = CookieManager.getInstance().apply {
