@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
@@ -42,13 +44,36 @@ import com.music.bitchord.ui.screens.Chevron
 import com.music.bitchord.ui.screens.GROUP_INSET
 import kotlinx.coroutines.launch
 
+/** The words for each field [JmGenreFetch] can look up. */
+internal class JmFindTexts(
+    val title: Int, val save: Int, val found: Int, val hint: Int, val missedFoot: Int,
+    val change: Int, val none: Int, val findShort: Int, val find: Int, val findSub: Int,
+)
+
+internal fun JmGenreFetch.Field.texts(): JmFindTexts = when (this) {
+    JmGenreFetch.Field.GENRE -> JmFindTexts(
+        R.string.jm_genre_title, R.plurals.jm_genre_save, R.string.jm_genre_found, R.string.jm_genre_hint, R.string.jm_genre_missed_foot,
+        R.string.jm_genre_change, R.string.jm_genre_none, R.string.jm_genre_find_short, R.string.jm_genre_find, R.string.jm_genre_find_sub,
+    )
+    JmGenreFetch.Field.YEAR -> JmFindTexts(
+        R.string.jm_year_title, R.plurals.jm_year_save, R.string.jm_year_found, R.string.jm_year_hint, R.string.jm_year_missed_foot,
+        R.string.jm_tag_year, R.string.jm_year_none, R.string.jm_year_find_short, R.string.jm_year_find, R.string.jm_year_find_sub,
+    )
+    JmGenreFetch.Field.TRACK -> JmFindTexts(
+        R.string.jm_track_title, R.plurals.jm_track_save, R.string.jm_track_found, R.string.jm_track_hint, R.string.jm_track_missed_foot,
+        R.string.jm_tag_track, R.string.jm_track_none, R.string.jm_track_find_short, R.string.jm_track_find, R.string.jm_track_find_sub,
+    )
+}
+
 /**
- * Genres found online for songs that had none: each song with the genre
- * found, ticked to save. Tap a genre to change it (for one song or its whole
- * album). Songs with no match are listed below and open the tag editor.
+ * Genres, years or track numbers found online for songs that had none: each
+ * song with the value found, ticked to save. Tap a value to change it (for one
+ * song, or for a genre or year its whole album). Songs with no match are
+ * listed below and open the tag editor.
  */
 @Composable
 internal fun JmGenreReview(
+    field: JmGenreFetch.Field,
     asked: List<JmLibraryScan.Item>,
     found: Map<String, JmGenreFetch.Found>,
     onDone: () -> Unit,
@@ -57,13 +82,14 @@ internal fun JmGenreReview(
     val scope = rememberCoroutineScope()
     val hits = remember(asked, found) { asked.filter { it.path in found } }
     val misses = remember(asked, found) { asked.filter { it.path !in found } }
-    var genre by remember { mutableStateOf(found.mapValues { it.value.genre }) }
+    val texts = field.texts()
+    var genre by remember { mutableStateOf(found.mapValues { it.value.value }) }
     var keep by remember { mutableStateOf(hits.map { it.path }.toSet()) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var editing by remember { mutableStateOf<JmLibraryScan.Item?>(null) }
 
     JmPage(
-        title = stringResource(R.string.jm_genre_title),
+        title = stringResource(texts.title),
         onClose = onDone,
         bottomBar = {
             if (hits.isNotEmpty()) Column {
@@ -79,7 +105,7 @@ internal fun JmGenreReview(
                                 progress = i to batch.size
                                 val g = genre[item.path]?.trim().orEmpty()
                                 if (g.isNotEmpty()) {
-                                    tally[JmTagWriter.write(context.applicationContext, item.path, JmFlacTags.Edit(set = mapOf("GENRE" to g))).ordinal]++
+                                    tally[JmTagWriter.write(context.applicationContext, item.path, JmFlacTags.Edit(set = mapOf(field.key to g))).ordinal]++
                                 }
                             }
                             progress = null
@@ -93,7 +119,7 @@ internal fun JmGenreReview(
                 ) {
                     Text(
                         if (progress != null) stringResource(R.string.jm_genre_saving, progress!!.first + 1, progress!!.second)
-                        else pluralStringResource(R.plurals.jm_genre_save, keep.size, keep.size),
+                        else pluralStringResource(texts.save, keep.size, keep.size),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -105,8 +131,8 @@ internal fun JmGenreReview(
                 JmCard {
                     JmRowShell(
                         SfIcons.Label, JmTint.Purple,
-                        stringResource(R.string.jm_genre_found, hits.size, asked.size),
-                        stringResource(R.string.jm_genre_hint),
+                        stringResource(texts.found, hits.size, asked.size),
+                        stringResource(texts.hint),
                     )
                 }
             }
@@ -140,6 +166,12 @@ internal fun JmGenreReview(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        if (field != JmGenreFetch.Field.GENRE) f.matched?.let { m ->
+                            Text(
+                                stringResource(R.string.jm_find_from, m), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Row(Modifier.clip(RoundedCornerShape(5.dp)).clickable { editing = item }) {
                                 JmPill(genre[item.path].orEmpty() + "  ✎", JmTint.Purple, strong = true)
@@ -183,13 +215,14 @@ internal fun JmGenreReview(
                     JmDivider(GROUP_INSET + 60.dp)
                 }
             }
-            item(key = "miss-foot") { JmFooter(stringResource(R.string.jm_genre_missed_foot)) }
+            item(key = "miss-foot") { JmFooter(stringResource(texts.missedFoot)) }
         }
     }
 
     editing?.let { item ->
-        val mates = hits.filter { it.album.isNotBlank() && it.album == item.album && it.artist == item.artist }
+        val mates = if (!field.shared) listOf(item) else hits.filter { it.album.isNotBlank() && it.album == item.album && it.artist == item.artist }
         JmGenreDialog(
+            field = field,
             current = genre[item.path].orEmpty(),
             options = found[item.path]?.options.orEmpty(),
             albumSongs = mates.size,
@@ -208,6 +241,7 @@ internal fun JmGenreReview(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun JmGenreDialog(
+    field: JmGenreFetch.Field,
     current: String,
     options: List<String>,
     albumSongs: Int,
@@ -216,17 +250,20 @@ private fun JmGenreDialog(
 ) {
     var text by remember { mutableStateOf(current) }
     var wholeAlbum by remember { mutableStateOf(albumSongs > 1) }
-    val library = remember {
+    val library = if (field != JmGenreFetch.Field.GENRE) emptyList() else remember {
         JmLibraryScan.items.value.orEmpty().asSequence().map { it.genre.trim() }.filter { it.isNotEmpty() }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(12).map { it.key }.toList()
     }
     val chips = (options + library).distinctBy { it.lowercase() }.filterNot { it.equals(text.trim(), ignoreCase = true) }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text(stringResource(R.string.jm_genre_change)) },
+        title = { Text(stringResource(field.texts().change)) },
         text = {
             Column {
-                OutlinedTextField(text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    text, { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = if (field == JmGenreFetch.Field.GENRE) KeyboardOptions.Default else KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
                 if (chips.isNotEmpty()) {
                     FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         chips.forEach { c ->

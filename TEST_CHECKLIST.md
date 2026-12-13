@@ -260,6 +260,8 @@ backup, motion art cache) are skipped until their phase lands.
 ## Next release additions
 
 - [ ] Queues tab: tap the queue name at the top; the drop-down opens. Swiping between tabs still works on the Library tab
-- [ ] Tag editor on a song with a cover: size shows real pixels (not 0 × 0); the cover is big; the fields scroll under it; while typing the cover shrinks
+- [ ] Tag editor on a song with a cover: size shows real pixels (not 0 × 0); the cover is big; the fields scroll under it; the cover stays the same size while typing
 - [ ] Search opens on Library; type a song that isn't on the phone, tap YouTube: YouTube results show for the same text; a YouTube song plays
 - [ ] Close and open search again: it is back on Library
+- [ ] Library health > No year: Find years online; review shows years and the Apple Music album; save; the songs leave the list
+- [ ] Library health > No track number: Find track numbers online; only songs whose album tag matches get a number; save; check the order in the album

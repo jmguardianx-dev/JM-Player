@@ -393,12 +393,21 @@ private fun JmIssueList(
     var genreJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var genres by remember { mutableStateOf<Pair<List<JmLibraryScan.Item>, Map<String, JmGenreFetch.Found>>?>(null) }
     val look = jmIssueLooks.getValue(issue)
-    val findGenres: (List<JmLibraryScan.Item>) -> Unit = { batch ->
-        if (genreJob == null && batch.isNotEmpty()) {
+    // Genre, year and track number can be looked up online from their own lists.
+    val findField = when (issue) {
+        JmHealth.Issue.NO_GENRE -> JmGenreFetch.Field.GENRE
+        JmHealth.Issue.NO_YEAR -> JmGenreFetch.Field.YEAR
+        JmHealth.Issue.NO_TRACK -> JmGenreFetch.Field.TRACK
+        else -> null
+    }
+    val findTexts = findField?.texts()
+    val findGenres: (List<JmLibraryScan.Item>) -> Unit = { all ->
+        val batch = all.filter { it.info != null } // only FLACs can be written
+        if (findField != null && genreJob == null && batch.isNotEmpty()) {
             genreJob = scope.launch {
                 try {
-                    val (looked, found) = JmGenreFetch.findAll(batch) { d, t -> genreRun = d to t }
-                    if (found.isEmpty()) Toast.makeText(context, R.string.jm_genre_none, Toast.LENGTH_LONG).show()
+                    val (looked, found) = JmGenreFetch.findAll(findField, batch) { d, t -> genreRun = d to t }
+                    if (found.isEmpty()) Toast.makeText(context, findField.texts().none, Toast.LENGTH_LONG).show()
                     else genres = looked to found
                 } finally {
                     genreRun = null
@@ -453,8 +462,8 @@ private fun JmIssueList(
                                 selecting = false
                             }
                         }
-                        if (issue == JmHealth.Issue.NO_GENRE) {
-                            BarAction(SfIcons.Label, stringResource(R.string.jm_genre_find_short), enabled = genreJob == null) { findGenres(picked) }
+                        if (findTexts != null) {
+                            BarAction(look.icon, stringResource(findTexts.findShort), enabled = genreJob == null) { findGenres(picked) }
                         }
                         BarAction(SfIcons.LocalOffer, stringResource(R.string.jm_health_edit), enabled = true) {
                             JmTools.show(JmTools.Tool.Tags(picked.map { it.song }))
@@ -505,7 +514,7 @@ private fun JmIssueList(
         },
     ) {
         item(key = "search") { JmSearchField(query, { query = it }, stringResource(R.string.jm_health_search)) }
-        if (issue == JmHealth.Issue.NO_GENRE && (!selecting || genreRun != null)) {
+        if (findTexts != null && (!selecting || genreRun != null)) {
             item(key = "genres") {
                 Column(Modifier.animateContentSize().padding(top = 8.dp)) {
                     JmCard {
@@ -521,8 +530,8 @@ private fun JmIssueList(
                             }
                         } else {
                             JmRowShell(
-                                SfIcons.Label, JmTint.Purple, stringResource(R.string.jm_genre_find, shown.size),
-                                stringResource(R.string.jm_genre_find_sub), accent = true,
+                                look.icon, look.tint, stringResource(findTexts.find, shown.size),
+                                stringResource(findTexts.findSub), accent = true,
                             ) { findGenres(shown) }
                         }
                     }
@@ -602,7 +611,7 @@ private fun JmIssueList(
 
     covers?.let { found -> JmCoverReview(found, onDone = { covers = null }) }
     detail?.let { item -> JmQualityDetail(item, onDone = { detail = null }) }
-    genres?.let { (asked, found) -> JmGenreReview(asked, found, onDone = { genres = null; selecting = false; selected = emptySet() }) }
+    genres?.let { (asked, found) -> JmGenreReview(findField ?: JmGenreFetch.Field.GENRE, asked, found, onDone = { genres = null; selecting = false; selected = emptySet() }) }
 }
 
 @Composable

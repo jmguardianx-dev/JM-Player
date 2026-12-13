@@ -593,6 +593,31 @@
     <string name="jm_genre_looking">Looking up %1$d of %2$d</string>
     <string name="jm_genre_find">Find genres online (%1$d songs)</string>
     <string name="jm_genre_find_sub">Looks each song up in Apple Music and keeps only its genre. Nothing is saved until you check them.</string>
+    <string name="jm_find_from">On Apple Music: %1$s</string>
+    <string name="jm_year_title">Years found</string>
+    <plurals name="jm_year_save">
+        <item quantity="one">Save 1 year into the file</item>
+        <item quantity="other">Save %d years into the files</item>
+    </plurals>
+    <string name="jm_year_found">Found a year for %1$d of %2$d songs</string>
+    <string name="jm_year_hint">Tap a year to change it. Untick a song to leave it as it is.</string>
+    <string name="jm_year_missed_foot">Apple Music had no match for these. Tap one to type its year in the tag editor.</string>
+    <string name="jm_year_none">No years found. Check the internet connection, or the songs\' artist and title tags.</string>
+    <string name="jm_year_find_short">Find year</string>
+    <string name="jm_year_find">Find years online (%1$d songs)</string>
+    <string name="jm_year_find_sub">Looks each song up in Apple Music and keeps only its release year. Nothing is saved until you check them.</string>
+    <string name="jm_track_title">Track numbers found</string>
+    <plurals name="jm_track_save">
+        <item quantity="one">Save 1 track number into the file</item>
+        <item quantity="other">Save %d track numbers into the files</item>
+    </plurals>
+    <string name="jm_track_found">Found a track number for %1$d of %2$d songs</string>
+    <string name="jm_track_hint">Taken only from the same album as the song\'s album tag. Tap a number to change it. Untick a song to leave it as it is.</string>
+    <string name="jm_track_missed_foot">No match on the same album (or the song has no album tag). Tap one to type its track number in the tag editor.</string>
+    <string name="jm_track_none">No track numbers found. Track numbers need the album tag to match the album on Apple Music.</string>
+    <string name="jm_track_find_short">Find track no.</string>
+    <string name="jm_track_find">Find track numbers online (%1$d songs)</string>
+    <string name="jm_track_find_sub">Looks each song up on its album in Apple Music and keeps only its track number. Nothing is saved until you check them.</string>
 
     <!-- Performance history -->
     <string name="jm_perf_history">History</string>

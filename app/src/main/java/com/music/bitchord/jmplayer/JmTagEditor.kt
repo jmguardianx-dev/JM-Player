@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -175,7 +173,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             Text(stringResource(R.string.jm_tools_not_flac), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
             return@JmToolScreen
         }
-        // Cover, fixed at the top and big; it shrinks while the keyboard is up so the field being typed stays in view.
+        // Cover, fixed at the top and big; only the fields below it scroll.
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (skipped > 0) {
                 Text(stringResource(R.string.jm_tag_skipped, skipped), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,8 +183,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
             }
             val shown = if (removeCover) null else newCoverBitmap ?: currentCover
-            val side = if (WindowInsets.isImeVisible) 96.dp else 300.dp
-            Surface(Modifier.padding(top = 4.dp).size(side).clip(RoundedCornerShape(12.dp)), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Surface(Modifier.padding(top = 4.dp).size(300.dp).clip(RoundedCornerShape(12.dp)), color = MaterialTheme.colorScheme.surfaceVariant) {
                 Box(contentAlignment = Alignment.Center) {
                     if (shown != null) Image(shown.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                     else Text(stringResource(R.string.jm_tag_no_cover), style = MaterialTheme.typography.bodySmall)

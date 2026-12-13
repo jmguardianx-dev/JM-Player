@@ -17,19 +17,25 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * Genres for songs that have none, for Library health's No genre list.
+ * Genres, years and track numbers for songs that have none, for Library
+ * health's No genre, No year and No track number lists.
  *
  * Looks the song up in Apple Music's catalogue (the song's full tags) and
- * keeps only the genre: by ISRC when the file has one, else by artist and
+ * keeps only the one field asked for: by ISRC when the file has one, else by artist and
  * title with the artist as a gate. When the catalogue can't be reached it
  * tries Apple's public iTunes search. A song that isn't found takes the genre
- * found for another song on the same album in the same run. Runs only when
+ * or year found for another song on the same album in the same run. A track
+ * number is only taken from a match on the song's own album (tagged album
+ * name), since it differs between releases. Runs only when
  * Find genres is tapped; nothing is written until the listener saves.
  */
 object JmGenreFetch {
     enum class How { ISRC, SEARCH, ALBUM }
 
-    data class Found(val genre: String, val options: List<String>, val how: How, val matched: String?)
+    /** What is looked up, the tag it is saved to, and whether album-mates share it. */
+    enum class Field(val key: String, val shared: Boolean) { GENRE("GENRE", true), YEAR("DATE", true), TRACK("TRACKNUMBER", false) }
+
+    data class Found(val value: String, val options: List<String>, val how: How, val matched: String?)
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -44,6 +50,7 @@ object JmGenreFetch {
      * the map. [onStep] reports progress.
      */
     suspend fun findAll(
+        field: Field,
         items: List<JmLibraryScan.Item>,
         onStep: (done: Int, total: Int) -> Unit,
     ): Pair<List<JmLibraryScan.Item>, Map<String, Found>> = withContext(Dispatchers.IO) {
@@ -53,15 +60,16 @@ object JmGenreFetch {
         for (item in items) {
             if (stopping || !isActive) break
             onStep(asked, items.size)
-            find(item.title, item.artist, item.album, item.tag("ISRC"))?.let { out[item.path] = it }
+            find(field, item.title, item.artist, item.album, item.tag("ISRC"))?.let { out[item.path] = it }
             asked++
         }
         onStep(asked, items.size)
         val looked = items.take(asked)
-        // Songs not found take their album-mate's genre.
+        if (!field.shared) return@withContext looked to out
+        // Songs not found take their album-mate's genre or year.
         val byAlbum = looked.filter { it.path in out && it.album.isNotBlank() }
             .groupBy { albumKey(it) }
-            .mapValues { (_, songs) -> songs.groupingBy { out.getValue(it.path).genre }.eachCount().maxBy { it.value }.key }
+            .mapValues { (_, songs) -> songs.groupingBy { out.getValue(it.path).value }.eachCount().maxBy { it.value }.key }
         looked.filter { it.path !in out && it.album.isNotBlank() }.forEach { item ->
             byAlbum[albumKey(item)]?.let { out[item.path] = Found(it, listOf(it), How.ALBUM, null) }
         }
@@ -71,23 +79,24 @@ object JmGenreFetch {
     private fun albumKey(item: JmLibraryScan.Item) =
         item.album.normalizeForMatch() + "|" + (item.tag("ALBUMARTIST") ?: item.artist).normalizeForMatch()
 
-    /** One song's genre, or null. Network: call off the main thread. */
-    fun find(title: String, artist: String, album: String?, isrc: String?): Found? {
+    /** One song's [field], or null. Network: call off the main thread. */
+    fun find(field: Field, title: String, artist: String, album: String?, isrc: String?): Found? {
         if (title.isBlank()) return null
+        if (field == Field.TRACK && album.isNullOrBlank()) return null
         val stores = listOf(AppleMusicCanvas.storefront, "us").distinct()
         for (sf in stores) {
             isrc?.trim()?.takeIf { it.isNotEmpty() }?.let { code ->
                 amp("$sf/songs", "filter[isrc]" to code.uppercase(Locale.ROOT))?.let { body ->
-                    pickCatalog(body, null, null, album)?.let { return it.copy(how = How.ISRC) }
+                    pickCatalog(body, null, null, album, field)?.let { return it.copy(how = How.ISRC) }
                 }
             }
             if (artist.isBlank()) continue
             amp("$sf/search", "term" to "$artist $title", "types" to "songs", "limit" to "15")?.let { body ->
-                pickCatalog(body, title, artist, album)?.let { return it }
+                pickCatalog(body, title, artist, album, field)?.let { return it }
             }
         }
         if (artist.isBlank()) return null
-        return itunes("$artist $title")?.let { pickItunes(it, title, artist, album) }
+        return itunes("$artist $title")?.let { pickItunes(it, title, artist, album, field) }
     }
 
     // ---- Parsing (no network; tested) ----
@@ -97,48 +106,64 @@ object JmGenreFetch {
      * songs). With [title] and [artist], only the same title by the same
      * artist counts; a song on the tagged album wins over the rest.
      */
-    internal fun pickCatalog(body: String, title: String?, artist: String?, album: String?): Found? {
+    internal fun pickCatalog(body: String, title: String?, artist: String?, album: String?, field: Field = Field.GENRE): Found? {
         val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
         val data = (root["data"] ?: root["results"]?.jsonObject?.get("songs")?.jsonObject?.get("data"))
             ?.let { runCatching { it.jsonArray }.getOrNull() } ?: return null
         val songs = data.mapNotNull { (it as? JsonObject)?.get("attributes") as? JsonObject }.mapNotNull { a ->
             val name = a.str("name") ?: return@mapNotNull null
             val genres = runCatching { a["genreNames"]!!.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull().orEmpty()
-            Hit(name, a.str("artistName").orEmpty(), a.str("albumName").orEmpty(), genres)
+            Hit(name, a.str("artistName").orEmpty(), a.str("albumName").orEmpty(), genres, year(a.str("releaseDate")), a.num("trackNumber"))
         }
-        return pick(songs, title, artist, album, How.SEARCH)
+        return pick(field, songs, title, artist, album)
     }
 
     /** The same for an iTunes search answer. */
-    internal fun pickItunes(body: String, title: String, artist: String, album: String?): Found? {
+    internal fun pickItunes(body: String, title: String, artist: String, album: String?, field: Field = Field.GENRE): Found? {
         val results = runCatching { json.parseToJsonElement(body).jsonObject["results"]!!.jsonArray }.getOrNull() ?: return null
         val songs = results.mapNotNull { it as? JsonObject }.mapNotNull { r ->
-            Hit(r.str("trackName") ?: return@mapNotNull null, r.str("artistName").orEmpty(), r.str("collectionName").orEmpty(), listOfNotNull(r.str("primaryGenreName")))
+            Hit(
+                r.str("trackName") ?: return@mapNotNull null, r.str("artistName").orEmpty(), r.str("collectionName").orEmpty(),
+                listOfNotNull(r.str("primaryGenreName")), year(r.str("releaseDate")), r.num("trackNumber"),
+            )
         }
-        return pick(songs, title, artist, album, How.SEARCH)
+        return pick(field, songs, title, artist, album)
     }
 
-    private class Hit(val title: String, val artist: String, val album: String, val genres: List<String>)
+    private class Hit(val title: String, val artist: String, val album: String, val genres: List<String>, val year: String?, val track: Int?)
 
-    private fun pick(hits: List<Hit>, title: String?, artist: String?, album: String?, how: How): Found? {
+    private fun Hit.values(field: Field): List<String> = when (field) {
+        Field.GENRE -> clean(genres)
+        Field.YEAR -> listOfNotNull(year)
+        Field.TRACK -> listOfNotNull(track?.takeIf { it > 0 }?.toString())
+    }
+
+    private fun pick(field: Field, hits: List<Hit>, title: String?, artist: String?, album: String?): Found? {
         val want = title?.let(JmMotionFinder::baseTitle)
+        val tag = album?.takeIf { it.isNotBlank() }?.let(JmMotionFinder::baseTitle)
+        val sameAlbum = { h: Hit -> tag != null && JmMotionFinder.baseTitle(h.album) == tag }
         val ok = hits.filter { h ->
-            clean(h.genres).isNotEmpty() &&
+            h.values(field).isNotEmpty() &&
                 (want == null || JmMotionFinder.baseTitle(h.title) == want) &&
-                (artist == null || JmMotionFinder.artistOk(h.artist, artist))
+                (artist == null || JmMotionFinder.artistOk(h.artist, artist)) &&
+                (field != Field.TRACK || sameAlbum(h))
         }
         if (ok.isEmpty()) return null
-        val tag = album?.takeIf { it.isNotBlank() }?.let(JmMotionFinder::baseTitle)
-        val best = ok.firstOrNull { tag != null && JmMotionFinder.baseTitle(it.album) == tag }
+        val best = ok.firstOrNull(sameAlbum)
             ?: ok.firstOrNull { JmMotionFinder.kindOf(it.album, false, false) == JmMotionFinder.Kind.ALBUM }
             ?: ok.first()
-        val options = (clean(best.genres) + ok.flatMap { clean(it.genres) }).distinct()
-        return Found(options.first(), options, how, "${best.artist} · ${best.album}".trim(' ', '·'))
+        val options = (best.values(field) + ok.flatMap { it.values(field) }).distinct()
+        return Found(options.first(), options, How.SEARCH, "${best.artist} · ${best.album}".trim(' ', '·'))
     }
+
+    /** The year from a release date such as "2019-05-03" or "2019-05-03T07:00:00Z". */
+    internal fun year(date: String?): String? = date?.trim()?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
 
     /** Genre names without Apple's catch-all "Music". */
     internal fun clean(genres: List<String>): List<String> =
         genres.map { it.trim() }.filter { it.isNotEmpty() && !it.equals("Music", ignoreCase = true) }.distinct()
+
+    private fun JsonObject.num(key: String): Int? = runCatching { this[key]?.jsonPrimitive?.contentOrNull?.toIntOrNull() }.getOrNull()
 
     private fun JsonObject.str(key: String): String? = runCatching { this[key]?.jsonPrimitive?.contentOrNull }.getOrNull()?.takeIf { it.isNotBlank() }
 
