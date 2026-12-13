@@ -220,7 +220,7 @@ object LocalGroups {
         browseId = artistPageId(folderId, name),
         title = name,
         subtitle = "",
-        thumbnailUrl = null,
+        thumbnailUrl = com.music.bitchord.jmplayer.JmArtistPhotos.photo(name), // JM: the artist's photo, saved on the phone
         type = BrowseType.OTHER,
         songs = songs.sortedByTitle(),
     )

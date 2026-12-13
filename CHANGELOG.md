@@ -10,6 +10,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Settings: the Online switch now says what Off means: nothing goes online except Check for updates.
 - Library: a second search button (a magnifier with lines, beside the main one) searches the tab on show, in place: on Artists it finds artists, on Albums albums, and likewise Songs, Playlists and Folders. The box says what it searches ("Search artists"). The main search button still opens the Search page.
 - Fetched lyrics: only kept when they are a tier above what the song already has (word by word over line by line over untimed) and above what was kept before. Anything else is dropped, with no record. Opening Fetched lyrics also clears out kept lyrics the song has since caught up with.
+- Library > Artists: each artist shows their own photo instead of a blank circle, and the artist's page opens with it. The photo comes from Apple Music (the same photo Apple shows on the artist's page, only used when a song or album title matches, so a namesake isn't picked), or from YouTube Music when Apple has none. It is saved on the phone, so it stays with Online off. Photos are looked up while Online is on and the Artists tab is open, two at a time; an artist with no photo found is asked again after 30 days. Album covers are never used as an artist's photo. Beatport isn't used: it has no lookup an app can use without a partner key.
 
 ## 1.3.7 (13 December 2026)
 

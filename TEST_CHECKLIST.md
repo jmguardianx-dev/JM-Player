@@ -302,6 +302,8 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library: the list-search button beside the main search opens a box under the tabs; on Artists it says Search artists and narrows the artists; same on Albums, Songs, Playlists, Folders; X closes it
 - [ ] Play a song with line-by-line lyrics in the file: a line-by-line fetch doesn't appear in Fetched lyrics; a word-by-word one does
 - [ ] A song with untimed lyrics: a line-by-line fetch appears; a song with word-by-word lyrics never gets an entry
+- [ ] Online on, Library > Artists: photos fill in over a minute or so; they are the artists, not album covers; tapping an artist shows the photo at the top of the page
+- [ ] Online off, reopen the app: the saved photos still show; artists with none show the person icon
 
 ## 1.3.7 additions
 

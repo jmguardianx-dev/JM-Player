@@ -234,7 +234,7 @@ fun rememberLocalFolderGroups(
     tab: LocalFolderTab,
     songs: List<Song>,
     query: String,
-): List<LocalGroup> = remember(browseId, tab, songs, folder.collections, folder.playlists, query, folder.sort) {
+): List<LocalGroup> = com.music.bitchord.jmplayer.JmArtistPhotosHook(tab, songs).let { jmPhotos -> remember(browseId, tab, songs, folder.collections, folder.playlists, query, folder.sort, jmPhotos) { // JM: artist photos (JmArtistPhotos)
     com.music.bitchord.jmplayer.JmFolderView.shown(browseId, tab) // JM: the Library reopens on this tab
     fun LocalGroup.matches() = query.isBlank() ||
         title.contains(query, ignoreCase = true) ||
@@ -247,7 +247,8 @@ fun rememberLocalFolderGroups(
         LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
         LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
     }.let { if (tab == LocalFolderTab.PLAYLISTS) it else com.music.bitchord.jmplayer.JmFolderView.sorted(it, folder.sort) } // JM: the sort orders every tab
-}
+}} // JM: closes the artist photos hook
+
 
 /**
  * The folder's part of the release page's list, from the tab control down.
@@ -559,7 +560,8 @@ private fun SongGridCard(
 /** An artist's avatar: the first of their tracks that has a picture, in a circle. */
 @Composable
 private fun ArtistAvatar(group: LocalGroup, modifier: Modifier) {
-    val art = remember(group.songs) { group.songs.firstNotNullOfOrNull { it.thumbnailUrl } }
+    // JM: the artist's own photo (JmArtistPhotos), never an album cover; the person icon until one is found.
+    val art = group.thumbnailUrl
     Box(modifier.clip(CircleShape).thumbnailBorder(CircleShape)) {
         CoverPlaceholder(Icons.Rounded.Person, Modifier.fillMaxSize(), iconFraction = 0.5f)
         if (art != null) {

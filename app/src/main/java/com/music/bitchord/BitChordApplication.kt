@@ -158,6 +158,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.jmplayer.JmPerf.start(this) // JM: Performance page (reads only on app switches)
         com.music.bitchord.jmplayer.JmSavedQueues.init(this) // JM: saved queues
         com.music.bitchord.jmplayer.JmFolderView.init(this) // JM: the Library keeps its tab
+        com.music.bitchord.jmplayer.JmArtistPhotos.init(this) // JM: artist photos saved on the phone
         com.music.bitchord.jmplayer.JmPlayCounts.init(this) // JM: play counts for auto playlists
         com.music.bitchord.jmplayer.JmBackup.init(this) // JM: weekly backup folder
         com.music.bitchord.jmplayer.JmRulePlaylists.init(this) // JM: rule playlists
