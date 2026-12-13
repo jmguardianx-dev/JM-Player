@@ -291,3 +291,4 @@ backup, motion art cache) are skipped until their phase lands.
 ## Next release additions
 
 - [ ] Fetched lyrics: tabs All / Words / Lines / Untimed with counts that add up; each tab lists only its kind; Embed all on Words embeds only those
+- [ ] ReplayGain: while running, tap Review: measured songs listed, run keeps going; Stop: the review opens; close it: "Review N measured songs" row stays until saved

@@ -277,7 +277,7 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 
 ### Next release
 
-`JmLyricsReview`: `JmFetchedKind` filter (word-synced, line-timed by `JmLrc.timed`, untimed) as a `JmSegmented` row; Embed all works on the shown list.
+`JmLoudness`: the review is built from the kept measurements (`proposals`), so it can open any time (`openReview`, Review button while running, `readyCount` row after); `run` only measures and saves each pair as it finishes. `JmLyricsReview`: `JmFetchedKind` filter (word-synced, line-timed by `JmLrc.timed`, untimed) as a `JmSegmented` row; Embed all works on the shown list.
 
 ### 1.3.5
 

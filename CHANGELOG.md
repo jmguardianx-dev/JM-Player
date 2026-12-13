@@ -4,6 +4,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+- ReplayGain scanner: a Review button on the progress card opens what has been measured so far while the run keeps going; after a run (finished or stopped) a "Review N measured songs" row stays in Library health until they are saved. The review is worked out from the kept measurements, so nothing measured is ever lost.
 - Fetched lyrics: filter tabs All, Words (word by word), Lines (line by line) and Untimed, each with its count. Embed all embeds what the chosen tab shows.
 
 ## 1.3.5 (13 December 2026)

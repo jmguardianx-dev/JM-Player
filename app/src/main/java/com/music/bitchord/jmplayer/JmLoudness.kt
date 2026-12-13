@@ -114,9 +114,68 @@ object JmLoudness {
     fun dismissReview() { _review.value = null }
 
     /**
+     * What can be saved now, worked out from the kept measurements alone (no
+     * decoding): every FLAC without ReplayGain that has been measured gets its
+     * track gain, and album gain once every song of its album that needs it is
+     * measured (or the album already carries one). Songs waiting only for album
+     * gain are included once their album is complete.
+     */
+    private fun proposals(items: List<JmLibraryScan.Item>): List<Proposal> {
+        val out = ArrayList<Proposal>()
+        val flacs = items.filter { it.info != null }
+        for ((key, songs) in flacs.groupBy(::albumKey)) {
+            val need = songs.filter { needsTags(it) || needsAlbumGain(it) }
+            if (need.isEmpty()) continue
+            fun measured(i: JmLibraryScan.Item) = cache[i.path]?.takeIf { it.stamp == stampOf(i.path) }
+            val tagged = songs.firstOrNull { it.tag("REPLAYGAIN_TRACK_GAIN") != null && it.tag("REPLAYGAIN_ALBUM_GAIN") != null }
+            val whole = need.filter(::needsTags).all { measured(it) != null }
+            val album: Pair<String, String>? = when {
+                key.startsWith("song:") -> null
+                tagged != null -> tagged.tag("REPLAYGAIN_ALBUM_GAIN")!! to (tagged.tag("REPLAYGAIN_ALBUM_PEAK") ?: "")
+                !whole -> null
+                else -> {
+                    val ms = songs.mapNotNull { cache[it.path] }
+                    val hist = IntArray(JmLoudnessMath.BINS)
+                    ms.forEach { m -> JmLoudnessMath.unpack(m.hist).forEachIndexed { i, c -> hist[i] += c } }
+                    JmLoudnessMath.integrated(hist)?.let { lufs -> db(JmLoudnessMath.gainDb(lufs)) to peak(ms.maxOf { it.peak }) }
+                }
+            }
+            for (item in need) {
+                val own = needsTags(item)
+                val m = if (own) measured(item) ?: continue else null
+                if (!own && album == null) continue
+                out += Proposal(
+                    item,
+                    trackGain = m?.let { db(JmLoudnessMath.gainDb(it.lufs)) },
+                    trackPeak = m?.let { peak(it.peak) },
+                    albumGain = album?.first,
+                    albumPeak = album?.second,
+                )
+            }
+        }
+        return out
+    }
+
+    /** Opens the review with everything measured so far (a run may still be going). */
+    suspend fun openReview(context: Context, items: List<JmLibraryScan.Item>) {
+        val list = withContext(Dispatchers.IO) {
+            load(context.applicationContext)
+            proposals(items)
+        }
+        _review.value = list
+    }
+
+    /** How many songs [openReview] would list now. */
+    suspend fun readyCount(context: Context, items: List<JmLibraryScan.Item>): Int = withContext(Dispatchers.IO) {
+        load(context.applicationContext)
+        proposals(items).size
+    }
+
+    /**
      * Measures every FLAC in [items] that has no ReplayGain, album by album,
-     * in the background. Nothing is written: when the run ends or is stopped,
-     * what was measured so far goes to [review], to be saved from there.
+     * in the background. Nothing is written: measurements are kept, and the
+     * review (opened when the run ends or is stopped, or from Review at any
+     * time) lists what they give, to be saved from there.
      */
     fun run(context: Context, items: List<JmLibraryScan.Item>) {
         if (job?.isActive == true) return
@@ -125,68 +184,34 @@ object JmLoudness {
         job = scope.launch {
             withContext(Dispatchers.IO) { load(app) }
             val flacs = items.filter { it.info != null }
-            val targets = flacs.filter { needsTags(it) || needsAlbumGain(it) }
-            if (targets.isEmpty()) return@launch
-            val albums = flacs.groupBy(::albumKey).filter { (_, songs) -> songs.any { needsTags(it) || needsAlbumGain(it) } }
+            val targets = flacs.filter(::needsTags)
+            val albums = flacs.groupBy(::albumKey).filter { (_, songs) -> songs.any(::needsTags) }
             val toMeasure = targets.count { cache[it.path]?.stamp != stampOf(it.path) }
             var done = 0
-            val found = ArrayList<Proposal>()
-            _progress.value = Progress(0, toMeasure, 0)
-            // Songs of the album being measured: if the run stops, the measured ones are offered with track gain only.
-            var pending = emptyList<JmLibraryScan.Item>()
+            fun ready() = targets.count { cache[it.path]?.stamp == stampOf(it.path) }
+            _progress.value = Progress(0, toMeasure, ready())
             try {
                 for ((_, songs) in albums) {
                     if (!isActive) break
-                    val need = songs.filter { needsTags(it) || needsAlbumGain(it) }
-                    pending = need.filter(::needsTags)
-                    // Measure this album's songs without tags (two at a time); kept ones are reused.
-                    val fresh = need.filter { cache[it.path]?.stamp != stampOf(it.path) }
-                    fresh.chunked(2).forEach { pair ->
-                        if (!isActive) return@forEach
+                    val fresh = songs.filter { needsTags(it) && cache[it.path]?.stamp != stampOf(it.path) }
+                    // Two at a time; each result is kept as soon as it's in.
+                    for (pair in fresh.chunked(2)) {
+                        if (!isActive) break
                         pair.map { item -> async(Dispatchers.IO) { item.path to runCatching { measure(item.path) { !isActive } }.getOrNull() } }
                             .awaitAll()
                             .forEach { (path, m) -> if (m != null) cache = cache + (path to m) }
                         done += pair.size
-                        _progress.value = Progress(done, toMeasure, found.size + pending.count { cache[it.path]?.stamp == stampOf(it.path) })
+                        _progress.value = Progress(done, toMeasure, ready())
                     }
-                    if (!isActive) break
-                    // Album gain: the one the album's tagged songs already carry, else worked out from this album's measurements.
-                    val tagged = songs.firstOrNull { it.tag("REPLAYGAIN_TRACK_GAIN") != null && it.tag("REPLAYGAIN_ALBUM_GAIN") != null }
-                    val album: Pair<String, String>? = if (tagged != null) {
-                        tagged.tag("REPLAYGAIN_ALBUM_GAIN")!! to (tagged.tag("REPLAYGAIN_ALBUM_PEAK") ?: "")
-                    } else {
-                        val ms = songs.mapNotNull { cache[it.path] }
-                        val hist = IntArray(JmLoudnessMath.BINS)
-                        ms.forEach { m -> JmLoudnessMath.unpack(m.hist).forEachIndexed { i, c -> hist[i] += c } }
-                        JmLoudnessMath.integrated(hist)?.let { lufs -> db(JmLoudnessMath.gainDb(lufs)) to peak(ms.maxOf { it.peak }) }
-                    }
-                    pending = emptyList()
-                    for (item in need) {
-                        val m = cache[item.path] ?: continue
-                        val own = needsTags(item)
-                        val withAlbum = album != null && !albumKey(item).startsWith("song:")
-                        if (!own && !withAlbum) continue
-                        found += Proposal(
-                            item,
-                            trackGain = if (own) db(JmLoudnessMath.gainDb(m.lufs)) else null,
-                            trackPeak = if (own) peak(m.peak) else null,
-                            albumGain = if (withAlbum) album!!.first else null,
-                            albumPeak = if (withAlbum) album!!.second else null,
-                        )
-                    }
-                    _progress.value = Progress(done, toMeasure, found.size)
                     save()
                 }
             } finally {
                 withContext(NonCancellable) {
-                    // Stopped mid-album: what was measured is offered too (track gain), not lost.
-                    for (item in pending) {
-                        val m = cache[item.path]?.takeIf { it.stamp == stampOf(item.path) } ?: continue
-                        found += Proposal(item, db(JmLoudnessMath.gainDb(m.lufs)), peak(m.peak), null, null)
-                    }
                     save()
+                    // The kept list as it is now: songs saved from a review during the run are no longer offered.
+                    val list = withContext(Dispatchers.IO) { proposals(JmLibraryScan.items.value ?: items) }
                     _progress.value = null
-                    if (found.isNotEmpty()) _review.value = found.toList()
+                    if (list.isNotEmpty()) _review.value = list
                 }
             }
         }

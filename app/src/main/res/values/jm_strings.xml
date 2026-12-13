@@ -695,8 +695,14 @@
     </plurals>
     <string name="jm_rg_tag_sub">About %1$d min. Only the ReplayGain tags are written; the music is untouched.</string>
     <string name="jm_rg_measuring">Measuring %1$d of %2$d</string>
-    <string name="jm_rg_ready">%1$d songs ready to review</string>
+    <string name="jm_rg_ready">%1$d measured, ready to review (tap Review, or Stop)</string>
     <string name="jm_rg_review_title">ReplayGain</string>
+    <string name="jm_rg_review_now">Review</string>
+    <string name="jm_rg_review_row_sub">Measured and not saved yet. Open to check the gains and save them.</string>
+    <plurals name="jm_rg_review_row">
+        <item quantity="one">Review %1$d measured song</item>
+        <item quantity="other">Review %1$d measured songs</item>
+    </plurals>
     <string name="jm_rg_review_hint">Nothing is written until you tap Save.</string>
     <string name="jm_rg_review_songs">Songs</string>
     <string name="jm_rg_pill_track">Track %1$s</string>
