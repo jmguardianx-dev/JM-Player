@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
@@ -291,6 +292,40 @@ object JmMotionFinder {
     data class Progress(val run: Run, val done: Int, val total: Int, val found: Int, val current: String?)
 
     private const val FOUND_FILE = "jm_motion_elsewhere.json"
+    private const val UNLINKED_FILE = "jm_motion_unlinked.json"
+    private val unlinkedSerializer = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
+    private val _unlinked = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    /**
+     * Releases marked "Not this album" on an album's page, by album key: a
+     * wrong match (the song isn't on it, or it's another artist's). They no
+     * longer count for that album; any other release found later still does.
+     */
+    val unlinked: StateFlow<Map<String, Set<String>>> = _unlinked.asStateFlow()
+
+    /** How a release is known in [unlinked]: its name and kind, the same in every country's catalogue. */
+    fun releaseKey(r: Release): String = r.name.normalizeForMatch() + "|" + r.kind.name
+    private fun nameKey(name: String) = name.normalizeForMatch()
+
+    fun isUnlinked(albumKey: String, r: Release): Boolean = releaseKey(r) in _unlinked.value[albumKey].orEmpty()
+
+    /** Marks [r] as not this album's; drops it from what Look in other releases noted. */
+    fun unlink(albumKey: String, r: Release) {
+        _unlinked.value = _unlinked.value + (albumKey to (_unlinked.value[albumKey].orEmpty() + releaseKey(r)))
+        _found.value[albumKey]?.let { e ->
+            _found.value = _found.value + (albumKey to e.copy(releases = e.releases.filterNot { nameKey(it) == nameKey(r.name) }))
+        }
+        save()
+    }
+
+    /** Undoes [unlink]: the release counts for the album again (and is noted, when it has motion art). */
+    fun relink(albumKey: String, r: Release) {
+        val left = _unlinked.value[albumKey].orEmpty() - releaseKey(r)
+        _unlinked.value = if (left.isEmpty()) _unlinked.value - albumKey else _unlinked.value + (albumKey to left)
+        if (r.motion != null) _found.value[albumKey]?.let { e ->
+            if (e.releases.none { nameKey(it) == nameKey(r.name) }) _found.value = _found.value + (albumKey to e.copy(releases = e.releases + r.name))
+        }
+        save()
+    }
     private val foundSerializer = MapSerializer(String.serializer(), Elsewhere.serializer())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
@@ -311,11 +346,13 @@ object JmMotionFinder {
         app = context.applicationContext
         val f = File(context.filesDir, FOUND_FILE)
         _found.value = runCatching { json.decodeFromString(foundSerializer, f.readText()) }.getOrDefault(emptyMap())
+        _unlinked.value = runCatching { json.decodeFromString(unlinkedSerializer, File(context.filesDir, UNLINKED_FILE).readText()) }
+            .getOrDefault(emptyMap()).mapValues { it.value.toSet() }
     }
 
     private fun remember(key: String, l: Lookup) {
         if (!l.reached) return
-        val names = l.withMotion.map { it.name }
+        val names = l.withMotion.filterNot { isUnlinked(key, it) }.map { it.name }
         _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis()))
         save()
     }
@@ -327,6 +364,10 @@ object JmMotionFinder {
             val tmp = File(c.filesDir, "$FOUND_FILE.tmp")
             tmp.writeText(json.encodeToString(foundSerializer, _found.value))
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+            val u = File(c.filesDir, UNLINKED_FILE)
+            val utmp = File(c.filesDir, "$UNLINKED_FILE.tmp")
+            utmp.writeText(json.encodeToString(unlinkedSerializer, _unlinked.value.mapValues { it.value.sorted() }))
+            if (!utmp.renameTo(u)) { u.delete(); utmp.renameTo(u) }
         }
     }
 

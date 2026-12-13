@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.6 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Motion art: on an album's page, open a release with motion art and tap Not this album when it's a wrong match (the song isn't on it, or it isn't linked). That release stops counting for the album, here and in Could have motion art, and stays that way on later searches; any other release found later still counts. Unlinked releases are listed at the bottom of the page with Link again.
+
 ## 1.3.6 (13 December 2026)
 
 - ReplayGain scanner: the Stop button is now "Stop and review". It ends the run after the song being measured and opens the review straight away with every song measured so far; tick what you want and Save. Nothing measured is thrown away.

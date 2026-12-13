@@ -548,6 +548,13 @@
     <string name="jm_motion_tab_elsewhere">Elsewhere</string>
     <string name="jm_motion_pill_elsewhere">On another release</string>
     <string name="jm_motion_on">On %1$s</string>
+    <string name="jm_motion_unlink">Not this album</string>
+    <string name="jm_motion_relink">Link again</string>
+    <string name="jm_motion_unlinked_foot">Releases you marked as not this album. They are no longer counted for it, here or in Could have motion art; any other release found later still is.</string>
+    <plurals name="jm_motion_unlinked_head">
+        <item quantity="one">%1$d release marked not this album</item>
+        <item quantity="other">%1$d releases marked not this album</item>
+    </plurals>
     <string name="jm_motion_tab_without">Without</string>
     <string name="jm_motion_tab_with">With</string>
     <string name="jm_motion_search">Album or artist</string>

@@ -278,6 +278,8 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
     var lookup by remember { mutableStateOf<JmMotionFinder.Lookup?>(null) }
     var looking by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf<String?>(null) }
+    val unlinkedAll by JmMotionFinder.unlinked.collectAsStateWithLifecycle()
+    val unlinked = unlinkedAll[album.key].orEmpty()
     val index by JmMotionArt.index.collectAsStateWithLifecycle()
     val first = album.songs.first().song
     val saved = remember(index, album.key) {
@@ -335,7 +337,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                         }
                         l == null -> WhyRow(SfIcons.Wifi, JmTint.Gray, stringResource(R.string.jm_motion_wifi))
                         !l.reached -> WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_unreachable))
-                        else -> WhyLines(album, l)
+                        else -> WhyLines(album, l.copy(releases = l.releases.filterNot { JmMotionFinder.releaseKey(it) in unlinked }))
                     }
                 }
                 lookup?.takeIf { it.reached }?.let { l ->
@@ -348,7 +350,8 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
         }
 
         // Releases with motion art first, under their own heading, then the rest.
-        val releases = lookup?.releases.orEmpty().sortedByDescending { it.motion != null }
+        val releases = lookup?.releases.orEmpty().filterNot { JmMotionFinder.releaseKey(it) in unlinked }.sortedByDescending { it.motion != null }
+        val dropped = lookup?.releases.orEmpty().filter { JmMotionFinder.releaseKey(it) in unlinked }
         if (releases.isNotEmpty()) {
             val moving = releases.count { it.motion != null }
             itemsIndexed(releases, key = { _, r -> r.storefront + r.id }) { i, r ->
@@ -402,6 +405,12 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                                     Text(stringResource(R.string.jm_motion_other_version), style = MaterialTheme.typography.bodySmall,
                                         color = JmTint.Orange, modifier = Modifier.padding(top = 8.dp))
                                 }
+                                if (!r.tagged) {
+                                    TextButton(
+                                        onClick = { expanded = null; JmMotionFinder.unlink(album.key, r) },
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    ) { Text(stringResource(R.string.jm_motion_unlink), color = JmTint.Red) }
+                                }
                             }
                         }
                     }
@@ -409,6 +418,25 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
             }
             item(key = "foot") {
                 Box(Modifier.padding(bottom = 24.dp)) { JmFooter(stringResource(R.string.jm_motion_preview_note)) }
+            }
+        }
+        if (dropped.isNotEmpty()) {
+            item(key = "unlinked") {
+                Column(Modifier.padding(bottom = 24.dp)) {
+                    JmHeader(pluralStringResource(R.plurals.jm_motion_unlinked_head, dropped.size, dropped.size))
+                    JmCard {
+                        dropped.forEachIndexed { i, r ->
+                            if (i > 0) JmDivider(16.dp)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                JmArt(r.artUrl, size = 40.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Text(r.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { JmMotionFinder.relink(album.key, r) }) { Text(stringResource(R.string.jm_motion_relink)) }
+                            }
+                        }
+                    }
+                    JmFooter(stringResource(R.string.jm_motion_unlinked_foot))
+                }
             }
         }
     }
