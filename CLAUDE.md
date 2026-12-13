@@ -42,6 +42,7 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Release 1.3.1: Find genres online (`JmGenreFetch`), Performance history by day/week/month (`JmPerfLog`), motion art tools search only (borrowed clips removed), ReplayGain scanner (`JmLoudness`, cached), Lyrics not needed mark (`JmNoLyrics`), motion art streams first time then saves.
 - Release 1.3.2: Queues drop-down tap fix (`JmTabs.topBar`), tag editor cover real size and big fixed cover, Search tabs Library then YouTube (`JmSearchSource`), Find year and track number online (`JmGenreFetch.Field`).
 - Release 1.3.3: motion art Look in other releases back as search only (names of releases kept in `jm_motion_elsewhere.json`, nothing downloaded, tagged or embedded), Refresh (rereads library and store, rechecks tagged releases), Elsewhere tab, motion-first release lists.
+- Release 1.3.4: Library health scan kept on disk (`JmScanCache`) and .lrc lookup once per folder, cover size from the image when the tag says 0 x 0, Convert to video off, motion art timing on the Performance page (`JmMotionTiming`; owner to send a screenshot to find the slow step), ReplayGain stop writes track gain for what was measured, tag-write leftovers swept (`JmFlacTags.sweepLeftovers`).
 - Next: whatever the owner asks for; SCOPE.md has no phase after 7. Write each batch's CHANGELOG section under "## Next release" and rename it to the version when releasing (release notes are read from `## <version> `). See `JM_CHANGES.md` for every hook.
 
 ## Code notes

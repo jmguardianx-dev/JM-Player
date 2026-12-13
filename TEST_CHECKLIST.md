@@ -273,7 +273,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Open one: releases with motion art are at the top under their own heading; preview plays; nothing is saved (album stays Without, file tags unchanged)
 - [ ] Change an album tag on the phone, then tap Refresh: the list shows the change; an album whose own release has a clip moves to With
 
-## Next release additions
+## 1.3.4 additions
 
 - [ ] Open Library health, close the app fully, open Library health again: it is ready in a second or two, not a full scan
 - [ ] Edit a tag, then reopen Library health: the change shows

@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.3 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.4 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.3.4 (13 December 2026)
 
 - Library health opens fast after the app was closed: what the last scan read is kept on the phone, and only new or changed files are read again. Lyrics files next to songs are found with one look per folder instead of one per song.
 - Song info and Library health show the cover's real size when the file says 0 × 0 (read from the image itself), so those covers are no longer counted as too small.
