@@ -98,6 +98,7 @@ object JmLyricsStore {
                 return@withContext
             }
             if (old != null && JmLyricsOrder.tier(old) >= found) return@withContext
+            if (found <= rejectedTier(localUri)) return@withContext // rejected before; only a better kind comes back
             val words = if (found == JmLyricsOrder.WORDS) runCatching { result.lines.toEnhancedLrc() }.getOrDefault("") else ""
             save(Entry(localUri, title, artist, result.source.name, result.lines.toLrc(), words, System.currentTimeMillis(), embedded = false))
         }
@@ -150,11 +151,22 @@ object JmLyricsStore {
         withContext(Dispatchers.IO) { file(localUri)?.delete(); forgetInMemory(localUri) }
     }
 
-    /** Forgets fetched lyrics the listener decided against. */
+    /**
+     * Forgets fetched lyrics the listener decided against, and remembers the
+     * kind that was turned down so the same kind isn't kept again on the next
+     * play; a better kind still is.
+     */
     fun discard(entry: Entry) {
+        rejectedFile(entry.uri)?.writeText(JmLyricsOrder.tier(entry).toString())
         file(entry.uri)?.delete()
         forgetInMemory(entry.uri)
     }
+
+    private fun rejectedFile(uri: String): File? = dir?.let { File(it, sha1(uri) + ".rejected") }
+
+    /** The kind last rejected for [uri], or NONE. */
+    private fun rejectedTier(uri: String): Int =
+        rejectedFile(uri)?.takeIf { it.isFile }?.let { runCatching { it.readText().trim().toInt() }.getOrNull() } ?: JmLyricsOrder.NONE
 
     private fun file(uri: String): File? = dir?.let { File(it, sha1(uri) + ".json") }
 

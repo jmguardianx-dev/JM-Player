@@ -96,6 +96,7 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     var held by remember { mutableStateOf<Map<String, JmHeld>>(emptyMap()) }
     var art by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var filter by remember { mutableStateOf(JmFetchedKind.ALL) }
+    var confirmReject by remember { mutableStateOf(false) }
     // Drops what the songs themselves have caught up with (only a tier up is kept).
     LaunchedEffect(Unit) { JmLyricsStore.prune() }
     val kinds = remember(pending) { pending.associate { it.uri to it.kind() } }
@@ -110,6 +111,9 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
 
     JmPage(stringResource(R.string.jm_review_title), onDone, actions = {
         if (shown.isNotEmpty() && progress == null) {
+            TextButton(onClick = { confirmReject = true }) {
+                Text(stringResource(R.string.jm_lyrics_reject_all), color = MaterialTheme.colorScheme.error)
+            }
             TextButton(onClick = {
                 if (!JmTools.canWrite()) return@TextButton
                 confirmAll = shown.count { (held[it.uri] ?: JmHeld.NONE) != JmHeld.NONE }
@@ -188,6 +192,25 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
                 JmDivider(76.dp)
             }
         }
+    }
+
+    if (confirmReject) {
+        AlertDialog(
+            onDismissRequest = { confirmReject = false },
+            title = { Text(stringResource(R.string.jm_lyrics_reject_all)) },
+            text = { Text(stringResource(R.string.jm_lyrics_reject_all_body, shown.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReject = false
+                    val list = shown
+                    scope.launch {
+                        withContext(Dispatchers.IO) { list.forEach(JmLyricsStore::discard) }
+                        Toast.makeText(context, context.getString(R.string.jm_lyrics_rejected, list.size), Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.jm_lyrics_reject), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReject = false }) { Text(stringResource(R.string.jm_cancel)) } },
+        )
     }
 
     confirmAll?.let { replacing ->

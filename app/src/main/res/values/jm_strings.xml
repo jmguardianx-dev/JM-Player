@@ -854,4 +854,8 @@
     <string name="jm_nerd_rg_album">album</string>
     <string name="jm_nerd_rg_off">ReplayGain off</string>
     <string name="jm_nerd_rg_none">No ReplayGain tags</string>
+    <string name="jm_lyrics_reject_all">Reject all</string>
+    <string name="jm_lyrics_reject">Reject</string>
+    <string name="jm_lyrics_reject_all_body">Throw away %1$d fetched lyrics shown here? Nothing in the songs\' files changes. A song can get new lyrics again only if a later fetch finds a better kind.</string>
+    <string name="jm_lyrics_rejected">%1$d fetched lyrics rejected</string>
 </resources>
