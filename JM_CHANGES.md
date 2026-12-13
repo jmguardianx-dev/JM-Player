@@ -275,7 +275,7 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 - Switched off rather than deleted, because their code runs through MainActivity, MainViewModel and PlaybackService: YouTube, WebDAV, Spotify (including Spotify Canvas, which Phase 6 replaces), JioSaavn, Discord, Listen Together, accounts and scrobbling. None can be reached: their settings, links and buttons are hidden, and the links that opened them are gone from the manifest.
 - Voice search on the phone itself ("Play … on JM Player" through the Assistant, `MEDIA_PLAY_FROM_SEARCH` into MainActivity) still goes through BitChord's YouTube search. In the car it is local since Phase 7.
 
-### Next release
+### 1.3.2
 
 `JmTabs.topBar` no longer puts the swipe handler on the top bar while the Queues tab is on top: the Queues header (`QueuePicker`) is drawn in the bar's row and the bar's `pointerInput` was taking its taps. `JmTagEditor`: cover size read from the image when the FLAC picture block says 0 × 0 (`sizeOf`); cover fixed at the top at 300 dp, fields in their own scrolling column.
 

@@ -257,7 +257,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] No lyrics: select two songs, Not needed: they move to Lyrics not needed and the score goes up; Needs lyrics brings them back
 - [ ] A song with motion art that was never played: the clip shows within a second or two of the player opening; the next time it plays from the phone (works in flight mode)
 
-## Next release additions
+## 1.3.2 additions
 
 - [ ] Queues tab: tap the queue name at the top; the drop-down opens. Swiping between tabs still works on the Library tab
 - [ ] Tag editor on a song with a cover: size shows real pixels (not 0 × 0); the cover is big; the fields scroll under it; the cover stays the same size while typing
