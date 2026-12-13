@@ -30,6 +30,21 @@ object JmLyricsSaved {
         listOfNotNull(own, kept).maxByOrNull(JmLyricsOrder::tier)
     }
 
+    /** [source] found [lines]: its row says which kind they are. */
+    fun found(source: com.music.bitchord.data.lyrics.LyricsSource, lines: List<LyricLine>) {
+        val c = app ?: return
+        val label = when (JmLyricsOrder.tier(lines)) {
+            JmLyricsOrder.WORDS -> R.string.jm_lyrics_kind_words
+            JmLyricsOrder.LINES -> R.string.jm_lyrics_kind_lines
+            JmLyricsOrder.UNTIMED -> R.string.jm_lyrics_kind_untimed
+            else -> return
+        }
+        JmLyricsHooks.tiers.value = JmLyricsHooks.tiers.value + (source to c.getString(label))
+    }
+
+    /** A new song or a new search: no source has found anything yet. */
+    fun clearFound() { JmLyricsHooks.tiers.value = emptyMap() }
+
     /** The song changed: reads what is saved for it, for the row. */
     fun track(scope: CoroutineScope, localUri: String?) {
         lines.value = null

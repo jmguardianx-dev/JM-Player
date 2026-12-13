@@ -845,4 +845,7 @@
     <string name="jm_lyrics_refresh">Search all again</string>
     <string name="jm_lyrics_refresh_sub">Asks every source again; keeps only better than saved</string>
     <string name="jm_lyrics_refreshing">Searching every source…</string>
+    <string name="jm_lyrics_kind_words">Word by word</string>
+    <string name="jm_lyrics_kind_lines">Line by line</string>
+    <string name="jm_lyrics_kind_untimed">Untimed</string>
 </resources>

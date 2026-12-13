@@ -430,6 +430,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
         lyricsProviderResults.clear()
+        com.music.bitchord.jmplayer.JmLyricsSaved.clearFound() // JM:
         _lyricsProviderStates.value =
             LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED }
         _lyrics.value = null
@@ -576,6 +577,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         lyricsProviderResults[source] = result
+        com.music.bitchord.jmplayer.JmLyricsSaved.found(source, result.lines) // JM: its row says word by word, line by line or untimed
         _lyricsProviderStates.update { it + (source to LyricsProviderState.FOUND) }
         if (selectedLyricsSource == source) showLyricsResult(result)
     }
@@ -612,6 +614,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
         lyricsProviderResults.clear()
+        com.music.bitchord.jmplayer.JmLyricsSaved.clearFound() // JM:
         _lyricsProviderStates.value = LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED }
         lyricsJob?.cancel()
         com.music.bitchord.jmplayer.JmLyricsHooks.refreshing.value = true

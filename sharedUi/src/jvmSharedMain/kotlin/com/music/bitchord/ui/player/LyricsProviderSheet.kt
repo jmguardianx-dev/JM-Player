@@ -88,9 +88,11 @@ internal fun LyricsProviderSheet(
                     onClick = { com.music.bitchord.jmplayer.JmLyricsHooks.onSaved?.invoke(); onDismiss() },
                 )
             }
+            val jmTiers by com.music.bitchord.jmplayer.JmLyricsHooks.tiers.collectAsStateWithLifecycle() // JM:
             sources.forEach { source ->
                 LyricsProviderRow(
                     label = source.label,
+                    detail = jmTiers[source], // JM: word by word, line by line or untimed
                     state = states[source] ?: LyricsProviderState.NOT_FETCHED,
                     current = source == currentSource,
                     onClick = {
@@ -122,6 +124,7 @@ private fun LyricsProviderRow(
     state: LyricsProviderState,
     current: Boolean,
     statusOverride: String? = null, // JM:
+    detail: String? = null, // JM: what the source found, after Current or Found
     onClick: () -> Unit,
 ) {
     val haptics = rememberHaptics()
@@ -135,7 +138,7 @@ private fun LyricsProviderRow(
         state == LyricsProviderState.NOT_FOUND -> stringResource(Res.string.lyrics_provider_not_found)
         state == LyricsProviderState.FETCHING -> stringResource(Res.string.lyrics_provider_fetching)
         else -> stringResource(Res.string.lyrics_provider_not_fetched)
-    }
+    }.let { if (detail != null && statusOverride == null && (current || state == LyricsProviderState.FOUND)) "$it · $detail" else it } // JM:
 
     Row(
         modifier = Modifier

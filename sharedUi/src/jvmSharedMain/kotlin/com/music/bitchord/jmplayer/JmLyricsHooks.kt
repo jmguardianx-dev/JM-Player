@@ -13,6 +13,8 @@ object JmLyricsHooks {
     data class Saved(val label: String, val status: String, val available: Boolean, val current: Boolean)
 
     val saved = MutableStateFlow<Saved?>(null)
+    /** What each source found for the song playing: "Word by word", "Line by line" or "Untimed". */
+    val tiers = MutableStateFlow<Map<com.music.bitchord.data.lyrics.LyricsSource, String>>(emptyMap())
     val refreshing = MutableStateFlow(false)
     @Volatile var refreshLabel: String = "Search all again"
     @Volatile var refreshStatus: String = ""
