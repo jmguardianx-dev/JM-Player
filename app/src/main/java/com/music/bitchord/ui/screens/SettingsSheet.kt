@@ -1674,7 +1674,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.ONLINE)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_online), subheader = true) {
+        if (shows(SettingsCategory.LOCAL_MUSIC)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_online), subheader = true) { // JM: Online and artwork merged into the Library page
             // JM: the switches that let JM Player use the internet at all (see jmplayer/JmOnline.kt).
             row(stringResource(R.string.jm_online_features), "online", "internet", "wi-fi", "network") {
                 com.music.bitchord.jmplayer.JmOnlineRows()
@@ -1698,7 +1698,7 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.ONLINE)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_artwork), subheader = true) {
+        if (shows(SettingsCategory.LOCAL_MUSIC)) SearchableSettingsGroup(search, header = stringResource(R.string.jm_set_artwork), subheader = true) { // JM: Online and artwork merged into the Library page
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
             // Carries the keywords of the rows that only appear once it is on,
             // so searching "spotify" with animated covers switched off turns up

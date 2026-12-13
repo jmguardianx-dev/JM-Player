@@ -277,7 +277,7 @@ Pull requests from Actions need **Settings > Actions > General > Allow GitHub Ac
 
 ### Next release
 
-`JmQueuesScreen.QueueSearchField`: capsule, `Color.White` 12% fill, `liquidGlassRim`, `GLASS_EDGE_*` hairline; white text and icons. `JmMotionFinder.unlinked` (`files/jm_motion_unlinked.json`, album key to release name|kind): `unlink` / `relink`, `releaseKey`, `isUnlinked`; `remember` leaves unlinked releases out of `found`. `JmMotionScreens` finder page: Not this album in a release's preview, unlinked releases hidden from the list and the why lines, listed at the bottom with Link again.
+Settings: `SettingsCategory.ONLINE` hidden (`JmOfflineSettings.hiddenCategories`); its two cards show on `LOCAL_MUSIC` (`// JM:` on both `shows(...)` lines in `SettingsSheet.kt`); `jm_cat_library` renamed. `strings.xml` `show_queue_history_subtitle` (English) says no limit (`<!-- JM: -->`). `JmQueuesScreen.QueueSearchField`: capsule, `Color.White` 12% fill, `liquidGlassRim`, `GLASS_EDGE_*` hairline; white text and icons. `JmMotionFinder.unlinked` (`files/jm_motion_unlinked.json`, album key to release name|kind): `unlink` / `relink`, `releaseKey`, `isUnlinked`; `remember` leaves unlinked releases out of `found`. `JmMotionScreens` finder page: Not this album in a release's preview, unlinked releases hidden from the list and the why lines, listed at the bottom with Link again.
 
 ### 1.3.6
 

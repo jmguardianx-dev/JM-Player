@@ -9,6 +9,7 @@ object JmOfflineSettings {
             setOf(
                 SettingsCategory.DOWNLOADS, // YouTube downloads
                 SettingsCategory.CONTENT_PREFERENCES, // YouTube feed and video options
+                SettingsCategory.ONLINE, // its cards are on the Library page (owner's request)
             )
         } else {
             emptySet()

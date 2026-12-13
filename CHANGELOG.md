@@ -4,6 +4,8 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+- Settings: Library and Online and artwork are one page, "Library, online and artwork" (music folders, tools, online switches, artwork, in that order).
+- Settings > Playback > Show queue history: the text no longer says "up to 25". JM Player keeps every played song in the queue; the 25 was BitChord's limit, which JM Player has never used.
 - Queues tab: the Search this queue box is now a glass capsule like the app's bars and the jump button beside it (translucent, with the glass edge), instead of a solid dark box.
 - Motion art: on an album's page, open a release with motion art and tap Not this album when it's a wrong match (the song isn't on it, or it isn't linked). That release stops counting for the album, here and in Could have motion art, and stays that way on later searches; any other release found later still counts. Unlinked releases are listed at the bottom of the page with Link again.
 

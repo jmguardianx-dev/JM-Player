@@ -331,7 +331,7 @@
     <!-- Settings pages and cards (1.2.2 regroup) -->
     <string name="jm_cat_sound">Sound</string>
     <string name="jm_cat_now_playing">Now Playing</string>
-    <string name="jm_cat_library">Library</string>
+    <string name="jm_cat_library">Library, online and artwork</string>
     <string name="jm_cat_online">Online and artwork</string>
     <string name="jm_cat_data">Backup and data</string>
     <string name="jm_cat_about">About</string>
