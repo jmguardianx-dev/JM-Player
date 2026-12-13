@@ -519,28 +519,19 @@
     <string name="jm_motion_section">Motion art</string>
     <string name="jm_motion_with">Albums with motion art</string>
     <string name="jm_motion_without">Albums without motion art</string>
-    <string name="jm_motion_look_all">Look in other releases</string>
-    <string name="jm_motion_look_none">Every album without motion art has been looked through.</string>
-    <string name="jm_motion_offline_short">Turn on online features in Settings to look.</string>
-    <string name="jm_motion_looking">Looking %1$d of %2$d</string>
-    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Look in other releases checks the rest and uses a clip from the same song where it finds one; live albums, remixes and compilations are only ever used if you pick them. Nothing here runs unless you tap it.</string>
+    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Open an album to search every release of it and preview which ones have motion art. This only searches and shows: nothing is saved or changed in your library.</string>
     <string name="jm_motion_tab_without">Without</string>
     <string name="jm_motion_tab_with">With</string>
     <string name="jm_motion_search">Album or artist</string>
     <string name="jm_motion_list_empty">Nothing here</string>
     <string name="jm_motion_state_has">Motion art</string>
-    <string name="jm_motion_state_other">From another release</string>
-    <string name="jm_motion_state_picked">You picked</string>
     <string name="jm_motion_state_none">None on this release</string>
-    <string name="jm_motion_state_nowhere">None anywhere</string>
     <string name="jm_motion_state_unchecked">Not checked yet</string>
     <string name="jm_motion_pill_isrc">ISRC</string>
     <string name="jm_motion_pill_motion">Motion art</string>
     <string name="jm_motion_pill_still">Still cover</string>
     <string name="jm_motion_pill_yours">Your album</string>
     <string name="jm_motion_pill_same">Same recording</string>
-    <string name="jm_motion_from">From %1$s</string>
-    <string name="jm_motion_unpin">Go back to automatic</string>
     <string name="jm_motion_why">Why</string>
     <string name="jm_motion_offline">JM Player is offline. Turn on online features in Settings to look up this album.</string>
     <string name="jm_motion_wifi">Waiting for Wi-Fi. Online features are set to Wi-Fi only.</string>
@@ -550,15 +541,12 @@
     <string name="jm_motion_why_no_tag">This song has no album tag, so it was looked up by its title.</string>
     <string name="jm_motion_why_not_found">Apple Music has no release called \"%1$s\" by %2$s, so the player had nothing to ask for.</string>
     <string name="jm_motion_why_tagged_none">\"%1$s\" is in Apple Music, but that release has no motion art.</string>
-    <string name="jm_motion_why_tagged_has">\"%1$s\" has motion art. Use it below if the player hasn\'t saved it yet.</string>
+    <string name="jm_motion_why_tagged_has">\"%1$s\" has motion art. The player saves it the next time this album plays.</string>
     <string name="jm_motion_why_none_anywhere">No release with \"%1$s\" on it has motion art.</string>
     <string name="jm_motion_why_isrc">The file has an ISRC, so releases with the same recording are marked.</string>
     <string name="jm_motion_why_no_isrc">The file has no ISRC tag, so other releases were matched by title and artist.</string>
-    <string name="jm_motion_use_album">Use for this album</string>
-    <string name="jm_motion_use_song">Use for this song</string>
-    <string name="jm_motion_use_failed">The clip couldn\'t be downloaded. Try again.</string>
     <string name="jm_motion_other_version">This release is a live album, remix or compilation, so its clip may not match your recording.</string>
-    <string name="jm_motion_preview_note">Previews play from Apple Music and use data. Use for this album saves the clip on the phone and keeps it: the weekly check won\'t replace it.</string>
+    <string name="jm_motion_preview_note">Previews play from Apple Music and use data. Nothing here is saved to the phone or the library.</string>
     <string name="jm_motion_kind_album">Album</string>
     <string name="jm_motion_kind_deluxe">Deluxe or remaster</string>
     <string name="jm_motion_kind_single">Single</string>
@@ -566,18 +554,6 @@
     <string name="jm_motion_kind_live">Live</string>
     <string name="jm_motion_kind_remix">Remixes</string>
     <string name="jm_motion_kind_compilation">Compilation</string>
-    <plurals name="jm_motion_found_n">
-        <item quantity="one">%1$d found</item>
-        <item quantity="other">%1$d found</item>
-    </plurals>
-    <plurals name="jm_motion_look_sub">
-        <item quantity="one">%1$d album to look through.</item>
-        <item quantity="other">%1$d albums to look through.</item>
-    </plurals>
-    <plurals name="jm_motion_last">
-        <item quantity="one">Last time: %1$d found.</item>
-        <item quantity="other">Last time: %1$d found.</item>
-    </plurals>
     <plurals name="jm_motion_songs">
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>

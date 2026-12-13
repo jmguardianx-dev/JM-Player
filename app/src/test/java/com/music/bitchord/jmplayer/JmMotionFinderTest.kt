@@ -77,10 +77,5 @@ class JmMotionFinderTest {
 
         val ranked = JmMotionFinder.rank(releases)
         assertEquals("11", ranked.first().id)
-        val lookup = JmMotionFinder.Lookup(ranked, "", null, listOf("us"), reached = true)
-        // The live album has motion art too, but is never picked by itself.
-        assertEquals("11", JmMotionFinder.best(lookup)?.id)
-        val onlyLive = JmMotionFinder.Lookup(ranked.filter { it.id != "11" }, "", null, listOf("us"), reached = true)
-        assertNull(JmMotionFinder.best(onlyLive))
     }
 }

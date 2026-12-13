@@ -238,3 +238,10 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Arrows move back and forward; forward is greyed on the current period; back is greyed before the first recorded day
 - [ ] Battery switch shows battery points instead of time; totals below match the shown period
 - [ ] Force-stop the app, reopen: earlier days are still there
+
+## Next release additions (motion art search only)
+
+- [ ] Library health > Motion art: only the With and Without rows; no Look in other releases
+- [ ] An album's page lists releases with Motion art / Still cover and plays a preview; there is no Use for this album or Go back to automatic
+- [ ] An album that had a clip from another release in 1.3.0 has none after updating (and the clip file is gone from the motion art folder)
+- [ ] Opening an album's page doesn't change its state in the list

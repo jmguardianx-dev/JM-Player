@@ -44,9 +44,9 @@ import java.util.Locale
  *    song search misses it, and the page can say what that release lacks.
  *
  * The phone's country catalogue first, then the US one when nothing there has
- * motion art (clips differ by country). Nothing here runs by itself: only the
- * Motion art pages call it, when they are open or when "Look in other
- * releases" is tapped.
+ * motion art (clips differ by country). It only searches and shows: nothing
+ * found here is saved or used for the library. It runs only when an album's
+ * Motion art page opens.
  */
 object JmMotionFinder {
     enum class Kind { ALBUM, DELUXE, SINGLE, EP, LIVE, REMIX, COMPILATION }
@@ -265,55 +265,6 @@ object JmMotionFinder {
             .thenBy { it.kind.ordinal }
             .thenBy { it.year ?: "9999" },
     )
-
-    /**
-     * The release "Look in other releases" may use without asking: one with
-     * motion art that is the tagged album, or carries the same recording, or
-     * has the same title as a plain album, deluxe, single or EP. Never a live
-     * album, a remix or a compilation; those are left for the listener to pick.
-     */
-    internal fun best(lookup: Lookup): Release? = lookup.withMotion.firstOrNull {
-        it.kind != Kind.LIVE && it.kind != Kind.REMIX && it.kind != Kind.COMPILATION
-    }
-
-    // ---- Look in other releases, for every album without motion art ----
-
-    data class Progress(val done: Int, val total: Int, val found: Int, val current: String?)
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var job: Job? = null
-    private val _progress = MutableStateFlow<Progress?>(null)
-    val progress: StateFlow<Progress?> = _progress.asStateFlow()
-    private val _last = MutableStateFlow<Progress?>(null)
-    /** How the last run ended, for the card. */
-    val last: StateFlow<Progress?> = _last.asStateFlow()
-
-    fun running(): Boolean = job?.isActive == true
-
-    fun lookAll(context: Context, albums: List<JmMotionAlbums.Album>) {
-        if (running()) return
-        val app = context.applicationContext
-        job = scope.launch {
-            var found = 0
-            albums.forEachIndexed { i, a ->
-                if (!isActive || !JmOnline.allowed()) return@forEachIndexed
-                _progress.value = Progress(i, albums.size, found, a.title)
-                val l = runCatching { lookup(a.searchTitle, a.artist, a.album, a.isrc) }.getOrNull()
-                val pick = l?.let(::best)
-                if (pick != null && JmMotionArt.use(app, a.album, a.artist, a.searchTitle, pick, picked = false)) found++
-                JmMotionArt.markLooked(app, a.album, a.artist, a.searchTitle, l?.reached == true)
-            }
-            val end = Progress(albums.size, albums.size, found, null)
-            _last.value = end
-            _progress.value = null
-        }
-    }
-
-    fun stop() {
-        job?.cancel()
-        _progress.value?.let { _last.value = it.copy(current = null) }
-        _progress.value = null
-    }
 
     suspend fun lookupFor(album: JmMotionAlbums.Album): Lookup = withContext(Dispatchers.IO) {
         lookup(album.searchTitle, album.artist, album.album, album.isrc)

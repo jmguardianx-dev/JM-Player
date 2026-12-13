@@ -6,20 +6,14 @@ import com.music.bitchord.data.canvas.normalizeForMatch
  * The library as the motion art store sees it: one entry per album (by the
  * same album and artist keys the player uses), or per song for songs with no
  * album tag, with where its motion art stands. Read from the store's index
- * only: nothing here goes online.
+ * only: nothing here goes online or changes anything.
  */
 object JmMotionAlbums {
     enum class State {
         /** A clip from the release the tag names. */
         HAS,
-        /** A clip from another release, found by "Look in other releases". */
-        OTHER_RELEASE,
-        /** A clip picked by hand. */
-        PICKED,
-        /** Checked: the tagged release has none, other releases not looked through yet. */
+        /** Checked: the tagged release has none. */
         NONE,
-        /** No release this song is on has motion art. */
-        NONE_ANYWHERE,
         /** Never checked (it hasn't played since motion art was switched on). */
         NOT_CHECKED,
     }
@@ -39,7 +33,7 @@ object JmMotionAlbums {
         val state: State,
         val clip: JmMotionArt.Clip?,
     ) {
-        val hasClip: Boolean get() = state == State.HAS || state == State.OTHER_RELEASE || state == State.PICKED
+        val hasClip: Boolean get() = state == State.HAS
     }
 
     fun group(items: List<JmLibraryScan.Item>, index: JmMotionArt.Index): List<Album> =
@@ -73,12 +67,7 @@ object JmMotionAlbums {
 
     internal fun stateOf(clip: JmMotionArt.Clip?): State = when {
         clip == null || clip.checked == 0L -> if (clip != null && JmMotionArt.hasFile(clip)) State.HAS else State.NOT_CHECKED
-        JmMotionArt.hasFile(clip) -> when {
-            clip.picked -> State.PICKED
-            clip.pinned && clip.release != null -> State.OTHER_RELEASE
-            else -> State.HAS
-        }
-        clip.lookedOthers > 0 -> State.NONE_ANYWHERE
+        JmMotionArt.hasFile(clip) -> State.HAS
         else -> State.NONE
     }
 }

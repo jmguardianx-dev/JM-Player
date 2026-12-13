@@ -25,6 +25,16 @@ The Performance page (Settings > About) now keeps a history by day, like the pho
 
 The history is kept on the phone for 400 days. It is updated when you switch to or away from the app, at each song change, when the player closes, and every half minute while the page is open; there's no timer otherwise. The figures for the current run are still there, now headed "this run".
 
+### Motion art tools: search only
+
+The Motion art pages in Library health now only search and show. An album's page still lists every release of it in Apple Music, says which have motion art and plays a preview, but nothing is saved or used for your library.
+
+- Use for this album and Go back to automatic are gone.
+- Look in other releases (the run over every album) is gone.
+- Clips that 1.3.0 took from another release, or that were picked by hand, are deleted from the phone the first time 1.3.1 starts. Those albums go back to the player's own check, which only ever saves the clip of the release your album tag names.
+
+The daily motion art check and the check on play are unchanged.
+
 ## 1.3.0 (13 December 2026)
 
 The first release of the 1.3 series.
