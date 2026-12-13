@@ -55,6 +55,10 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<JmPlaylistIo.Import?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(false) }
+    var relinking by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf<Set<String>?>(null) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -75,7 +79,7 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
             )
         }
         scope.launch {
-            val n = runCatching { JmPlaylistIo.exportAll(context, tree) }.getOrDefault(-1)
+            val n = runCatching { JmPlaylistIo.exportAll(context, tree, chosen) }.getOrDefault(-1)
             toast(
                 if (n < 0) context.getString(R.string.jm_playlist_export_failed)
                 else context.resources.getQuantityString(R.plurals.jm_playlist_exported, n, n),
@@ -87,8 +91,27 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
         ActionRow(palette, gutter, SfIcons.Download, stringResource(if (busy) R.string.jm_playlist_import_reading else R.string.jm_playlist_import)) {
             if (!busy) importer.launch(arrayOf("*/*"))
         }
-        ActionRow(palette, gutter, SfIcons.Upload, stringResource(R.string.jm_playlist_export_all)) { exporter.launch(null) }
+        ActionRow(palette, gutter, SfIcons.Upload, stringResource(R.string.jm_playlist_export_all)) { choosing = true }
+        ActionRow(palette, gutter, SfIcons.AutoAwesome, stringResource(R.string.jm_rules)) { rules = true }
+        ActionRow(palette, gutter, SfIcons.Shuffle, stringResource(if (relinking) R.string.jm_relink_working else R.string.jm_relink)) {
+            if (relinking) return@ActionRow
+            relinking = true
+            scope.launch {
+                val done = runCatching { JmRelink.run(context) }.getOrNull()
+                relinking = false
+                toast(
+                    if (done == null) context.getString(R.string.jm_relink_failed)
+                    else context.getString(R.string.jm_relink_done, done.relinked, done.stillMissing),
+                )
+            }
+        }
     }
+
+    if (rules) JmRuleListDialog(onDone = { rules = false })
+    if (choosing) ExportChooser(
+        onCancel = { choosing = false },
+        onChosen = { ids -> choosing = false; chosen = ids; exporter.launch(null) },
+    )
 
     pending?.let { import -> ImportReport(import, onDone = { pending = null }) }
 }
@@ -173,3 +196,38 @@ private fun ImportReport(import: JmPlaylistIo.Import, onDone: () -> Unit) {
 
 private fun line(entry: JmM3u.Entry): String =
     listOfNotNull(entry.artist, entry.title).joinToString(" - ").ifBlank { entry.path.substringAfterLast('/') }
+
+/** Which playlists to export, all ticked to start with. */
+@Composable
+private fun ExportChooser(onCancel: () -> Unit, onChosen: (Set<String>) -> Unit) {
+    val playlists = remember { com.music.bitchord.data.OfflinePlaylists.playlists.value.filter { p -> p.songs.any { it.localPath != null } } }
+    var ticked by remember { mutableStateOf(playlists.mapTo(HashSet()) { it.id }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.jm_playlist_export_all)) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                    ticked = if (ticked.size == playlists.size) emptySet() else playlists.mapTo(HashSet()) { it.id }
+                }) {
+                    Checkbox(checked = ticked.size == playlists.size, onCheckedChange = null)
+                    Text(stringResource(R.string.jm_playlist_export_every), style = MaterialTheme.typography.bodyLarge)
+                }
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    itemsIndexed(playlists) { _, p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                            ticked = if (p.id in ticked) ticked - p.id else ticked + p.id
+                        }) {
+                            Checkbox(checked = p.id in ticked, onCheckedChange = null)
+                            Text(p.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ticked.isNotEmpty(), onClick = { onChosen(ticked) }) { Text(stringResource(R.string.jm_playlist_export_choose_folder)) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}

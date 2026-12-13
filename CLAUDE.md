@@ -33,7 +33,7 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Phase 3 done: full-length queues, saved queues and switcher, A-B repeat and lyric line loop, sleep after N songs, headset button counts, and the main tabs (Playing, Queues with search, Folders with file actions, Library).
 - Release 1.1.0 (the owner wants one release per batch, not one per fix; versions go 1.1.0, 1.1.1, ... from there, see `jmplayer.properties`): Playing tab drawn inline, swipe between tabs, Queues tab redesign, one song menu everywhere, music-note notification icon, full-resolution covers, search taps play next, Folders merged into Library (three tabs), Library refresh button, YouTube pages play the phone's copy of a song when there is one, On this phone section on artist pages. Phase 4 starts after 1.1.0 is out.
 - Release 1.1.1: Playing tab dropped (tabs are Queues and Library; the app opens with the player sheet up), History button off, controls hidden during queue search, smoother queue switching, Library sort on every tab and its tab remembered, YouTube-only songs ask for their stream at tap time, new music-note icon.
-- Next: Phase 4. See `JM_CHANGES.md` for every hook.
+- Phase 4 (playlists, backup) is built on the `claude/serene-meitner-vi8xxf` branch and goes out as the next release batch; its CHANGELOG section is headed "Next release" until then (rename it to the version number when releasing). See `JM_CHANGES.md` for every hook.
 
 ## Code notes
 

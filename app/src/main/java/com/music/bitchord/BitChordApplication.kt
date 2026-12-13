@@ -157,7 +157,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.jmplayer.JmSavedQueues.init(this) // JM: saved queues
         com.music.bitchord.jmplayer.JmFolderView.init(this) // JM: the Library keeps its tab
         com.music.bitchord.jmplayer.JmPlayCounts.init(this) // JM: play counts for auto playlists
+        com.music.bitchord.jmplayer.JmBackup.init(this) // JM: weekly backup folder
+        com.music.bitchord.jmplayer.JmRulePlaylists.init(this) // JM: rule playlists
         com.music.bitchord.jmplayer.JmAutoPlaylists.refresh(this) // JM: auto playlists rebuilt at start
+        com.music.bitchord.jmplayer.JmRulePlaylists.refresh(this) // JM: rule playlists rebuilt at start
         com.music.bitchord.jmplayer.JmHeadset.init(this) // JM: headset buttons
         com.music.bitchord.jmplayer.JmEqProfiles.start(this) // JM: EQ per output device (after AppSettings)
         // The durable scrobble queue: it has to be open before the first listen

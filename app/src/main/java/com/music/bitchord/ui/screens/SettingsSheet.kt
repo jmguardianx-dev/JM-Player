@@ -1687,6 +1687,10 @@ fun SettingsScreen(
                 )
             }
             // JM: Google Drive backup deleted (its row was here).
+            // JM: full JM Player backup, restore and weekly backup (see jmplayer/JmBackup.kt).
+            row(stringResource(R.string.jm_backup), "backup", "restore", "zip", "weekly") {
+                com.music.bitchord.jmplayer.JmBackupRows()
+            }
         }
 
         // No footer: it only restated the stop-on-close row's own subtitle,

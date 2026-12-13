@@ -108,3 +108,19 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] The launcher icon is the black music note on white; with themed icons on it is a single-colour note
 - [ ] Search a song and tap it: it plays now, the queue keeps its other songs, and the next song after it is the one that was next before
 - [ ] Player artwork of a song with a large embedded cover (for example 3000px) is sharp, not soft; list rows still scroll smoothly
+
+## Phase 4 additions
+
+- [ ] Library > Playlists > Import playlist (M3U): pick a Musicolet or PC `.m3u`/`.m3u8`; the report shows found, unsure (tick to keep) and not found; Save makes the playlist
+- [ ] Export playlists (M3U) into a folder: every playlist is there as `.m3u8` and opens in another player
+- [ ] Long-press a folder, artist or album in Library: Make a playlist from this makes one with its songs
+- [ ] Recently added, Most played, Never played and Genre playlists appear; play a song to the end and Most played picks it up after Refresh
+- [ ] Delete an auto playlist: it doesn't come back after Refresh or a restart
+- [ ] Rule playlists > New rule playlist: Folder `Music/Phonk` holds every song in that folder and its subfolders
+- [ ] A rule with genre Malayalam and To year 1999 holds only older Malayalam songs; add a matching song, Refresh, and it joins
+- [ ] Edit a rule and save: the playlist changes; delete the rule: the playlist goes
+- [ ] Move a song to another folder with a file manager, then Refresh (or Re-link moved songs): its playlists play it from the new place and its play count stays
+- [ ] Settings > Back up everything: the `.zip` opens on a PC and holds playlists as `.m3u8` plus readable `.json` files
+- [ ] Restore a backup on a fresh install: playlists, saved queues, play counts and JM settings come back after reopening the app
+- [ ] Weekly backup: choose a folder; `JMPlayer-backup.zip` appears there; Back up now replaces it rather than adding a second file
+

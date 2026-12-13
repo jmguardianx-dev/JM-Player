@@ -2,6 +2,22 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release (Phase 4, not out yet)
+
+Playlists can now come in and go out as M3U files. In Library > Playlists, Import playlist (M3U) reads a `.m3u` or `.m3u8` from Musicolet, a PC or another player and finds each song on your phone: by its path first, then its file name, then title, artist and length. Before anything is saved you get a report of what it found, what it wasn't sure about (tick the ones it got right) and what isn't on the phone. Export playlists (M3U) asks which playlists you want, all ticked to start with, then writes each one as a `.m3u8` into a folder you pick.
+
+Long-press a folder, artist or album in Library and Make a playlist from this turns it into a playlist.
+
+Four kinds of playlist now look after themselves: Recently added (the newest 100), Most played (the top 100), Never played, and one per genre with at least three songs. They're rebuilt when the app starts and when you refresh the Library. Delete one and it stays deleted. Play counts start from this version, since Musicolet's can't be read.
+
+Rule playlists, also under Library > Playlists, are built from a folder, a genre, an artist or a range of years, or any mix of them. Everything in `Music/Phonk` and its subfolders is one rule; Malayalam songs from before 2000 is another. New songs that fit join when you refresh.
+
+If you move or rename songs with a file manager or from a PC, refreshing the Library now finds them in their new place and fixes every playlist they were in, keeping their play counts. Re-link moved songs in the Playlists tab does the same on its own and tells you how many it fixed. It only changes songs it's sure about.
+
+Settings has a full backup now. Back up everything saves one `.zip` with your playlists (as `.m3u8` files other players can open), saved queues, play counts, rule playlists, listening history and settings, all readable on a computer and none of it encrypted. Restore a backup puts it all back and matches the playlists to the songs on whichever phone you restore on. Weekly backup writes `JMPlayer-backup.zip` into a folder you choose once a week, replacing last week's copy.
+
+None of this has been tried on a phone yet.
+
 ## 1.1.1 (13 December 2026)
 
 The Playing tab is gone. It was the same player as the pop-up one, drawn a little differently, so the app had two versions of one screen. Now there are two tabs, Queues and Library, and the player is the pop-up you get from the mini player at the bottom. When you open the app and something was playing before, it starts with the player already up; swipe it down and the Queues tab is underneath. With nothing played before, it opens on Library.

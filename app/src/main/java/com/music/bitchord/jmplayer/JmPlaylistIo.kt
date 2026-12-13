@@ -41,11 +41,11 @@ object JmPlaylistIo {
     }
 
     /**
-     * Writes every playlist with songs in it into the folder [treeUri] as
+     * Writes the playlists [ids] (all when null) that have songs in them into the folder [treeUri] as
      * `<title>.m3u8`, replacing a file of the same name. Paths under that
      * folder are written relative to it. Returns how many were written.
      */
-    suspend fun exportAll(context: Context, treeUri: Uri): Int = withContext(Dispatchers.IO) {
+    suspend fun exportAll(context: Context, treeUri: Uri, ids: Set<String>? = null): Int = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val treeId = DocumentsContract.getTreeDocumentId(treeUri)
         val base = JmMusicFolders.folderOfDocumentId(treeId).first
@@ -53,6 +53,7 @@ object JmPlaylistIo {
         val existing = children(context, treeUri, treeId)
         var written = 0
         for (playlist in OfflinePlaylists.playlists.value) {
+            if (ids != null && playlist.id !in ids) continue
             if (playlist.songs.none { it.localPath != null }) continue
             val name = fileName(playlist.title)
             val target = existing[name.lowercase()]

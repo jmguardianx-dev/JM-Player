@@ -160,6 +160,11 @@ object OfflinePlaylists {
         mutate { list -> list.map { p -> p.copy(songs = p.songs.map { if (it.localUri == oldUri) song.stored() else it }) } }
     }
 
+    // JM: re-links songs moved outside the app, old address to new song (jmplayer/JmRelink.kt).
+    fun jmRelinkAll(moves: Map<String, Song>) {
+        if (moves.isNotEmpty()) mutate { list -> list.map { p -> p.copy(songs = p.songs.map { s -> moves[s.localUri]?.stored() ?: s }) } }
+    }
+
     // JM: auto playlists (jmplayer/JmAutoPlaylists.kt) live under fixed ids and are rewritten whole.
     fun jmPut(id: String, title: String, songs: List<Song>) {
         val playlist = OfflinePlaylist(id, title, songs.filter { it.localUri != null }.distinctBy { it.localUri }.map { it.stored() })

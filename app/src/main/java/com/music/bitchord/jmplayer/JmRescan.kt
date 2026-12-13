@@ -43,6 +43,9 @@ object JmRescan {
             if (stale.isNotEmpty()) scan(app, stale)
             JmLocalLibrary.invalidate()
             JmAutoPlaylists.refresh(app)
+            JmRulePlaylists.refresh(app)
+            // Songs moved outside the app: point their playlist entries at the new place.
+            runCatching { JmRelink.run(app) }
             // A changed cover keeps the same address; drop the copies held in memory.
             runCatching { SingletonImageLoader.get(app).memoryCache?.clear() }
             return stale.size

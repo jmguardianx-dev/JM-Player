@@ -59,6 +59,11 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/jmplayer/JmFolderPlaylist.kt` | Phase 4. "Make a playlist from this" on a Library folder's, artist's or album's long-press menu |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmPlayCounts.kt` | Phase 4. Lasting per-song play counts and last-played time (`files/jm_play_counts.json`), fed by BitChord's "counts as a play" |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmAutoPlaylists.kt` | Phase 4. Auto playlists Recently added (newest 100), Most played (top 100), Never played, and Genre: X (3+ songs, from Android's genre tag, Android 11+), rebuilt at start and on Refresh; one the listener deletes isn't made again. Tests: `JmAutoPlaylistsTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmBackup.kt` | Phase 4. One-tap backup `.zip`: README.txt, BitChord's own `bitchord.json`, `playlists/*.m3u8`, `playlists.json`, `queues/`, `play_counts.json`, `jm_settings.json` (every `jm_*` preferences file, typed). Restore reads the whole zip first, then applies BitChord's backup, play counts, JM settings and queue files, and re-maps playlists with `JmM3u.match` (sure matches only). Weekly backup: a WorkManager job writes `JMPlayer-backup.zip` into a chosen folder, replacing it |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmBackupRows.kt` | Phase 4. Settings rows Back up everything, Restore a backup (asks first) and Weekly backup (folder, Back up now, Change folder, Turn off) |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRulePlaylists.kt` | Phase 4. Rule playlists: folder (path part, subfolders too), genre (any of a comma list), artist (part of the credit), year range; every filled rule must hold. Stored in `jm_rule_playlists`, rebuilt at start and on Refresh; deleting the playlist deletes the rule. Tests: `JmRulePlaylistsTest.kt` |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRuleDialog.kt` | Phase 4. The Rule playlists dialog (list, edit, delete) and the rule editor |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRelink.kt` | Phase 4. Re-link songs moved outside the app: playlist songs whose file is gone are matched to the Library like an import (sure matches only) and every playlist and play count follows. Runs on Refresh and from the Playlists tab. Tests: `JmRulePlaylistsTest.kt` |
 
 ## Hooks into BitChord files
 
@@ -150,8 +155,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/src/main/java/com/music/bitchord/MainActivity.kt` | The browse menu passes `jmMakePlaylist` for Library groupings (`JmFolderPlaylist`) | 4 |
 | `app/src/main/java/com/music/bitchord/data/stats/ListeningStats.kt` | `record` passes a whole play to `JmPlayCounts.record` | 4 |
 | `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmPut` (write a playlist under a fixed id) and `jmDrop` for auto playlists | 4 |
-| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmPlayCounts.init`, `JmAutoPlaylists.refresh` | 4 |
-| `app/src/main/java/com/music/bitchord/jmplayer/JmRescan.kt` | Refresh also rebuilds the auto playlists | 4 |
+| `app/src/main/java/com/music/bitchord/BitChordApplication.kt` | `JmPlayCounts.init`, `JmBackup.init`, `JmRulePlaylists.init`, `JmAutoPlaylists.refresh`, `JmRulePlaylists.refresh` | 4 |
+| `app/src/main/java/com/music/bitchord/jmplayer/JmRescan.kt` | Refresh also rebuilds the auto and rule playlists and re-links moved songs | 4 |
+| `app/src/main/java/com/music/bitchord/data/OfflinePlaylists.kt` | `jmRelinkAll` points every playlist row of a moved file at its new place, in one write | 4 |
+| `app/src/main/java/com/music/bitchord/ui/screens/SettingsSheet.kt` | Backup group: `JmBackupRows` under BitChord's Export and Import rows | 4 |
 
 ## Versioning and releases
 
