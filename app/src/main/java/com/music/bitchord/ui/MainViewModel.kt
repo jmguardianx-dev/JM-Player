@@ -423,6 +423,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
+        jmLocalUri = localUri // JM: for Saved lyrics and Search all again (see jmplayer/JmLyricsSaved.kt)
+        com.music.bitchord.jmplayer.JmLyricsSaved.track(viewModelScope, localUri)
+        com.music.bitchord.jmplayer.JmLyricsHooks.refreshing.value = false
         selectedLyricsSource = null
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
@@ -591,6 +594,54 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // dedicated request instead of leaving the row stuck at "Fetching".
         if (selectedLyricsSource == source) {
             currentLyricsRequest?.let { fetchLyricsProvider(it, generation, source) }
+        }
+    }
+
+    // JM: Search all again in the provider list: every source is asked afresh (after timeouts), and a
+    // result replaces what the phone has only when it is a tier above it (see jmplayer/JmLyricsSaved.kt).
+    private var jmLocalUri: String? = null
+
+    fun jmRefreshLyrics() {
+        val request = currentLyricsRequest ?: return
+        val localUri = jmLocalUri
+        val sources = if (AppSettings.syncedLyrics.value) AppSettings.lyricsSources.value else emptySet()
+        if (sources.isEmpty()) return
+        lyricsGeneration += 1
+        val generation = lyricsGeneration
+        selectedLyricsSource = null
+        manualLyricsJobs.values.forEach(Job::cancel)
+        manualLyricsJobs.clear()
+        lyricsProviderResults.clear()
+        _lyricsProviderStates.value = LyricsSource.entries.associateWith { LyricsProviderState.NOT_FETCHED }
+        lyricsJob?.cancel()
+        com.music.bitchord.jmplayer.JmLyricsHooks.refreshing.value = true
+        lyricsJob = viewModelScope.launch {
+            try {
+                val own = com.music.bitchord.jmplayer.JmLyricsSaved.best(localUri)
+                val found = LyricsRepository.lyrics(
+                    request.videoId, request.title, request.artist, request.durationMs, request.album, sources,
+                    AppSettings.lyricsSourceOrder.value, true,
+                    onSourceStarted = { source -> providerStarted(generation, source) },
+                    onSourceResult = { source, result -> providerFinished(generation, source, result) },
+                    onSourceCancelled = { source -> providerCancelled(generation, source) },
+                )
+                if (generation != lyricsGeneration) return@launch
+                val order = com.music.bitchord.jmplayer.JmLyricsOrder
+                val best = (listOfNotNull(found) + lyricsProviderResults.values).maxByOrNull { order.tier(it.lines) }
+                val ownTier = own?.let(order::tier) ?: order.NONE
+                if (best != null && order.tier(best.lines) > ownTier) {
+                    showLyricsResult(best)
+                    com.music.bitchord.jmplayer.JmLyricsStore.fetched(localUri, request.title, request.artist, best)
+                } else if (own != null) {
+                    _lyrics.value = own
+                    _lyricsSource.value = null
+                    _lyricsChecked.value = true
+                } else {
+                    _lyricsChecked.value = true
+                }
+            } finally {
+                if (generation == lyricsGeneration) com.music.bitchord.jmplayer.JmLyricsHooks.refreshing.value = false
+            }
         }
     }
 
@@ -1606,6 +1657,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        com.music.bitchord.jmplayer.JmLyricsSaved.attach(getApplication(), viewModelScope, _lyrics, _lyricsSource, ::jmShowLyrics, ::jmRefreshLyrics) // JM:
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()

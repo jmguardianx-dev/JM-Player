@@ -77,9 +77,20 @@ internal fun LyricsProviderSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // JM: what the phone already has, as a source of its own (see jmplayer/JmLyricsHooks.kt).
+            val jmSaved by com.music.bitchord.jmplayer.JmLyricsHooks.saved.collectAsStateWithLifecycle()
+            jmSaved?.let { saved ->
+                LyricsProviderRow(
+                    label = saved.label,
+                    state = if (saved.available) LyricsProviderState.FOUND else LyricsProviderState.NOT_FOUND,
+                    current = saved.current,
+                    statusOverride = saved.status,
+                    onClick = { com.music.bitchord.jmplayer.JmLyricsHooks.onSaved?.invoke(); onDismiss() },
+                )
+            }
             sources.forEach { source ->
                 LyricsProviderRow(
-                    source = source,
+                    label = source.label,
                     state = states[source] ?: LyricsProviderState.NOT_FETCHED,
                     current = source == currentSource,
                     onClick = {
@@ -90,15 +101,27 @@ internal fun LyricsProviderSheet(
                     },
                 )
             }
+            // JM: ask every provider again (after timeouts); a result is kept only when it beats the saved lyrics.
+            com.music.bitchord.jmplayer.JmLyricsHooks.onRefresh?.let { refresh ->
+                val busy by com.music.bitchord.jmplayer.JmLyricsHooks.refreshing.collectAsStateWithLifecycle()
+                LyricsProviderRow(
+                    label = com.music.bitchord.jmplayer.JmLyricsHooks.refreshLabel,
+                    state = if (busy) LyricsProviderState.FETCHING else LyricsProviderState.NOT_FETCHED,
+                    current = false,
+                    statusOverride = if (busy) com.music.bitchord.jmplayer.JmLyricsHooks.refreshingStatus else com.music.bitchord.jmplayer.JmLyricsHooks.refreshStatus,
+                    onClick = { if (!busy) refresh() },
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun LyricsProviderRow(
-    source: LyricsSource,
+    label: String, // JM: a label, so the Saved lyrics and Search all again rows can use this row too
     state: LyricsProviderState,
     current: Boolean,
+    statusOverride: String? = null, // JM:
     onClick: () -> Unit,
 ) {
     val haptics = rememberHaptics()
@@ -106,6 +129,7 @@ private fun LyricsProviderRow(
     // requested source and applied when that same in-flight call completes.
     val enabled = !current && state != LyricsProviderState.NOT_FOUND
     val status = when {
+        statusOverride != null -> statusOverride // JM:
         current -> stringResource(Res.string.lyrics_provider_current)
         state == LyricsProviderState.FOUND -> stringResource(Res.string.lyrics_provider_found)
         state == LyricsProviderState.NOT_FOUND -> stringResource(Res.string.lyrics_provider_not_found)
@@ -165,7 +189,7 @@ private fun LyricsProviderRow(
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = source.label,
+                text = label,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 ),

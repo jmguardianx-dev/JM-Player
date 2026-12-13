@@ -158,7 +158,7 @@ object JmLyricsStore {
 
     private fun file(uri: String): File? = dir?.let { File(it, sha1(uri) + ".json") }
 
-    private fun load(uri: String): Entry? = runCatching {
+    internal fun load(uri: String): Entry? = runCatching {
         val f = file(uri)?.takeIf { it.isFile } ?: return null
         decode(JSONObject(f.readText()))
     }.getOrNull()

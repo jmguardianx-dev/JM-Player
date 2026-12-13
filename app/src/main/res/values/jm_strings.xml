@@ -837,4 +837,12 @@
     <string name="jm_cache_clear_confirm">Clear</string>
     <string name="jm_health_cover_counts">Covers under %1$d px count against the health score.</string>
     <string name="jm_health_cover_view_only">For looking only: these don\'t change the health score, which counts covers under %1$d px.</string>
+    <string name="jm_lyrics_saved">Saved lyrics</string>
+    <string name="jm_lyrics_tier_words">On the phone · word by word</string>
+    <string name="jm_lyrics_tier_lines">On the phone · line by line</string>
+    <string name="jm_lyrics_tier_untimed">On the phone · untimed</string>
+    <string name="jm_lyrics_tier_none">None on the phone</string>
+    <string name="jm_lyrics_refresh">Search all again</string>
+    <string name="jm_lyrics_refresh_sub">Asks every source again; keeps only better than saved</string>
+    <string name="jm_lyrics_refreshing">Searching every source…</string>
 </resources>
