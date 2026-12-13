@@ -304,6 +304,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] A song with untimed lyrics: a line-by-line fetch appears; a song with word-by-word lyrics never gets an entry
 - [ ] Online on, Library > Artists: photos fill in over a minute or so; they are the artists, not album covers; tapping an artist shows the photo at the top of the page
 - [ ] Online off, reopen the app: the saved photos still show; artists with none show the person icon
+- [ ] Library > Artists: a song tagged "A & B" (with A or B having songs of their own) shows under A and under B, not as "A & B"; both pages list it; a band like "Mumford & Sons" stays one artist
 
 ## 1.3.7 additions
 

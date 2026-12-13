@@ -167,7 +167,7 @@ object LocalGroups {
      * a picture of whoever made it, so the page opens on a placeholder.
      */
     fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
-        songs.groupBy { it.artist }
+        com.music.bitchord.jmplayer.JmArtistSplit.groups(songs) // JM: a joint credit counts for each of its artists
             .map { (name, group) -> artist(folderId, name, group) }
             .sortedBy { it.title.lowercase(Locale.ROOT) }
 

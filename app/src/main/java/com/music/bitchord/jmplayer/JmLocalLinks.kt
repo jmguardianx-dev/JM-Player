@@ -14,7 +14,8 @@ object JmLocalLinks {
      */
     fun byArtist(name: String, songs: List<Song>): List<Song> {
         val key = name.trim().lowercase(Locale.ROOT)
-        return songs.filter { it.artist == name || key in credits(it.artist) }
+        val known = JmArtistSplit.known(songs)
+        return songs.filter { it.artist.equals(name, ignoreCase = true) || key in credits(it.artist) || JmArtistSplit.credits(it, name, known) }
     }
 
     private val SPLIT = Regex("""\s*(?:,|&|/|;|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|\band\b)\s*""", RegexOption.IGNORE_CASE)
