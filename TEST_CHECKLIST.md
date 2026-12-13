@@ -313,6 +313,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Play a song to the end, wait 10 s: it shows in Most played (or moves up) without restarting; restart the app: Most played isn't empty
 - [ ] Lyrics sources: Saved lyrics shows the tier on the phone and tapping it shows them; Search all again spins, then shows word-by-word lyrics if found, or keeps the saved line-by-line ones when only line-by-line was found
 - [ ] Motion art: after the first start of 1.4.0 the saved clips folder holds .mp4 files only; playing a song with a saved clip shows it within a second, loops smoothly, and shows on mobile data too
+- [ ] Player: only shuffle and repeat beside each other, no infinity button; the queue has no Autoplay heading
 
 ## 1.3.7 additions
 

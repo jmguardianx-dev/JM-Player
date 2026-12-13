@@ -874,8 +874,8 @@ internal fun PlayerActionRow(
                                 else -> Haptic.Select
                             },
                         )
-                        PillDivider()
-                        PillSegment(
+                        if (com.music.bitchord.jmplayer.JmAutoplay.SHOWN) PillDivider() // JM: AutoPlay is off for good, its button hidden
+                        if (com.music.bitchord.jmplayer.JmAutoplay.SHOWN) PillSegment(
                             icon = BitChordIcons.Infinity,
                             contentDescription = stringResource(
                                 if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,

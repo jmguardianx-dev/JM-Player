@@ -635,7 +635,7 @@ internal fun InlineQueue(
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
                 queueHeadingItem(
-                    "autoplay-heading", autoplayEnabled || tracks.autoplay.isNotEmpty(), reduceAnimation,
+                    "autoplay-heading", (com.music.bitchord.jmplayer.JmAutoplay.SHOWN && autoplayEnabled) || tracks.autoplay.isNotEmpty(), reduceAnimation, // JM:
                     hasPreviousSection = tracks.history.isNotEmpty() || tracks.user.isNotEmpty() || tracks.context.isNotEmpty(),
                 ) {
                     AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty()) {
@@ -644,7 +644,7 @@ internal fun InlineQueue(
                         }
                     }
                 }
-                if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
+                if ((com.music.bitchord.jmplayer.JmAutoplay.SHOWN && autoplayEnabled) || tracks.autoplay.isNotEmpty()) { // JM:
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, jumpTo, onSongMenu,
                         swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
