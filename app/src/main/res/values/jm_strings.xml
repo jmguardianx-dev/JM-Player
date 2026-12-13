@@ -142,7 +142,6 @@
     <string name="jm_auto_recent">Recently added</string>
     <string name="jm_auto_most">Most played</string>
     <string name="jm_auto_never">Never played</string>
-    <string name="jm_auto_genre">Genre: %1$s</string>
     <string name="jm_backup">Back up everything</string>
     <string name="jm_backup_subtitle">Playlists, queues, play counts and settings in one .zip</string>
     <string name="jm_backup_working">Working…</string>
@@ -150,7 +149,6 @@
     <string name="jm_backup_failed">That didn\'t work: %1$s</string>
     <string name="jm_restore">Restore a backup</string>
     <string name="jm_restore_subtitle">From a JM Player .zip</string>
-    <string name="jm_restore_confirm">Settings, play counts and saved queues are replaced by the backup\'s. Playlists are matched to the songs on this phone; ones with the same name are replaced. Reopen the app afterwards.</string>
     <string name="jm_restore_choose">Choose backup</string>
     <string name="jm_restore_done">Restored %1$d playlists: %2$d songs found, %3$d not on this phone. Reopen the app to finish.</string>
     <string name="jm_backup_weekly">Weekly backup</string>
@@ -295,4 +293,36 @@
     <string name="jm_dupes_best">Best copy</string>
     <string name="jm_dupes_copy_name">Name looks like a copy</string>
     <string name="jm_dupes_delete_body">Delete %1$s from %2$s? This can\'t be undone.</string>
+    <!-- 1.2.1: multi-select and choose-what-to-import -->
+    <string name="jm_select_more">More</string>
+    <string name="jm_select_play_next">Play next</string>
+    <string name="jm_select_add_playlist">Add to playlist</string>
+    <string name="jm_select_add_playlist_title">Add %1$d songs to</string>
+    <string name="jm_select_new_playlist">New playlist name</string>
+    <string name="jm_select_add">Add</string>
+    <string name="jm_select_added">Added</string>
+    <string name="jm_select_delete_title">Delete %1$d songs?</string>
+    <string name="jm_select_delete_body">These files are deleted from the phone and taken out of every queue and playlist. This can\'t be undone.</string>
+    <string name="jm_select_deleted">Deleted %1$d of %2$d songs</string>
+    <string name="jm_import_json">Import data (JSON)</string>
+    <string name="jm_import_json_subtitle">Listening history and settings from a .json export, choosing which</string>
+    <string name="jm_import_choose">Choose what to bring back</string>
+    <string name="jm_import_explain">Ticked parts replace what\'s on this phone. Unticked parts stay as they are now.</string>
+    <string name="jm_import_go">Import</string>
+    <string name="jm_import_empty">That file holds nothing JM Player can bring back</string>
+    <string name="jm_import_done">Brought back %1$d parts. Reopen the app to finish.</string>
+    <string name="jm_part_listening">Listening history</string>
+    <string name="jm_part_listening_desc">Replay: listen time, top songs, artists and albums, by month</string>
+    <string name="jm_part_playlists">Playlists</string>
+    <string name="jm_part_playlists_desc">Your playlists and rule playlists, matched to the songs on this phone</string>
+    <string name="jm_part_queues">Saved queues</string>
+    <string name="jm_part_queues_desc">The queues in the Queues tab</string>
+    <string name="jm_part_counts">Play counts</string>
+    <string name="jm_part_counts_desc">How often each song was played, for Most played and Never played</string>
+    <string name="jm_part_pins">Playlist pins and Library order</string>
+    <string name="jm_part_pins_desc">Which playlists are pinned, and how the Library is sorted</string>
+    <string name="jm_part_settings">Settings</string>
+    <string name="jm_part_settings_desc">Everything else in Settings: sound, EQ, music folders, headset buttons and so on</string>
+    <string name="jm_part_lyrics">Kept lyrics</string>
+    <string name="jm_part_lyrics_desc">Lyrics fetched online and kept on the phone</string>
 </resources>

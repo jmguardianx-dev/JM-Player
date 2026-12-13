@@ -120,7 +120,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library > Playlists > Import playlist (M3U): pick a Musicolet or PC `.m3u`/`.m3u8`; the report shows found, unsure (tick to keep) and not found; Save makes the playlist
 - [ ] Export playlists (M3U) into a folder: every playlist is there as `.m3u8` and opens in another player
 - [ ] Long-press a folder, artist or album in Library: Make a playlist from this makes one with its songs
-- [ ] Recently added, Most played, Never played and Genre playlists appear; play a song to the end and Most played picks it up after Refresh
+- [ ] Recently added, Most played and Never played appear (no Genre playlists since 1.2.1); play a song to the end and Most played picks it up after Refresh
 - [ ] Delete an auto playlist: it doesn't come back after Refresh or a restart
 - [ ] Rule playlists > New rule playlist: Folder `Music/Phonk` holds every song in that folder and its subfolders
 - [ ] A rule with genre Malayalam and To year 1999 holds only older Malayalam songs; add a matching song, Refresh, and it joins
@@ -152,3 +152,14 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Duplicate finder: two copies of a song show side by side with format, bit depth, size and folder; Delete asks first and removes only that file
 - [ ] After any of the edits above, no `.jm-*.tmp` or `.jm-*.bak` file is left beside the song
 - [ ] Back up everything includes `lyrics/`; restoring it brings the kept lyrics back
+
+## 1.2.1 additions
+
+- [ ] Library page: one search button in the top bar; album and folder pages still have their own "search this list"
+- [ ] Settings > Import data (JSON): pick a BitChord `.json`; the dialog lists listening history, playlist pins and Library order, and settings with counts; tick only listening history and Import: Replay shows the old listen time and top artists, settings and pins stay as they were
+- [ ] Restore a backup: untick Playlists; playlists on the phone stay exactly as they were
+- [ ] After updating, the old Genre: playlists are gone and don't come back after Refresh
+- [ ] Library Songs tab: hold a song, tap two more; the bar says 3 selected; Select all selects the tab's songs
+- [ ] Selection > Edit tags opens the editor for all of them; Delete asks first and deletes only those files
+- [ ] Selection > ⋯ > Play next puts them after the playing song in order; Add to a queue and Add to playlist work for all of them
+- [ ] Holding an album or artist still opens its menu; the ⋮ on a song row still opens the song menu

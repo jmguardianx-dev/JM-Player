@@ -10,6 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +45,6 @@ internal fun JmBackupRows() {
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var restoreStatus by remember { mutableStateOf<String?>(null) }
-    var confirmRestore by remember { mutableStateOf(false) }
     var weeklyMenu by remember { mutableStateOf(false) }
     val autoFolder by JmBackup.autoFolder.collectAsStateWithLifecycle()
     val lastAuto by JmBackup.lastAuto.collectAsStateWithLifecycle()
@@ -50,16 +60,26 @@ internal fun JmBackupRows() {
             )
         }
     }
-    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
-        if (source == null) return@rememberLauncherForActivityResult
-        restoreStatus = context.getString(R.string.jm_backup_working)
-        scope.launch {
-            restoreStatus = JmBackup.restoreFrom(context, source).fold(
-                onSuccess = { context.getString(R.string.jm_restore_done, it.playlists, it.songsFound, it.songsMissing) },
-                onFailure = ::failed,
-            )
+    var opened by remember { mutableStateOf<JmBackup.Opened?>(null) }
+    var openedJson by remember { mutableStateOf(false) }
+    var importStatus by remember { mutableStateOf<String?>(null) }
+    fun opener(json: Boolean) = { source: android.net.Uri? ->
+        if (source != null) {
+            val show: (String?) -> Unit = { if (json) importStatus = it else restoreStatus = it }
+            show(context.getString(R.string.jm_backup_working))
+            scope.launch {
+                JmBackup.open(context, source).fold(
+                    onSuccess = { o ->
+                        show(null)
+                        if (o.counts.isEmpty()) show(context.getString(R.string.jm_import_empty)) else { openedJson = json; opened = o }
+                    },
+                    onFailure = { show(failed(it)) },
+                )
+            }
         }
     }
+    val zipOpener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), opener(json = false))
+    val jsonOpener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), opener(json = true))
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree == null) return@rememberLauncherForActivityResult
         runCatching {
@@ -73,6 +93,12 @@ internal fun JmBackupRows() {
 
     Column {
         SettingsRow(
+            icon = SfIcons.FileDownload,
+            title = stringResource(R.string.jm_import_json),
+            subtitle = importStatus ?: stringResource(R.string.jm_import_json_subtitle),
+            onClick = { jsonOpener.launch(arrayOf("application/json", "text/plain", "*/*")) },
+        )
+        SettingsRow(
             icon = SfIcons.FileUpload,
             title = stringResource(R.string.jm_backup),
             subtitle = backupStatus ?: stringResource(R.string.jm_backup_subtitle),
@@ -82,7 +108,7 @@ internal fun JmBackupRows() {
             icon = SfIcons.FileDownload,
             title = stringResource(R.string.jm_restore),
             subtitle = restoreStatus ?: stringResource(R.string.jm_restore_subtitle),
-            onClick = { confirmRestore = true },
+            onClick = { zipOpener.launch(arrayOf("application/zip", "application/octet-stream")) },
         )
         SettingsRow(
             icon = SfIcons.Folder,
@@ -99,17 +125,22 @@ internal fun JmBackupRows() {
         )
     }
 
-    if (confirmRestore) AlertDialog(
-        onDismissRequest = { confirmRestore = false },
-        title = { Text(stringResource(R.string.jm_restore)) },
-        text = { Text(stringResource(R.string.jm_restore_confirm)) },
-        confirmButton = {
-            TextButton(onClick = { confirmRestore = false; opener.launch(arrayOf("application/zip", "application/octet-stream")) }) {
-                Text(stringResource(R.string.jm_restore_choose))
+    opened?.let { o ->
+        JmImportDialog(o, onCancel = { opened = null }) { parts ->
+            opened = null
+            val show: (String?) -> Unit = { if (openedJson) importStatus = it else restoreStatus = it }
+            show(context.getString(R.string.jm_backup_working))
+            scope.launch {
+                show(runCatching { JmBackup.restore(context, o, parts) }.fold(
+                    onSuccess = { r ->
+                        if (JmBackup.Part.PLAYLISTS in parts) context.getString(R.string.jm_restore_done, r.playlists, r.songsFound, r.songsMissing)
+                        else context.getString(R.string.jm_import_done, r.parts)
+                    },
+                    onFailure = ::failed,
+                ))
             }
-        },
-        dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(stringResource(android.R.string.cancel)) } },
-    )
+        }
+    }
 
     if (weeklyMenu) AlertDialog(
         onDismissRequest = { weeklyMenu = false },
@@ -136,3 +167,45 @@ internal fun JmBackupRows() {
 private fun folderName(tree: String): String = runCatching {
     DocumentsContract.getTreeDocumentId(Uri.parse(tree)).substringAfterLast(':').substringAfterLast('/').ifBlank { "Internal storage" }
 }.getOrDefault(tree)
+
+private val partLabels = mapOf(
+    JmBackup.Part.LISTENING to (R.string.jm_part_listening to R.string.jm_part_listening_desc),
+    JmBackup.Part.PLAYLISTS to (R.string.jm_part_playlists to R.string.jm_part_playlists_desc),
+    JmBackup.Part.QUEUES to (R.string.jm_part_queues to R.string.jm_part_queues_desc),
+    JmBackup.Part.PLAY_COUNTS to (R.string.jm_part_counts to R.string.jm_part_counts_desc),
+    JmBackup.Part.PINS to (R.string.jm_part_pins to R.string.jm_part_pins_desc),
+    JmBackup.Part.SETTINGS to (R.string.jm_part_settings to R.string.jm_part_settings_desc),
+    JmBackup.Part.LYRICS to (R.string.jm_part_lyrics to R.string.jm_part_lyrics_desc),
+)
+
+/** What the chosen backup holds, each part with a tick box; only ticked parts are brought back. */
+@Composable
+internal fun JmImportDialog(opened: JmBackup.Opened, onCancel: () -> Unit, onImport: (Set<JmBackup.Part>) -> Unit) {
+    var ticked by remember(opened) { mutableStateOf(opened.counts.keys.toSet()) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.jm_import_choose)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.jm_import_explain), style = MaterialTheme.typography.bodyMedium)
+                for ((part, count) in opened.counts) {
+                    val (label, desc) = partLabels.getValue(part)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { ticked = if (part in ticked) ticked - part else ticked + part }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = part in ticked, onCheckedChange = { on -> ticked = if (on) ticked + part else ticked - part })
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(label) + " ($count)", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ticked.isNotEmpty(), onClick = { onImport(ticked) }) { Text(stringResource(R.string.jm_import_go)) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}

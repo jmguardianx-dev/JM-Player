@@ -20,7 +20,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.InputStream
 import java.io.OutputStream
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -117,45 +116,109 @@ object JmBackup {
 
     // ---- Restoring ----
 
-    data class Restored(val playlists: Int, val songsFound: Int, val songsMissing: Int)
+    data class Restored(val playlists: Int, val songsFound: Int, val songsMissing: Int, val months: Int = 0, val parts: Int = 0)
 
-    suspend fun restoreFrom(context: Context, source: Uri): Result<Restored> = withContext(Dispatchers.IO) {
+    /** What a backup can bring back; the listener ticks which (see [JmImportDialog]). */
+    enum class Part { LISTENING, PLAYLISTS, QUEUES, PLAY_COUNTS, PINS, SETTINGS, LYRICS }
+
+    /** Settings that are about playlists and the Library's order, offered on their own. */
+    private val PIN_KEYS = setOf("pinned_playlists", "library_sort")
+    private val PIN_PREFS = setOf("jm_folder_view")
+    private val PLAYLIST_PREFS = setOf("jm_rule_playlists", "jm_auto_playlists")
+
+    /** A backup read and checked, nothing applied yet. [counts] holds what is in it, by part. */
+    class Opened internal constructor(
+        internal val entries: Map<String, ByteArray>,
+        internal val bitchord: Backup.BackupFile?,
+        val counts: Map<Part, Int>,
+    )
+
+    /** Opens a JM Player `.zip` backup or a BitChord `.json` export, whichever [source] is. */
+    suspend fun open(context: Context, source: Uri): Result<Opened> = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openInputStream(source)?.use { restore(context, it) } ?: error("Couldn't open that file")
+            val bytes = context.contentResolver.openInputStream(source)?.use { it.readBytes() } ?: error("Couldn't open that file")
+            val zip = bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+            val entries = HashMap<String, ByteArray>()
+            if (zip) {
+                // Read whole first: nothing is changed until the file is known to be ours.
+                ZipInputStream(bytes.inputStream()).use { z ->
+                    while (true) {
+                        val e = z.nextEntry ?: break
+                        if (!e.isDirectory) entries[e.name] = z.readBytes()
+                    }
+                }
+                require("playlists.json" in entries || "bitchord.json" in entries) { "That isn't a JM Player backup" }
+            }
+            val bitchord = (if (zip) entries["bitchord.json"] else bytes)?.let { Backup.jmParse(it.inputStream()) }
+            val jm = entries["jm_settings.json"]?.let { JSONObject(String(it, Charsets.UTF_8)) }
+            val jmNames = jm?.keys()?.asSequence()?.toList().orEmpty()
+            val counts = LinkedHashMap<Part, Int>()
+            bitchord?.listening?.size?.takeIf { it > 0 }?.let { counts[Part.LISTENING] = it }
+            entries["playlists.json"]?.let { JSONArray(String(it, Charsets.UTF_8)).length() }
+                ?.let { n -> counts[Part.PLAYLISTS] = n }
+            entries.keys.count { it.startsWith("queues/") }.takeIf { it > 0 }?.let { counts[Part.QUEUES] = it }
+            entries["play_counts.json"]?.let { JmPlayCounts.decode(String(it, Charsets.UTF_8)).size }?.takeIf { it > 0 }
+                ?.let { counts[Part.PLAY_COUNTS] = it }
+            val pins = bitchord?.settings?.keys.orEmpty().count { it in PIN_KEYS } + jmNames.count { it in PIN_PREFS }
+            if (pins > 0) counts[Part.PINS] = pins
+            val other = bitchord?.settings?.keys.orEmpty().count { it !in PIN_KEYS } +
+                jmNames.count { it.startsWith("jm_") && it != PREFS && it !in PIN_PREFS && it !in PLAYLIST_PREFS }
+            if (other > 0) counts[Part.SETTINGS] = other
+            entries.keys.count { it.startsWith("lyrics/") && it.endsWith(".json") }.takeIf { it > 0 }?.let { counts[Part.LYRICS] = it }
+            Opened(entries, bitchord, counts)
         }
     }
 
-    private suspend fun restore(context: Context, input: InputStream): Restored {
-        // Read whole first: nothing is changed until the file is known to be ours.
-        val entries = HashMap<String, ByteArray>()
-        ZipInputStream(input).use { zip ->
-            while (true) {
-                val e = zip.nextEntry ?: break
-                if (!e.isDirectory) entries[e.name] = zip.readBytes()
+    /** Brings back the [parts] of [opened] that were ticked; everything else on the phone stays as it is. */
+    suspend fun restore(context: Context, opened: Opened, parts: Set<Part>): Restored = withContext(Dispatchers.IO) {
+        val entries = opened.entries
+        var months = 0
+        opened.bitchord?.let { file ->
+            val settings = Part.SETTINGS in parts
+            val pins = Part.PINS in parts
+            if (Part.LISTENING in parts || settings || pins) {
+                months = Backup.jmApply(file, listening = Part.LISTENING in parts) { key ->
+                    if (key in PIN_KEYS) pins else settings
+                }.months
             }
         }
-        require("playlists.json" in entries || "bitchord.json" in entries) { "That isn't a JM Player backup" }
-
-        entries["bitchord.json"]?.let { Backup.readFrom(it.inputStream()) }
-        entries["play_counts.json"]?.let { JmPlayCounts.merge(JmPlayCounts.decode(String(it, Charsets.UTF_8))) }
-        entries["jm_settings.json"]?.let { restoreJmSettings(context, JSONObject(String(it, Charsets.UTF_8))) }
-        val queues = File(context.filesDir, "jm_queues").apply { mkdirs() }
-        for ((name, bytes) in entries) {
-            if (!name.startsWith("queues/")) continue
-            val file = File(queues, name.removePrefix("queues/").substringAfterLast('/'))
-            File(queues, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
+        if (Part.PLAY_COUNTS in parts) {
+            entries["play_counts.json"]?.let { JmPlayCounts.merge(JmPlayCounts.decode(String(it, Charsets.UTF_8))) }
         }
-        val lyrics = File(context.filesDir, "jm_lyrics").apply { mkdirs() }
-        var anyLyrics = false
-        for ((name, bytes) in entries) {
-            if (!name.startsWith("lyrics/") || !name.endsWith(".json")) continue
-            val file = File(lyrics, name.substringAfterLast('/'))
-            if (file.exists()) continue
-            File(lyrics, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
-            anyLyrics = true
+        entries["jm_settings.json"]?.let { bytes ->
+            restoreJmSettings(context, JSONObject(String(bytes, Charsets.UTF_8))) { name ->
+                when (name) {
+                    in PIN_PREFS -> Part.PINS in parts
+                    in PLAYLIST_PREFS -> Part.PLAYLISTS in parts
+                    else -> Part.SETTINGS in parts
+                }
+            }
         }
-        if (anyLyrics) JmLyricsStore.init(context)
+        if (Part.QUEUES in parts) {
+            val queues = File(context.filesDir, "jm_queues").apply { mkdirs() }
+            for ((name, bytes) in entries) {
+                if (!name.startsWith("queues/")) continue
+                val file = File(queues, name.removePrefix("queues/").substringAfterLast('/'))
+                File(queues, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
+            }
+        }
+        if (Part.LYRICS in parts) {
+            val lyrics = File(context.filesDir, "jm_lyrics").apply { mkdirs() }
+            var anyLyrics = false
+            for ((name, bytes) in entries) {
+                if (!name.startsWith("lyrics/") || !name.endsWith(".json")) continue
+                val file = File(lyrics, name.substringAfterLast('/'))
+                if (file.exists()) continue
+                File(lyrics, file.name + ".tmp").apply { writeBytes(bytes); renameTo(file) }
+                anyLyrics = true
+            }
+            if (anyLyrics) JmLyricsStore.init(context)
+        }
+        val playlists = if (Part.PLAYLISTS in parts) restorePlaylists(context, entries) else Restored(0, 0, 0)
+        playlists.copy(months = months, parts = parts.size)
+    }
 
+    private suspend fun restorePlaylists(context: Context, entries: Map<String, ByteArray>): Restored {
         var found = 0
         var missing = 0
         var count = 0
@@ -212,9 +275,9 @@ object JmBackup {
         return out
     }
 
-    private fun restoreJmSettings(context: Context, all: JSONObject) {
+    private fun restoreJmSettings(context: Context, all: JSONObject, take: (String) -> Boolean) {
         for (name in all.keys()) {
-            if (!name.startsWith("jm_") || name == PREFS) continue
+            if (!name.startsWith("jm_") || name == PREFS || !take(name)) continue
             val values = all.getJSONObject(name)
             val edit = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
             for (k in values.keys()) {

@@ -43,11 +43,11 @@ Playing a folder, album or playlist queues every song in it, not a 25-song windo
 
 ### Library
 
-Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. It opens on Songs. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. The output picker shows which Bluetooth codec is in use. A refresh button re-reads tags you changed in another app.
+Everything on the phone on one page: Replay at the top, then Folders, Songs, Artists, Albums and Playlists. It opens on Songs. Folders get their own Songs, Artists and Albums tabs. Songs can be renamed, moved, copied and deleted from their menu, using a copy-check-swap so a file is never half written. The output picker shows which Bluetooth codec is in use. A refresh button re-reads tags you changed in another app. Hold a song to select several, then edit their tags, delete them, play them next or add them to a queue or playlist together.
 
 ### Playlists and backup
 
-Import `.m3u`/`.m3u8` playlists from Musicolet or a PC, with a report of what was found, what needs a yes, and what isn't on the phone; export any or all of them back out. Recently added, Most played, Never played and genre playlists keep themselves up to date, and rule playlists collect songs by folder, genre, artist or year. Songs moved with a file manager are found again on the next refresh. One tap in Settings saves playlists, queues, play counts and settings to a plain `.zip`, and a weekly copy can go to a folder you choose.
+Import `.m3u`/`.m3u8` playlists from Musicolet or a PC, with a report of what was found, what needs a yes, and what isn't on the phone; export any or all of them back out. Recently added, Most played and Never played keep themselves up to date, and rule playlists collect songs by folder, genre, artist or year. Songs moved with a file manager are found again on the next refresh. One tap in Settings saves playlists, queues, play counts and settings to a plain `.zip`, and a weekly copy can go to a folder you choose.
 
 ### Lyrics and tags
 

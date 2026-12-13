@@ -1682,7 +1682,7 @@ fun SettingsScreen(
                 )
             }
             val importDataTitle = stringResource(R.string.import_data)
-            row(importDataTitle, "backup", "restore") {
+            if (!com.music.bitchord.jmplayer.JmOffline.ENABLED) row(importDataTitle, "backup", "restore") { // JM: JmBackupRows imports with a choice of parts
                 SettingsRow(
                     icon = SfIcons.FileDownload,
                     title = importDataTitle,

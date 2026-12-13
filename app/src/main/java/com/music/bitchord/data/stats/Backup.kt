@@ -124,22 +124,38 @@ object Backup {
      * this device is touched. [input] is left open: the caller owns it.
      */
     @OptIn(ExperimentalSerializationApi::class)
-    suspend fun readFrom(input: InputStream): Summary = withContext(Dispatchers.IO) {
+    suspend fun readFrom(input: InputStream): Summary = jmApply(jmParse(input), listening = true) { true }
+
+    /** JM: reads and checks a backup without applying it, so JM Player can show what's in it first (see jmplayer/JmImport.kt). */
+    @OptIn(ExperimentalSerializationApi::class)
+    suspend fun jmParse(input: InputStream): BackupFile = withContext(Dispatchers.IO) {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
             .getOrElse { error("That doesn't look like a BitChord backup") }
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) {
             "That backup was written by a newer version of BitChord"
         }
+        file
+    }
 
-        ListeningStats.importAll(file.listening)
-        AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
-        // Shares AppSettings' preference file, so it has already been
-        // overwritten by the line above — it just doesn't know yet.
-        SearchHistory.reload()
+    /**
+     * JM: applies the parts of [file] the listener ticked: its listening when
+     * [listening], and the settings whose key [takeSetting] accepts. Settings
+     * left out keep this phone's values.
+     */
+    suspend fun jmApply(file: BackupFile, listening: Boolean, takeSetting: (String) -> Boolean): Summary = withContext(Dispatchers.IO) {
+        if (listening) ListeningStats.importAll(file.listening)
+        val incoming = file.settings.filterKeys(takeSetting).mapValues { it.value.decoded() }
+        if (incoming.isNotEmpty()) {
+            val kept = AppSettings.exportPrefs().filterKeys { !takeSetting(it) }
+            AppSettings.importPrefs(kept + incoming)
+            // Shares AppSettings' preference file, so it has already been
+            // overwritten by the line above — it just doesn't know yet.
+            SearchHistory.reload()
+        }
         Summary(
-            months = file.listening.size,
-            settings = file.settings.size,
+            months = if (listening) file.listening.size else 0,
+            settings = incoming.size,
             from = file.versionName,
             at = file.exportedAt,
         )

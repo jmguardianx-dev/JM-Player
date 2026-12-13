@@ -2,6 +2,16 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1, 1.1.2 and 1.2.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+The Library page had two search buttons: the main search and the "search this list" button that album and folder pages have. On the Library both did the same job, so only the main one is left there. Album and folder pages keep theirs.
+
+Import data (JSON) and Restore a backup now open the file first and list what's in it, each part with a tick box and a count: listening history (Replay's listen time and top songs, artists and albums), playlists, saved queues, play counts, playlist pins and Library order, settings and kept lyrics. Only the ticked parts are brought back. Everything else on the phone stays as it is, so you can take just the listening history from an old backup and keep your current playlists.
+
+Genre playlists are gone. They're no longer made, and the ones already on the phone are deleted the first time this version starts. Rule playlists can still collect a genre if you want one.
+
+You can now select several songs on the Library and folder pages. Hold a song to start, tap others to add them, or use Select all. The bar at the top then offers Edit tags, Delete (it asks first, listing the files), and under ⋯: Play next, Add to a queue and Add to playlist (tick existing playlists or name a new one). Holding an album, artist or playlist still opens its menu, and the ⋮ on a song row still opens the song menu.
+
 ## 1.2.0 (13 December 2026)
 
 This is Phase 5: lyrics and library tools. It's a bigger release, so the version moves to 1.2.

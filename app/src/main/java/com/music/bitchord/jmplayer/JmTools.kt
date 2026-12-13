@@ -67,7 +67,14 @@ object JmTools {
         data object EmbedLrc : Tool
         data object Health : Tool
         data object Duplicates : Tool
+        data class DeleteMany(val songs: List<Song>) : Tool
+        data class AddToPlaylist(val songs: List<Song>) : Tool
     }
+
+    /** The player, set by the host, for actions started outside it (Play next on a selection). */
+    @Volatile var controller: MediaController? = null
+
+    fun playNext(songs: List<Song>) { controller?.jmPlayNext(songs) }
 
     val open = MutableStateFlow<List<Tool>>(emptyList())
 
@@ -130,6 +137,10 @@ internal fun JmToolScreen(
 internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel) {
     val context = LocalContext.current
     val open by JmTools.open.collectAsStateWithLifecycle()
+    DisposableEffect(controller) {
+        JmTools.controller = controller
+        onDispose { if (JmTools.controller === controller) JmTools.controller = null }
+    }
     val playing = remember(controller) { MutableStateFlow(controller?.currentMediaItem?.toSong()) }
     DisposableEffect(controller) {
         val c = controller
@@ -161,6 +172,8 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
             JmTools.Tool.EmbedLrc -> JmEmbedLrcScreen(onDone = done)
             JmTools.Tool.Health -> JmHealthScreen(onDone = done)
             JmTools.Tool.Duplicates -> JmDuplicatesScreen(controller, onDone = done)
+            is JmTools.Tool.DeleteMany -> JmDeleteManyDialog(tool.songs, controller, onDone = done)
+            is JmTools.Tool.AddToPlaylist -> JmAddToPlaylistDialog(tool.songs, onDone = done)
         }
     }
 }

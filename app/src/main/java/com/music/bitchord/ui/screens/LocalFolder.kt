@@ -327,7 +327,8 @@ internal fun LazyListScope.localFolderItems(
         if (state.selecting && group.type != BrowseType.OTHER) state.toggle(group) else folder.onOpenGroup(group)
     }
     val groupHold: (LocalGroup) -> Unit = { group ->
-        if (folder.selectable && group.type != BrowseType.OTHER) state.select(group) else folder.onGroupLongPress(group)
+        // JM: holding an album, artist or playlist keeps its menu (Make a playlist from this and the rest).
+        if (folder.selectable && group.type != BrowseType.OTHER && !com.music.bitchord.jmplayer.JmOffline.ENABLED) state.select(group) else folder.onGroupLongPress(group)
     }
 
     val isCurrentRow = playingRowMatcher(songs, currentSong)
@@ -881,6 +882,8 @@ internal fun LocalFolderSelectionBar(
                 onClick = { delete(chosen()) },
             )
         }
+        // JM: Edit tags, Delete, Play next, Add to a queue and Add to playlist for the selection (see jmplayer/JmSelect.kt).
+        if (com.music.bitchord.jmplayer.JmOffline.ENABLED) com.music.bitchord.jmplayer.JmSelectActions(count > 0, ::chosen)
         TextButton(onClick = state::clear) { Text(stringResource(R.string.cancel)) }
     }
 }

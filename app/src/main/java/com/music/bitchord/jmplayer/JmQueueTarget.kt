@@ -31,12 +31,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** "Add to a queue": the song goes to the end of the playing queue or of a saved one. */
+/** "Add to a queue": the songs go to the end of the playing queue or of a saved one. */
 object JmQueueTarget {
-    /** The song waiting for a queue to be picked. */
-    val song = MutableStateFlow<Song?>(null)
+    /** The songs waiting for a queue to be picked (one from a song menu, many from a selection). */
+    val songs = MutableStateFlow<List<Song>>(emptyList())
 
-    fun pick(song: Song) { this.song.value = song }
+    fun pick(song: Song) { pickAll(listOf(song)) }
+    fun pickAll(songs: List<Song>) { this.songs.value = songs }
 
     /** Appends [song] to the end of the playing queue. */
     fun addToPlaying(controller: MediaController, song: Song) {
@@ -47,13 +48,14 @@ object JmQueueTarget {
 
 @Composable
 internal fun JmQueueTargetHost(controller: MediaController?, playerQueue: List<Song>) {
-    val song by JmQueueTarget.song.collectAsStateWithLifecycle()
-    val target = song ?: return
+    val picked by JmQueueTarget.songs.collectAsStateWithLifecycle()
+    if (picked.isEmpty()) return
+    val targets = picked
     val queues by JmSavedQueues.queues.collectAsStateWithLifecycle()
     val active by JmSavedQueues.active.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val dismiss = { JmQueueTarget.song.value = null }
+    val dismiss = { JmQueueTarget.songs.value = emptyList() }
     fun done() {
         dismiss()
         Toast.makeText(context, context.getString(R.string.jm_added_to_queue), Toast.LENGTH_SHORT).show()
@@ -68,13 +70,13 @@ internal fun JmQueueTargetHost(controller: MediaController?, playerQueue: List<S
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 if (controller != null && playerQueue.isNotEmpty()) item("playing") {
                     TargetRow(playingTitle, stringResource(R.string.jm_queue_playing, pluralStringResource(R.plurals.song_count_plural, playerQueue.size, playerQueue.size))) {
-                        JmQueueTarget.addToPlaying(controller, target)
+                        targets.forEach { JmQueueTarget.addToPlaying(controller, it) }
                         done()
                     }
                 }
                 items(others, key = { it.key }) { queue ->
                     TargetRow(queue.title, pluralStringResource(R.plurals.song_count_plural, queue.songCount, queue.songCount)) {
-                        scope.launch { JmSavedQueues.append(queue.key, target); done() }
+                        scope.launch { targets.forEach { JmSavedQueues.append(queue.key, it) }; done() }
                     }
                 }
             }

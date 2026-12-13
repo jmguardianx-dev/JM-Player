@@ -65,7 +65,7 @@ The local library becomes the home screen, with folders as the main way in.
 | Playlists | Exists | Kept, plus the additions under Playlists |
 | Home screen | YouTube feed today | Replaced by the local library |
 | Search | Searches YouTube | Searches only the local library, from a button at the top of Library rather than its own tab |
-| Genre view | Not in BitChord | Not added; genre stays available in auto playlists, rules and filters |
+| Genre view | Not in BitChord | Not added; genre stays available in rule playlists and the health check's filters |
 | Library scan | Exists | Kept; reads tags from Android's media index |
 
 **Music folders.** You choose which folders JM Player uses. Only songs inside those folders are scanned, shown and played; everything else on the phone (WhatsApp audio, call recordings, voice notes) is ignored. Folders can be added or removed in Settings at any time.
@@ -162,7 +162,7 @@ Playlists stay on the phone, and they can be built in bulk instead of one song a
   - Recently added
   - Most played
   - Never played
-  - By genre, from FLAC tags
+  - (By genre was dropped in 1.2.1 at the owner's request; rule playlists cover genres)
 - **Removed:** YouTube Music playlists, liked songs and Spotify import
 
 ### Auto-mapping playlists
