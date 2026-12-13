@@ -168,7 +168,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Embed lyrics for the playing song: it's marked embedded only after the song changes and the words are in the file (check in another player)
 - [ ] Old Genre: playlists are left alone at start and can be deleted by hand
 
-## Next release additions (sound quality, redesigned tools)
+## 1.3.0 additions (sound quality, redesigned tools, motion art tools)
 
 - [ ] About shows 1.3.0
 - [ ] Library health > Motion art: with and without counts; nothing is looked up until a row is tapped (no data use while the page just sits open)

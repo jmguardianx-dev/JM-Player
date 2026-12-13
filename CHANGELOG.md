@@ -1,10 +1,18 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.2.3 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.3.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.3.0 (13 December 2026)
 
-This batch starts the 1.3 series, so it comes out as 1.3.0.
+The first release of the 1.3 series.
+
+### What runs in the background
+
+- While music plays: the player, which writes waiting tag edits at each song change and checks an album's motion art at most once a week.
+- Once a day, only on Wi-Fi while charging: the motion art check for albums that are due.
+- Once a week, only if weekly backup is on: the backup.
+- While the app is open: the Bluetooth codec and output device watchers (for the output picker and EQ per device).
+- Everything else (sound quality check, library scan, lyrics fetching, motion art tools, Performance page, update check) runs only when you open or tap it.
 
 ### Motion art tools in Library health
 
