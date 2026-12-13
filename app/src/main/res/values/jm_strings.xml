@@ -835,4 +835,6 @@
     <string name="jm_cache_clear_title">Clear image cache?</string>
     <string name="jm_cache_clear_body">Removes the cover thumbnails the app keeps so lists draw fast. They are made again as you scroll. Saved motion art, artist photos and the covers inside your songs are not touched.</string>
     <string name="jm_cache_clear_confirm">Clear</string>
+    <string name="jm_health_cover_counts">Covers under %1$d px count against the health score.</string>
+    <string name="jm_health_cover_view_only">For looking only: these don\'t change the health score, which counts covers under %1$d px.</string>
 </resources>

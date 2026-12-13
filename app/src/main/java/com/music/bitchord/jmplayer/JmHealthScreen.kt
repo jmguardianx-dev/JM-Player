@@ -103,7 +103,9 @@ private val sections = listOf(
     ),
 )
 
-private val coverSizes = listOf(300, 500, 1000)
+/** The health score counts covers under [HEALTH_COVER_MIN]; the list can also show under 1000 px, for looking only. */
+private const val HEALTH_COVER_MIN = 500
+private val coverSizes = listOf(HEALTH_COVER_MIN, 1000)
 
 /** Issues that don't count against the score: a soft hint, duplicates (their own page), and songs marked as needing no lyrics. */
 private val soft = setOf(JmHealth.Issue.MAYBE_LOSSY, JmHealth.Issue.DUPLICATE, JmHealth.Issue.LYRICS_NOT_NEEDED)
@@ -132,7 +134,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val rgProblem by JmLoudness.problem.collectAsStateWithLifecycle()
     var rgAsk by remember { mutableStateOf<Int?>(null) } // songs waiting, while the batch size is asked
     var rgList by remember { mutableStateOf(false) }
-    var coverMin by remember { mutableStateOf(500) }
+    val coverMin = HEALTH_COVER_MIN
+    var coverView by remember { mutableStateOf(HEALTH_COVER_MIN) } // the Small covers list only, never the score
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
 
     LaunchedEffect(Unit) { if (JmLibraryScan.items.value == null) JmLibraryScan.scan(context.applicationContext) }
@@ -359,11 +362,15 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     open?.let { issue ->
         JmIssueList(
             issue = issue,
-            items = list.filter { issue in issues[it.path].orEmpty() },
+            items = if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
+                list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
+            } else {
+                list.filter { issue in issues[it.path].orEmpty() }
+            },
             issues = issues,
-            coverMin = coverMin,
-            onCoverMin = { coverMin = it },
-            onDone = { open = null },
+            coverMin = coverView,
+            onCoverMin = { coverView = it },
+            onDone = { open = null; coverView = coverMin },
         )
     }
     if (rgList) JmReplayGainList(list, onDone = { rgList = false })
@@ -595,8 +602,16 @@ private fun JmIssueList(
         }
         if (issue == JmHealth.Issue.SMALL_COVER) {
             item(key = "sizes") {
-                JmSegmented(coverSizes.map { context.getString(R.string.jm_health_px, it) }, coverSizes.indexOf(coverMin).coerceAtLeast(0), { onCoverMin(coverSizes[it]) },
-                    Modifier.padding(vertical = 4.dp))
+                Column {
+                    JmSegmented(coverSizes.map { context.getString(R.string.jm_health_px, it) }, coverSizes.indexOf(coverMin).coerceAtLeast(0), { onCoverMin(coverSizes[it]) },
+                        Modifier.padding(vertical = 4.dp))
+                    Text(
+                        stringResource(if (coverMin == HEALTH_COVER_MIN) R.string.jm_health_cover_counts else R.string.jm_health_cover_view_only, HEALTH_COVER_MIN),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 2.dp),
+                    )
+                }
             }
         }
         item(key = "count") {
