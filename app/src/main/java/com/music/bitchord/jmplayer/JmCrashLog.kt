@@ -139,12 +139,26 @@ object JmCrashLog {
     private fun writeCrash(context: Context, thread: Thread, error: Throwable) {
         val dir = dir(context)
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).format(Date())
-        File(dir, "crash-$stamp.txt").writeText(buildString {
+        val text = buildString {
             append("---- Crash at ").append(timestamp()).append(" ----\n")
             append(deviceHeader())
             append("Thread: ").append(thread.name).append('\n')
             append(stackTrace(error)).append('\n')
-        })
+        }
+        File(dir, "crash-$stamp.txt").writeText(text)
+        // A copy in Download/JM Player crash logs, readable from a file manager
+        // even when a crash stops the app from opening far enough to export.
+        runCatching {
+            if (JmFiles.canWrite()) {
+                val public = File(
+                    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                    "JM Player crash logs",
+                ).apply { mkdirs() }
+                File(public, "crash-$stamp.txt").writeText(text)
+                public.listFiles { f -> f.name.startsWith("crash-") }
+                    ?.sortedByDescending { it.name }?.drop(MAX_CRASH_FILES)?.forEach { it.delete() }
+            }
+        }
         dir.listFiles { f -> f.name.startsWith("crash-") }
             ?.sortedByDescending { it.name }
             ?.drop(MAX_CRASH_FILES)

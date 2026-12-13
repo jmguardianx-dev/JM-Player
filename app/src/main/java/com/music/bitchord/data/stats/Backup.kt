@@ -130,10 +130,10 @@ object Backup {
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun jmParse(input: InputStream): BackupFile = withContext(Dispatchers.IO) {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
-            .getOrElse { error("That doesn't look like a BitChord backup") }
+            .getOrElse { error("That doesn't look like a JM Player backup") } // JM: app name
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) {
-            "That backup was written by a newer version of BitChord"
+            "That backup was written by a newer version of JM Player" // JM: app name
         }
         file
     }

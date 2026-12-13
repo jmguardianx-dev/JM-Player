@@ -49,7 +49,13 @@ object JmLyricsStore {
     fun init(context: Context) {
         dir = File(context.filesDir, "jm_lyrics").apply { mkdirs() }
         refreshPending()
+        JmTagWriter.whenSaved { path ->
+            waiting.remove(path)?.let { uri -> load(uri)?.let { save(it.copy(embedded = true)) } }
+        }
     }
+
+    /** Song file path to kept-lyrics URI, for embeds waiting for their song to stop playing. */
+    private val waiting = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Word-by-word lyrics fetched before for [localUri], or null. */
     suspend fun wordsFor(localUri: String?): List<LyricLine>? = withContext(Dispatchers.IO) {
@@ -86,8 +92,12 @@ object JmLyricsStore {
             context, path,
             JmFlacTags.Edit(set = mapOf("LYRICS" to entry.lrc, WORD_LYRICS_FIELD to entry.words.ifEmpty { null })),
         )
-        if (outcome == JmTagWriter.Outcome.SAVED || outcome == JmTagWriter.Outcome.LATER) {
-            withContext(Dispatchers.IO) { save(entry.copy(embedded = true)) }
+        // Marked embedded only once the words are really in the file: a change that
+        // waits for the song to stop is marked when it lands (see init).
+        when (outcome) {
+            JmTagWriter.Outcome.SAVED -> withContext(Dispatchers.IO) { save(entry.copy(embedded = true)) }
+            JmTagWriter.Outcome.LATER -> waiting[path] = entry.uri
+            else -> Unit
         }
         return outcome
     }

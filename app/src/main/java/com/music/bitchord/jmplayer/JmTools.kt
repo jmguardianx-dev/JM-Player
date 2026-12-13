@@ -161,6 +161,12 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
         }
         JmTagWriter.playing(app, path)
     }
+    val notice by JmTagWriter.notices.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) {
+        val text = notice ?: return@LaunchedEffect
+        android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show()
+        JmTagWriter.notices.value = null
+    }
 
     for (tool in open) {
         val done = { JmTools.close(tool) }

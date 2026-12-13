@@ -29,6 +29,17 @@ object JmTagWriter {
         private set
 
     private val lock = Mutex()
+
+    /** A waiting change that could not go into its file, for the tools host to show. */
+    val notices = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private val warned = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val savedListeners = java.util.concurrent.CopyOnWriteArrayList<(String) -> Unit>()
+
+    /** [listener] hears the path of every waiting change that went into its file. */
+    fun whenSaved(listener: (String) -> Unit) { savedListeners += listener }
+
+    /** Why the last write of [path] failed, kept for the notice. */
+    private val reasons = java.util.concurrent.ConcurrentHashMap<String, String>()
     private var dir: File? = null
 
     fun init(context: Context) {
@@ -48,7 +59,9 @@ object JmTagWriter {
                 hold(path, edit)
                 return@withLock Outcome.LATER
             }
-            val ok = runCatching { JmFlacTags.write(file, edit) }.isSuccess
+            val result = runCatching { JmFlacTags.write(file, edit) }
+            result.exceptionOrNull()?.let { reasons[path] = it.message ?: it.javaClass.simpleName }
+            val ok = result.isSuccess
             if (ok) {
                 pendingFile(path)?.let { it.delete(); coverFile(path)?.delete() }
                 rescan(context, listOf(path))
@@ -64,8 +77,21 @@ object JmTagWriter {
         for (f in waiting) {
             val (target, edit) = withContext(Dispatchers.IO) { runCatching { load(f) }.getOrNull() } ?: continue
             if (target == path) continue
-            val outcome = write(context, target, edit)
-            if (outcome != Outcome.SAVED) withContext(Dispatchers.IO) { f.delete(); coverFile(target)?.delete() }
+            when (write(context, target, edit)) {
+                Outcome.SAVED -> savedListeners.forEach { runCatching { it(target) } }
+                // Kept and tried again at the next song change, and said once, rather
+                // than dropped without a word (which left lyrics marked embedded that
+                // never reached the file).
+                Outcome.FAILED -> if (warned.add(target)) {
+                    val onCard = !target.startsWith("/storage/emulated/")
+                    notices.value = context.getString(
+                        if (onCard) com.music.bitchord.R.string.jm_tag_waiting_failed_card else com.music.bitchord.R.string.jm_tag_waiting_failed,
+                        target.substringAfterLast('/'), reasons[target].orEmpty(),
+                    )
+                }
+                Outcome.LATER -> Unit
+                Outcome.NOT_FLAC -> withContext(Dispatchers.IO) { f.delete(); coverFile(target)?.delete() }
+            }
         }
     }
 
