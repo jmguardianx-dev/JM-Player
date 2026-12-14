@@ -409,7 +409,7 @@ Grouped Library health sections: `JmHealthScreen` shows Artwork and Tags (`group
 
 Instrumental in the file: `JmNoLyrics.set` marks in the app and writes INSTRUMENTAL=1 and LANGUAGE=zxx through `JmTagWriter` (removes them when switched off; LANGUAGE only if zxx); `tagged`/`isMarked` read the file's mark, used by `JmHealth.issues` and the No lyrics list. `JmHealthScreen` switches and bar actions call `set`.
 
-### 1.4.2 (next release)
+### 1.4.2
 
 Tab fade: new `JmThemeFade`. `scheme()` animates every `ColorScheme` colour (340 ms); hook in `ui/theme/Theme.kt` `BitChordTheme` (`// JM:`). `tabSwap(instant)` is the tab-to-tab page transition in `BitChordApp`'s `AnimatedContent` (fade in 340 ms with a 0.985 scale settle, fade out 200 ms); Library to its Show all grid stays an outright swap. Hook replaces `EnterTransition.None togetherWith ExitTransition.None` in `MainActivity.kt` (`// JM:`).
 

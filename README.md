@@ -259,6 +259,7 @@ The app ID is `com.jmplayer.app`, so it installs next to BitChord without touchi
 
 | Version | Highlights |
 | --- | --- |
+| 1.4.2 | Smoother tab switch, motion art own-release fix, Artwork All tab |
 | 1.4.1 | MP3 tag editing, cover picker with 4 sources, Instrumental switch, lyrics in the tag editor, one-tap ReplayGain |
 | 1.4.0 | Single network gate and Network activity page, artist photos, tab search |
 | 1.3.x | Sound quality check, ReplayGain scanner, Performance page, motion art tools |
