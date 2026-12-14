@@ -430,3 +430,7 @@ Genre check: new `JmGenreCheck` (albums by ALBUM + ALBUMARTIST/ARTIST; `JmGenreF
 ### 1.4.4
 
 Tag fetcher: `JmGenreFetch.details(title, artist, album, isrc, withLabel)` returns `Details(fields, matched)` (Apple catalogue by ISRC or search; label from the album; iTunes fallback); `pickDetails`, `labelOf`, `pickItunesDetails`. `JmGenreCheck` v2 (`VERSION = 2`, older results re-checked): every song looked up, `Result.songs`, album genres the top 3 by vote, `FILL_KEYS` and `fills(album, r)` (only fields empty in the file). `JmGenreCheckPage`: per-album fill switch (`noFill`), fills line per field, Save writes GENRE and fills in one `Edit` per song. Strings renamed to Tag fetcher, `jm_tf_fills`. Tag editor: Fill from Apple Music button (`fill()`), one song fills empty form fields, several songs apply per-file fills on Save; strings `jm_tag_fill*`. No hooks in BitChord files.
+
+### Next release
+
+No repeats in the queue: new `JmQueueDedupe` (`plan` takes out the other copies of the added songs, never the playing row, and shifts the insert point; `insert` adds them, skipping the playing song). Used by `jmPlayNext` (`JmSelect`), `JmQueueTarget.addToPlaying`, `JmSearchPlay.play` and `JmSavedQueues.append` (skips a song already in that saved queue). Hooks in `MainActivity.kt`'s Add to queue and Play next (`// JM:`, one call each, replacing `addMediaItem`). Test `JmQueueDedupeTest`.

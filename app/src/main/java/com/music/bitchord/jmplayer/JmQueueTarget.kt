@@ -26,7 +26,6 @@ import androidx.media3.session.MediaController
 import com.music.bitchord.R
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.playback.toMediaItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -42,7 +41,7 @@ object JmQueueTarget {
     /** Appends [song] to the end of the playing queue. */
     fun addToPlaying(controller: MediaController, song: Song) {
         val entry = song.copy(queueEntryId = UUID.randomUUID().toString(), queueTier = QueueTier.CONTEXT)
-        controller.addMediaItem(controller.mediaItemCount, entry.toMediaItem())
+        JmQueueDedupe.insert(controller, controller.mediaItemCount, entry)
     }
 }
 

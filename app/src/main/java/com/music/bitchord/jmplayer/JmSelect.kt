@@ -42,7 +42,6 @@ import com.music.bitchord.R
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.ui.icons.SfIcons
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -88,8 +87,9 @@ internal fun JmSelectActions(enabled: Boolean, chosen: () -> List<Song>) {
 internal fun MediaController.jmPlayNext(songs: List<Song>) {
     if (songs.isEmpty()) return
     val at = if (mediaItemCount == 0) 0 else (currentMediaItemIndex + 1).coerceIn(0, mediaItemCount)
-    addMediaItems(at, songs.map { it.copy(queueEntryId = UUID.randomUUID().toString(), queueTier = QueueTier.CONTEXT).toMediaItem() })
-    if (mediaItemCount == songs.size) prepare()
+    val wasEmpty = mediaItemCount == 0
+    JmQueueDedupe.insert(this, at, songs.map { it.copy(queueEntryId = UUID.randomUUID().toString(), queueTier = QueueTier.CONTEXT) })
+    if (wasEmpty) prepare()
 }
 
 /** Deletes the selected files, after a confirmation that says how many. */

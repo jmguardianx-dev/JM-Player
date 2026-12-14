@@ -1870,7 +1870,7 @@ private fun BitChordApp(
                     playbackSourceType = current?.playbackSourceType ?: PlaybackSourceType.QUEUE,
                     playbackSourceId = current?.playbackSourceId,
                 ).asQueueEntry(QueueTier.USER_QUEUE)
-                it.addMediaItem(at, queued.toMediaItem())
+                com.music.bitchord.jmplayer.JmQueueDedupe.insert(it, at, queued) // JM: no repeats in the queue
                 showQueueNotice(context.getString(R.string.song_added_to_queue))
             }
         }
@@ -1900,7 +1900,7 @@ private fun BitChordApp(
                     playbackSourceType = current?.playbackSourceType ?: PlaybackSourceType.QUEUE,
                     playbackSourceId = current?.playbackSourceId,
                 ).asQueueEntry(QueueTier.USER_QUEUE)
-                it.addMediaItem(at, queued.toMediaItem())
+                com.music.bitchord.jmplayer.JmQueueDedupe.insert(it, at, queued) // JM: no repeats in the queue
                 showQueueNotice(context.getString(R.string.song_will_play_next))
             }
         }

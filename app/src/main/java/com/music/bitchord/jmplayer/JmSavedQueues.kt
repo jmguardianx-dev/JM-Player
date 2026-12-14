@@ -197,9 +197,10 @@ object JmSavedQueues {
         }
     }
 
-    /** Adds [song] to the end of a saved queue that isn't playing. */
+    /** Adds [song] to the end of a saved queue that isn't playing, unless it is already in it. */
     suspend fun append(key: String, song: Song) {
         val snap = snapshot(key) ?: return
+        if (snap.songs.any { it.videoId == song.videoId }) return // already in that queue
         val entry = song.copy(queueEntryId = java.util.UUID.randomUUID().toString(), queueTier = QueueTier.CONTEXT)
         saveEdited(key, snap.songs + entry, snap.index, snap.positionMs)
     }

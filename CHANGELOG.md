@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.4 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- No repeats in the queue. Adding a song that's already queued (Play next, Add to queue, a search tap, Add to a queue from a song menu or a selection) moves it to the new place instead of adding a second copy. The song playing now isn't added again. Adding to a saved queue that already has the song leaves it as it is.
+
 ## 1.4.4 (14 December 2026)
 
 - Library health > Tags: Genre check is now the Tag fetcher. It looks up every song on Apple Music (by ISRC when the file has one) and, besides genres, finds the release date, track and disc number, composer, label and ISRC. Album genres are the three most common among its songs; Deezer and MusicBrainz are asked only when Apple Music has no genre. Found values only fill fields that are empty in the file, nothing you've set is overwritten. Each album shows what it will fill and has a switch to turn its fills off, and Save writes the genres and fills together. Albums checked by 1.4.3 are looked up again once.

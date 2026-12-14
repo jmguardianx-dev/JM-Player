@@ -4,7 +4,6 @@ import androidx.media3.session.MediaController
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
-import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.playback.toSong
 
 /**
@@ -29,8 +28,8 @@ object JmSearchPlay {
                     playbackSourceType = current?.playbackSourceType ?: song.playbackSourceType,
                     playbackSourceId = current?.playbackSourceId ?: song.playbackSourceId,
                 ).asQueueEntry(QueueTier.CONTEXT)
-                c.addMediaItem(at, entry.toMediaItem())
-                c.seekTo(at, 0L)
+                val where = JmQueueDedupe.insert(c, at, listOf(entry))
+                if (where >= 0) c.seekTo(where, 0L)
             }
         }
         c.prepare()
