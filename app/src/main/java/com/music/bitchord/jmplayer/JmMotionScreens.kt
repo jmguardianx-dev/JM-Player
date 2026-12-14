@@ -483,6 +483,9 @@ private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, l
     val lines = buildList {
         when {
             album.album == null -> add(Triple(SfIcons.LocalOffer, JmTint.Gray, stringResource(R.string.jm_motion_why_no_tag)))
+            // JM 1.4.6: a clip on the phone that Apple Music doesn't have came from Tidal (or the player's other source).
+            state == JmMotionAlbums.State.HAS && tagged?.motion == null -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(
+                if (found[album.key]?.tidal == true) R.string.jm_motion_why_tidal else R.string.jm_motion_why_other_source, album.album)))
             tagged == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_not_found, album.album, album.artist)))
             tagged.motion == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_tagged_none, tagged.name)))
             state == JmMotionAlbums.State.HAS -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_tagged_saved, tagged.name)))

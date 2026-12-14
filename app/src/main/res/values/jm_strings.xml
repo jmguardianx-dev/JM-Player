@@ -614,7 +614,7 @@
     <string name="jm_motion_albums_sub">%1$d with motion art · %2$d without · %3$d could have it</string>
     <string name="jm_motion_with">Albums with motion art</string>
     <string name="jm_motion_without">Albums without motion art</string>
-    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Look in other releases searches the rest and lists the albums that could have motion art; open one to preview. Refresh reads your library again, so changes you made to the files show here, and checks each album\'s own release once more. Nothing from another release is downloaded, tagged or embedded.</string>
+    <string name="jm_motion_footer">Motion art sits on one release of an album in Apple Music, often the deluxe, the remaster or the single rather than the one your tags name. Look in other releases searches the rest and lists the albums that could have motion art; open one to preview. When Apple Music has none on the album itself, Tidal is asked too, and a clip it has is saved like Apple\'s. Refresh reads your library again, so changes you made to the files show here, and checks each album\'s own release once more. Nothing from another release is downloaded, tagged or embedded.</string>
     <string name="jm_motion_elsewhere">Could have motion art</string>
     <string name="jm_motion_elsewhere_sub">Another release of these albums has it.</string>
     <string name="jm_motion_look_all">Look in other releases</string>
@@ -659,6 +659,8 @@
     <string name="jm_motion_why_not_found">Apple Music has no release called \"%1$s\" by %2$s, so the player had nothing to ask for.</string>
     <string name="jm_motion_why_tagged_none">\"%1$s\" is in Apple Music, but that release has no motion art.</string>
     <string name="jm_motion_why_tagged_has">\"%1$s\" has motion art. Saving it on the phone…</string>
+    <string name="jm_motion_why_tidal">Apple Music has no motion art for \"%1$s\", so it came from Tidal. Saved on the phone.</string>
+    <string name="jm_motion_why_other_source">Apple Music has no motion art for \"%1$s\". The clip on the phone came from Tidal or the community collection.</string>
     <string name="jm_motion_why_tagged_saved">\"%1$s\" has motion art, saved on the phone.</string>
     <string name="jm_motion_why_tagged_failed">\"%1$s\" has motion art, but saving it failed. Refresh tries again.</string>
     <string name="jm_motion_why_none_anywhere">No release with \"%1$s\" on it has motion art.</string>

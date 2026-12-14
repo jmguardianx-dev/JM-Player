@@ -1,6 +1,10 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.5 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.6 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 1.4.6 (14 December 2026)
+
+- Library health > Motion art now uses Tidal as well as Apple Music. When Look in other releases (or opening an album) finds no motion art on the album's own release in Apple Music, it asks Tidal for the same album (same name, same artist). If Tidal has a clip, it's saved on the phone and the album moves to With, as the player would have done. The album's page then says the clip came from Tidal. Refresh already asked Tidal through the player's own check. Tidal's clips are square, 1280 x 1280; Apple's are saved at up to 1080 high.
 
 ## 1.4.5 (14 December 2026)
 

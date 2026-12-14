@@ -440,3 +440,7 @@ Rule playlists: `Rule` gains `artists`, `bpmFrom`, `bpmTo` (folder, typed artist
 Playlists tab: `LocalFolder.kt`'s New playlist row and `JmPlaylistRows` now come after the playlist list (`// JM:` item `folder-new-playlist-end`); the top item shows only while there are no playlists.
 
 Export library for AI: new `JmLibraryExport` (`text()` writes instructions, a header and one tab-separated row per song; tags from `JmScanCache` when unchanged, else `JmFlacTags.info`; file in `cache/shared`, shared through the existing FileProvider). Row in `JmPlaylistRows`; strings `jm_ai_export*`. Test `JmLibraryExportTest`. No hooks in BitChord files.
+
+### 1.4.6
+
+Motion art tools ask Tidal: `JmMotionFinder.saveTidal` (`TidalCanvas.searchAlbum`, saved with `JmMotionArt.saveAlbum`) when Apple Music has no clip on the album's own release, from `lookupFor` and `lookAll`; `Elsewhere.tidal`; `remember` takes `tidal`. `JmMotionScreens` why-line `jm_motion_why_tidal` / `jm_motion_why_other_source`; footer mentions Tidal.

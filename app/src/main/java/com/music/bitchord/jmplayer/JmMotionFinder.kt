@@ -2,6 +2,7 @@ package com.music.bitchord.jmplayer
 
 import android.content.Context
 import com.music.bitchord.data.canvas.AppleMusicCanvas
+import com.music.bitchord.data.canvas.TidalCanvas
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.canvas.normalizeForMatch
@@ -274,7 +275,8 @@ object JmMotionFinder {
 
     suspend fun lookupFor(album: JmMotionAlbums.Album): Lookup = withContext(Dispatchers.IO) {
         lookup(album.searchTitle, album.artist, album.album, album.isrc).also { l ->
-            remember(album.key, l, saveOwn(album, l))
+            val saved = saveOwn(album, l)
+            remember(album.key, l, saved, tidal = saved == null && saveTidal(album) == true)
         }
     }
 
@@ -290,6 +292,18 @@ object JmMotionFinder {
         val motion = own.motion ?: return null
         if (album.hasClip || !JmOnline.allowed()) return null
         return runCatching { JmMotionArt.saveAlbum(name, album.artist, motion) }.getOrDefault(false)
+    }
+
+    /**
+     * Apple Music has no clip on the album's own release: tries Tidal for the
+     * same album (exact name, same artist) and saves its clip, as the player
+     * would. Null when Tidal has none or nothing needed saving, else whether it saved.
+     */
+    private suspend fun saveTidal(album: JmMotionAlbums.Album): Boolean? {
+        val name = album.album ?: return null
+        if (album.hasClip || !JmOnline.allowed()) return null
+        val found = runCatching { TidalCanvas.searchAlbum(name, album.artist) }.getOrNull() ?: return null
+        return runCatching { JmMotionArt.saveAlbum(name, album.artist, found) }.getOrDefault(false)
     }
 
     // ---- Look in other releases (search only) ----
@@ -308,6 +322,8 @@ object JmMotionFinder {
         val own: Boolean = false,
         /** That clip was found but couldn't be saved on the phone. */
         val saveFailed: Boolean = false,
+        /** The clip came from Tidal (Apple Music had none for this album). */
+        val tidal: Boolean = false,
     )
 
     /**
@@ -423,13 +439,13 @@ object JmMotionFinder {
             .getOrDefault(emptyMap()).mapValues { it.value.toSet() }
     }
 
-    private fun remember(key: String, l: Lookup, saved: Boolean? = null) {
-        if (!l.reached) return
+    private fun remember(key: String, l: Lookup, saved: Boolean? = null, tidal: Boolean = false) {
+        if (!l.reached && !tidal) return
         // The album's own release isn't "elsewhere": it's what the player shows.
         val names = l.withMotion.filterNot { it.tagged || isUnlinked(key, it) }.map { it.name }
         // The key starts with the album's name as matched (see JmMotionArt.albumKey).
         val own = l.tagged?.takeIf { it.motion != null && !key.startsWith("song:") && it.name.normalizeForMatch() == key.substringBefore('|') } != null
-        _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis(), own = own, saveFailed = own && saved == false))
+        _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis(), own = own || tidal, saveFailed = own && saved == false, tidal = tidal))
         save()
     }
 
@@ -457,8 +473,11 @@ object JmMotionFinder {
                 if (!isActive || !JmOnline.allowed()) return@forEachIndexed
                 _progress.value = Progress(Run.LOOK, i, albums.size, hits, a.title)
                 val l = runCatching { lookup(a.searchTitle, a.artist, a.album, a.isrc) }.getOrNull() ?: return@forEachIndexed
-                remember(a.key, l, saveOwn(a, l))
-                if (l.withMotion.isNotEmpty()) hits++
+                val saved = saveOwn(a, l)
+                // Apple Music has nothing on the album's own release: Tidal may.
+                val tidal = saved == null && saveTidal(a) == true
+                remember(a.key, l, saved, tidal)
+                if (l.withMotion.isNotEmpty() || tidal) hits++
             }
             finish(Progress(Run.LOOK, albums.size, albums.size, hits, null))
         }
