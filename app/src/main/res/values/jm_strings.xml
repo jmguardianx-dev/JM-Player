@@ -403,8 +403,12 @@
     <string name="jm_offline_download">Download for offline</string>
     <string name="jm_offline_download_subtitle">Fetches missing motion art, folder covers and lyrics for the whole library on Wi-Fi, skipping what\'s already saved</string>
     <string name="jm_offline_reading">Reading the library…</string>
-    <string name="jm_offline_progress">%1$d of %2$d done. Tap to stop.</string>
+    <string name="jm_offline_progress">%1$d of %2$d done. Keeps going if you leave the app or lock the phone. Tap to stop.</string>
     <string name="jm_offline_stop">Stop</string>
+    <string name="jm_offline_notif_progress">%1$d of %2$d done</string>
+    <string name="jm_offline_notif_waiting">%1$d of %2$d done. Waiting for Wi-Fi…</string>
+    <string name="jm_offline_notif_channel">Download for offline</string>
+    <string name="jm_offline_waiting">%1$d of %2$d done. Waiting for Wi-Fi to come back. Tap to stop.</string>
     <string name="jm_offline_needs_online">Switch on Use the internet first</string>
     <string name="jm_offline_wifi_needed">Connect to Wi-Fi to download for offline</string>
     <string name="jm_offline_done">Last run: %1$d motion art clips, %2$d covers, %3$d lyrics</string>

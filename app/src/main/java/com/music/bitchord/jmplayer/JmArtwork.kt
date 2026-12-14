@@ -19,6 +19,7 @@ import com.music.bitchord.ui.screens.SettingsSubRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
@@ -37,7 +38,8 @@ import java.io.File
  * Fetch covers, which shows them before anything is written.
  */
 object JmArtwork {
-    data class Progress(val done: Int, val total: Int)
+    /** [waiting]: paused until Wi-Fi is back (a locked phone can drop it for a moment). */
+    data class Progress(val done: Int, val total: Int, val waiting: Boolean = false)
     data class Outcome(val clips: Int, val covers: Int, val lyrics: Int, val stoppedOffWifi: Boolean, val cancelled: Boolean)
 
     val progress = MutableStateFlow<Progress?>(null)
@@ -45,6 +47,8 @@ object JmArtwork {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+
+    private const val WIFI_WAIT_MS = 3 * 60 * 1000L
 
     private val FOLDER_ART = Regex("""(?i)^(cover|folder|front|albumart.*|album)\.(jpe?g|png)$""")
 
@@ -59,6 +63,8 @@ object JmArtwork {
         if (running()) return
         val app = context.applicationContext
         job = scope.launch { runCatching { run(app) } ; progress.value = null }
+        // Keeps the run going with the app left or the phone locked, as the ReplayGain scanner does.
+        JmArtworkService.start(app)
     }
 
     fun stop() {
@@ -76,9 +82,21 @@ object JmArtwork {
         var covers = 0
         var lyrics = 0
         var offWifi = false
-        fun ok(): Boolean {
-            if (!JmOnline.enabled.value || !JmOnline.onWifi()) offWifi = true
-            return !offWifi && scope.isActive && job?.isActive != false
+        // Wi-Fi can drop for a moment when the phone locks or roams: wait for it (up to
+        // WIFI_WAIT_MS) before giving up, instead of stopping at the first blip.
+        suspend fun ok(): Boolean {
+            if (job?.isActive == false) return false
+            if (!JmOnline.enabled.value) { offWifi = true; return false }
+            if (JmOnline.onWifi()) return true
+            val until = System.currentTimeMillis() + WIFI_WAIT_MS
+            progress.value = progress.value?.copy(waiting = true)
+            while (System.currentTimeMillis() < until && job?.isActive != false) {
+                delay(2_000)
+                if (!JmOnline.enabled.value) break
+                if (JmOnline.onWifi()) { progress.value = progress.value?.copy(waiting = false); return true }
+            }
+            offWifi = true
+            return false
         }
         val albumsPerFolder = items.groupBy { it.folderPath }.mapValues { (_, l) -> l.map { it.album.lowercase() }.toSet().size }
 
@@ -182,6 +200,7 @@ internal fun JmArtworkRows() {
         title = stringResource(R.string.jm_offline_download),
         subtitle = when {
             p != null && p.total == 0 -> stringResource(R.string.jm_offline_reading)
+            p != null && p.waiting -> stringResource(R.string.jm_offline_waiting, p.done, p.total)
             p != null -> stringResource(R.string.jm_offline_progress, p.done, p.total)
             !on -> stringResource(R.string.jm_offline_needs_online)
             last != null -> last!!.let {
