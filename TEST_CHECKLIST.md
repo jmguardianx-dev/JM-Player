@@ -355,3 +355,6 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library health > No lyrics: each song has an Instrumental switch; switching on keeps the song in the list (switch on) and lowers the No lyrics count; switching off brings it back; reopening shows unmarked songs first, newest on top
 - [ ] Edit tags (one song): Lyrics box shows the file's lyrics; edit a line and Save: the player shows the change; empty box and Save removes them; a word-by-word song shows the note
 - [ ] Library health > Motion art: one Albums row with the three counts; it opens the page with counted tabs; the cloud button looks in other releases, the refresh button refreshes; progress shows on the card and in the page
+- [ ] ReplayGain: Tag songs starts straight away (no question), shows Measuring then Saving, ends with no review and the card says how many were saved; the songs show Tagged in the list
+- [ ] ReplayGain: Pause during a run saves what was measured; the next tap carries on
+- [ ] ReplayGain card: one No ReplayGain row with the count, opening the Songs list

@@ -42,7 +42,11 @@ object JmLoudness {
     data class Measure(val stamp: String, val lufs: Double, val peak: Double, val hist: String)
 
     /** A run: [done] of [total] songs tried, [ready] measured and waiting for review, [failed] that couldn't be measured. */
-    data class Progress(val done: Int, val total: Int, val ready: Int, val failed: Int = 0)
+    data class Progress(val done: Int, val total: Int, val ready: Int, val failed: Int = 0, val saving: Boolean = false)
+
+    private val _lastSaved = MutableStateFlow<Int?>(null)
+    /** How many songs the last run saved ReplayGain into, for the card. */
+    val lastSaved: StateFlow<Int?> = _lastSaved.asStateFlow()
 
     /** Songs that couldn't be measured, and why (the first reason seen). Cleared when a run starts. */
     data class Problem(val count: Int, val song: String, val reason: String)
@@ -300,8 +304,9 @@ object JmLoudness {
                     // The kept list as it is now: songs saved from a review during the run are no longer offered.
                     val list = withContext(Dispatchers.IO) { proposals(JmLibraryScan.items.value ?: items) }
                     _measuring.value = emptySet()
+                    // One click: what was measured goes straight into the files, no review (the owner's choice from 1.4.1).
+                    if (list.isNotEmpty()) saveAll(app, list, failed)
                     _progress.value = null
-                    if (list.isNotEmpty()) _review.value = list
                 }
             }
         }
@@ -325,14 +330,32 @@ object JmLoudness {
 
     fun stop() { job?.cancel() }
 
+    /** Writes every proposal, showing it as the run's progress. */
+    private suspend fun saveAll(app: Context, list: List<Proposal>, failed: Int = 0) {
+        _progress.value = Progress(0, list.size, 0, failed, saving = true)
+        val tally = write(app, list) { i, n -> _progress.value = Progress(i, n, 0, failed, saving = true) }
+        _lastSaved.value = tally[JmTagWriter.Outcome.SAVED.ordinal] + tally[JmTagWriter.Outcome.LATER.ordinal]
+    }
+
+    /** Saves songs measured earlier and not saved yet (from before saving was automatic). */
+    suspend fun saveMeasured(context: Context, items: List<JmLibraryScan.Item>) {
+        if (job?.isActive == true) return
+        val app = context.applicationContext
+        withContext(Dispatchers.IO) { load(app) }
+        val list = withContext(Dispatchers.IO) { proposals(JmLibraryScan.items.value ?: items) }
+        if (list.isEmpty()) return
+        JmLoudnessService.start(app)
+        try { saveAll(app, list) } finally { _progress.value = null }
+    }
+
     /**
      * Pause: the run ends after the song being measured, and the review opens
      * at once with every song measured so far. Measurements are kept, so the
      * next run carries on where this one paused.
      */
     suspend fun stopAndReview(context: Context, items: List<JmLibraryScan.Item>) {
+        // The run's end saves what was measured; nothing to review any more.
         job?.cancelAndJoin()
-        openReview(context, items)
     }
 
 

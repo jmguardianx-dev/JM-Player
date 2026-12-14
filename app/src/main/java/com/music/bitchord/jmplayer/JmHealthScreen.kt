@@ -283,29 +283,25 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                 JmHeader(stringResource(R.string.jm_rg_section))
                 JmCard {
                     val missing = counts[JmHealth.Issue.NO_REPLAYGAIN] ?: 0
-                    IssueRow(JmHealth.Issue.NO_REPLAYGAIN, missing) { open = JmHealth.Issue.NO_REPLAYGAIN }
+                    // One row for the songs: the list behind it has All, Measured, Tagged and Untagged.
+                    JmRowShell(SfIcons.MusicNote, if (missing == 0) JmTint.Gray else JmTint.Green, stringResource(R.string.jm_health_no_rg),
+                        stringResource(R.string.jm_rg_list_row_sub), value = missing) { rgList = true }
                     JmDivider(58.dp)
-                    JmRowShell(SfIcons.MusicNote, JmTint.Blue, stringResource(R.string.jm_rg_list_row), stringResource(R.string.jm_rg_list_row_sub)) { rgList = true }
-                    JmDivider(58.dp)
+                    val saved by JmLoudness.lastSaved.collectAsStateWithLifecycle()
                     val run = rgRun
                     if (run != null) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.jm_rg_measuring, run.done, run.total), style = MaterialTheme.typography.bodyLarge)
-                                    Text(stringResource(R.string.jm_rg_ready, run.ready), style = MaterialTheme.typography.bodySmall,
+                                    Text(stringResource(if (run.saving) R.string.jm_rg_saving else R.string.jm_rg_measuring, run.done, run.total), style = MaterialTheme.typography.bodyLarge)
+                                    if (!run.saving) Text(stringResource(R.string.jm_rg_ready, run.ready), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     rgProblem?.let { pr ->
                                         Text(pluralStringResource(R.plurals.jm_rg_failed, pr.count, pr.count, pr.reason),
                                             style = MaterialTheme.typography.bodySmall, color = JmTint.Red)
                                     }
                                 }
-                                if (run.ready > 0) {
-                                    TextButton(onClick = { scope.launch { JmLoudness.openReview(context, list) } }) {
-                                        Text(stringResource(R.string.jm_rg_review_now))
-                                    }
-                                }
-                                TextButton(onClick = { scope.launch { JmLoudness.stopAndReview(context, list) } }) { Text(stringResource(R.string.jm_rg_stop_review)) }
+                                if (!run.saving) TextButton(onClick = { JmLoudness.stop() }) { Text(stringResource(R.string.jm_rg_stop_review)) }
                             }
                             val p by animateFloatAsState(if (run.total == 0) 0f else run.done / run.total.toFloat(), label = "rg")
                             LinearProgressIndicator(progress = { p }, color = JmTint.Green, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(CircleShape))
@@ -320,30 +316,31 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                     }
                     if (rgReady > 0) {
                         JmRowShell(
-                            SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_review_row, rgReady, rgReady),
-                            stringResource(R.string.jm_rg_review_row_sub), accent = true,
-                        ) { scope.launch { JmLoudness.openReview(context, list) } }
+                            SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_save_measured, rgReady, rgReady),
+                            null, accent = true,
+                        ) { if (JmTools.canWrite()) scope.launch { JmLoudness.saveMeasured(context, list) } }
                         if (missing > 0) {
                             JmDivider(58.dp)
                             JmRowShell(
                                 SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
                                 stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
                                 accent = true,
-                            ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
+                            ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
                         }
                     } else if (missing == 0 && rgAlbum > 0) {
                         JmRowShell(
                             SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_album_left, rgAlbum, rgAlbum),
                             stringResource(R.string.jm_rg_album_left_sub), accent = true,
-                        ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
+                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
                     } else if (missing == 0) {
-                        JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_rg_all), null)
+                        JmRowShell(SfIcons.Check, JmTint.Green, stringResource(R.string.jm_rg_all),
+                            saved?.let { pluralStringResource(R.plurals.jm_rg_saved_last, it, it) })
                     } else {
                         JmRowShell(
                             SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
                             stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
                             accent = true,
-                        ) { if (JmTools.canWrite()) scope.launch { JmLoudness.toMeasureCount(context, list).let { n -> if (n > 0) rgAsk = n else JmLoudness.run(context.applicationContext, list) } } }
+                        ) { if (JmTools.canWrite()) JmLoudness.run(context.applicationContext, list) }
                     }
                     }
                 }

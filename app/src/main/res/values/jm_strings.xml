@@ -743,7 +743,8 @@
     <string name="jm_rg_ready">%1$d measured, ready to review (tap Review, or Pause)</string>
     <string name="jm_rg_review_title">ReplayGain</string>
     <string name="jm_rg_review_now">Review</string>
-    <string name="jm_rg_stop_review">Pause and review</string>
+    <string name="jm_rg_stop_review">Pause</string>
+    <string name="jm_rg_saving">Saving %1$d of %2$d</string>
     <string name="jm_rg_pause">Pause</string>
     <string name="jm_rg_notif_title">Measuring ReplayGain</string>
     <string name="jm_rg_notif_channel">ReplayGain scan</string>
@@ -797,6 +798,14 @@
     </plurals>
     <string name="jm_rg_failed_sub">First was %1$s: %2$s. They\'re skipped until the app restarts. Details in Export crash logs.</string>
     <string name="jm_rg_review_row_sub">Measured and not saved yet. Open to check the gains and save them.</string>
+    <plurals name="jm_rg_save_measured">
+        <item quantity="one">Save %1$d measured song</item>
+        <item quantity="other">Save %1$d measured songs</item>
+    </plurals>
+    <plurals name="jm_rg_saved_last">
+        <item quantity="one">Last run saved %1$d song.</item>
+        <item quantity="other">Last run saved %1$d songs.</item>
+    </plurals>
     <plurals name="jm_rg_review_row">
         <item quantity="one">Review %1$d measured song</item>
         <item quantity="other">Review %1$d measured songs</item>
@@ -825,7 +834,7 @@
     </plurals>
     <string name="jm_rg_album_left_sub">A stopped run gave these songs their track gain; this measures the rest of their albums and adds album gain.</string>
     <string name="jm_rg_all">Every FLAC and MP3 has ReplayGain</string>
-    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC or MP3. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. Each run asks how many songs to do and keeps going in the background (with a notification) if you leave the screen. When the batch ends or you pause it, the gains are shown for you to check and save; nothing is written before that. Songs measured so far are kept, and the next run carries on and adds album gain once the whole album is measured.</string>
+    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC or MP3. One tap measures every song without ReplayGain and saves the gains straight into the files as the run ends; it keeps going in the background (with a notification) if you leave the screen. Pause ends the run early and saves what was measured; the next run carries on. A new song on an album that already has album gain takes that album\'s gain, and album gain is added once the whole album is measured.</string>
     <string name="jm_playlists_delete_many">Delete several playlists</string>
     <string name="jm_playlists_delete_title">Delete playlists</string>
     <string name="jm_playlists_select_all">Select all</string>

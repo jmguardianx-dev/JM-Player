@@ -100,8 +100,8 @@ internal fun JmReplayGainList(items: List<JmLibraryScan.Item>, onDone: () -> Uni
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (measured > 0 && chosen.isEmpty()) {
-                        Button(enabled = !busy, onClick = { scope.launch { JmLoudness.openReview(context, items) } }, modifier = Modifier.weight(1f)) {
-                            Text(pluralStringResource(R.plurals.jm_rg_review_row, measured, measured))
+                        Button(enabled = !busy, onClick = { if (JmTools.canWrite()) scope.launch { JmLoudness.saveMeasured(context, items) } }, modifier = Modifier.weight(1f)) {
+                            Text(pluralStringResource(R.plurals.jm_rg_save_measured, measured, measured))
                         }
                     }
                     if (chosen.isNotEmpty()) {
@@ -136,7 +136,7 @@ internal fun JmReplayGainList(items: List<JmLibraryScan.Item>, onDone: () -> Uni
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.jm_rg_measuring, r.done, r.total), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(if (r.saving) R.string.jm_rg_saving else R.string.jm_rg_measuring, r.done, r.total), style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     listOfNotNull(
                                         stringResource(R.string.jm_rg_ready, r.ready).substringBefore(" ("),
@@ -145,7 +145,7 @@ internal fun JmReplayGainList(items: List<JmLibraryScan.Item>, onDone: () -> Uni
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(onClick = { scope.launch { JmLoudness.stopAndReview(context, items) } }) {
+                            if (!r.saving) TextButton(onClick = { JmLoudness.stop() }) {
                                 Text(stringResource(R.string.jm_rg_stop_review))
                             }
                         }
