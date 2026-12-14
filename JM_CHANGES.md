@@ -400,3 +400,5 @@ Cover sources: `JmCoverFetch.candidates` now asks Apple Music (iTunes search), D
 Instrumental switch: `JmHealthScreen` No lyrics list also holds songs marked in `JmNoLyrics` that have no lyrics; each row has a Switch (`JmNoLyrics.mark`); order is unmarked first (marks as at opening), newest `modified` first. Strings: Lyrics not needed renamed Instrumental; `jm_health_instrumental`.
 
 Tag editor lyrics: `JmTagEditor` loads LYRICS (else UNSYNCEDLYRICS, else the word field) for a single song into a multi-line field; when edited, `edit()` adds `JmFlacTags.lyricsFields(text, null)` (word field and SYNCEDLYRICS cleared). Strings `jm_tag_lyrics*`.
+
+Motion art card: `JmMotionSection` has one Albums row (counts in its subtitle) plus the run progress; `JmMotionList` tabs show counts, Look in other releases is a bar button beside Refresh, and a status line under the tabs replaces the card's Look and Refresh rows. Strings `jm_motion_albums`, `jm_motion_albums_sub`.
