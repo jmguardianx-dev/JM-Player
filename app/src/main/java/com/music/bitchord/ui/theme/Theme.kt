@@ -145,7 +145,7 @@ fun BitChordTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = com.music.bitchord.jmplayer.JmThemeFade.scheme(if (darkTheme) DarkColors else LightColors), // JM: colours fade on a theme change
         typography = when (font) {
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
