@@ -323,8 +323,39 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
             }
         }
 
+        // The songs of the library this entry stands for (the count on the list row).
+        item(key = "songs") {
+            Column(Modifier.jmAppear(1)) {
+                JmHeader(pluralStringResource(R.plurals.jm_motion_songs, album.songs.size, album.songs.size))
+                JmCard {
+                    val sorted = remember(album.songs) {
+                        album.songs.sortedWith(compareBy({ it.tag("DISCNUMBER")?.substringBefore('/')?.toIntOrNull() ?: 1 },
+                            { it.tag("TRACKNUMBER")?.substringBefore('/')?.toIntOrNull() ?: 999 }, { it.title }))
+                    }
+                    sorted.forEachIndexed { i, item ->
+                        if (i > 0) JmDivider(52.dp)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                item.tag("TRACKNUMBER")?.substringBefore('/')?.trim().orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(24.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(item.artist.takeIf { it.isNotBlank() && it != album.artist }, item.name).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "why") {
-            Column(Modifier.jmAppear(1).animateContentSize()) {
+            Column(Modifier.jmAppear(2).animateContentSize()) {
                 JmHeader(stringResource(R.string.jm_motion_why))
                 JmCard {
                     val l = lookup

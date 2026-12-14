@@ -340,6 +340,33 @@ object JmMotionFinder {
 
     fun running(): Boolean = job?.isActive == true
 
+    private val edited = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private var editJob: Job? = null
+
+    /**
+     * A song file's tags were just written. Its library entry is read again (so Library
+     * health > Motion art groups it under its new album at once, not after the next full
+     * scan), and the album it is now in is checked for motion art straight away, the
+     * check a play of the song would make. Edits are gathered for a moment, so tagging a
+     * whole album checks it once.
+     */
+    fun afterTagWrite(path: String) {
+        edited += path
+        editJob?.cancel()
+        editJob = scope.launch {
+            kotlinx.coroutines.delay(1500)
+            val paths = edited.toSet().also { edited.removeAll(it) }
+            JmLibraryScan.reread(paths)
+            if (!JmOnline.allowed() || !com.music.bitchord.data.settings.AppSettings.animatedCanvas.value) return@launch
+            val items = JmLibraryScan.items.value.orEmpty().filter { it.path in paths }
+            JmMotionAlbums.group(items, JmMotionArt.index.value).filter { !it.hasClip }.forEach { a ->
+                if (!isActive) return@launch
+                val song = a.songs.firstOrNull { it.song.title == a.searchTitle }?.song ?: a.songs.first().song
+                runCatching { JmMotionArt.refresh(song, force = true) }
+            }
+        }
+    }
+
     /** Reads what earlier looks found (once). */
     fun load(context: Context) {
         if (app != null) return

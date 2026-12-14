@@ -386,3 +386,5 @@ ReplayGain readout: `JmReplayGain.prefetch` takes `onRead`. Hooks:
 | `ui/components/AudioPipelineDialog.kt` | loudness row shows the gain when normalisation is off; bit-exact verdict counts any non-zero gain |
 
 Tests: `JmReplayGainTest.trackGainTagScalesTheAudio`, `boostIsHeldToThePeak`.
+
+Motion art after a tag fix: `JmTagWriter.write` calls `JmMotionFinder.afterTagWrite(path)` on success; after 1.5 s (edits gathered) it runs `JmLibraryScan.reread` (which now takes title, artist and album from the file's tags via `withTags`, ahead of MediaStore) and `JmMotionArt.refresh(force = true)` for each edited album still without a clip, when online and motion art is on. `JmMotionFinderPage` lists the album's songs (by disc and track). No hooks in BitChord files.

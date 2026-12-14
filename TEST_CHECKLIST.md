@@ -344,3 +344,5 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Fetched lyrics: a card with match and timing shows both pills in full on the second row
 - [ ] Now playing: delete a song's lyrics in Edit tags, fetch from all providers, pick a line-by-line source; Embed fetched lyrics writes that one, not word by word; it stays after replaying the song
 - [ ] Play a FLAC with ReplayGain tags (a loud one): audio pipeline shows a negative loudness gain and the bit-exact row says it is altered; with ReplayGain off it shows Off
+- [ ] Library health > Motion art > Without: fix an album's tag in the tag editor; within a few seconds it shows under its new name and, if Apple Music has a clip, moves to With motion art
+- [ ] Tap an album in any motion art tab: its songs show (track, title, file) and the search still runs

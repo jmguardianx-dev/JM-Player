@@ -102,6 +102,7 @@ object JmTagWriter {
                 if (edit.set.keys.any { it.startsWith("REPLAYGAIN_", ignoreCase = true) }) JmReplayGain.forgetAll()
                 JmLyricsSaved.forget() // the lyrics read for the player may have just changed
                 rescan(context, listOf(path))
+                JmMotionFinder.afterTagWrite(path) // motion art follows a fixed album tag at once
             }
             if (ok) Outcome.SAVED else Outcome.FAILED
         }.also { refreshWaiting() }

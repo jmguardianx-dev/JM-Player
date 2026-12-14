@@ -8,6 +8,8 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Lyrics: when you pick a source by hand in Now playing (from all the providers), that pick is what Embed fetched lyrics writes, even if it is line by line and another source had word by word. The pick sticks: later fetches no longer replace it.
 - Lyrics: embedding also removes an old SYNCEDLYRICS tag another app may have left in the file.
 - Fetched lyrics: the match and timing pills sit on their own second row, so the timing pill is no longer cut off.
+- Motion art (Library health): fixing a song's tags now shows straight away. The song moves to its new album in the lists within a couple of seconds, and that album is checked for motion art at once (with Online on), so it lands under With motion art without waiting for a Refresh or a play.
+- Motion art: an album's page now lists the songs from your library that it covers (track number, title, file), above the search results.
 - ReplayGain: the audio pipeline readout now shows the ReplayGain gain being applied (it showed Off before, because it only looked at the YouTube loudness setting). The gain was already being applied, speaker included. Two things limit it: a boost is never more than the song's peak allows (so a loud master gets no boost, only quiet ones with headroom do), and bit-perfect mode skips it.
 
 ## 1.4.0 (13 December 2026)

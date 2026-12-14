@@ -76,8 +76,23 @@ object JmLibraryScan {
     /** Reads [songs] again after an edit, in place in the kept list. */
     suspend fun reread(paths: Set<String>) = withContext(Dispatchers.IO) {
         val list = items.value ?: return@withContext
-        items.value = list.map { if (it.path in paths) read(it.song) ?: it else it }
+        items.value = list.map { if (it.path in paths) read(it.song)?.let(::withTags) ?: it else it }
         JmScanCache.saveLater()
+    }
+
+    /**
+     * The song as its file's tags now say, ahead of MediaStore, which reads an edited
+     * file again only later: motion art and grouping follow the corrected tags at once.
+     */
+    private fun withTags(item: Item): Item {
+        val info = item.info ?: return item
+        val s = item.song
+        val song = s.copy(
+            title = info.get("TITLE")?.takeIf { it.isNotBlank() } ?: s.title,
+            artist = info.get("ARTIST")?.takeIf { it.isNotBlank() } ?: s.artist,
+            albumName = info.get("ALBUM")?.takeIf { it.isNotBlank() } ?: s.albumName,
+        )
+        return if (song == s) item else item.copy(song = song)
     }
 
     /** What an earlier read of a file found: its size and date, and its tags. */
