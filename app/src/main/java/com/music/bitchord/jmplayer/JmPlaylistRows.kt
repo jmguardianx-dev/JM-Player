@@ -59,6 +59,7 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
     var relinking by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<Set<String>?>(null) }
+    var forAi by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -93,6 +94,17 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
         }
         ActionRow(palette, gutter, SfIcons.Upload, stringResource(R.string.jm_playlist_export_all)) { choosing = true }
         ActionRow(palette, gutter, SfIcons.AutoAwesome, stringResource(R.string.jm_rules)) { rules = true }
+        ActionRow(palette, gutter, SfIcons.Share, stringResource(if (forAi) R.string.jm_ai_export_working else R.string.jm_ai_export)) {
+            if (forAi) return@ActionRow
+            forAi = true
+            scope.launch {
+                val done = JmLibraryExport.write(context)
+                forAi = false
+                if (done == null) toast(context.getString(R.string.jm_ai_export_failed))
+                else runCatching { JmLibraryExport.share(context, done.first, context.getString(R.string.jm_ai_export)) }
+                    .onFailure { toast(context.getString(R.string.jm_ai_export_failed)) }
+            }
+        }
         ActionRow(palette, gutter, SfIcons.Shuffle, stringResource(if (relinking) R.string.jm_relink_working else R.string.jm_relink)) {
             if (relinking) return@ActionRow
             relinking = true

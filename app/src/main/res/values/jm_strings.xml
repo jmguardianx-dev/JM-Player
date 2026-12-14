@@ -160,6 +160,9 @@
     <string name="jm_backup_change_folder">Change folder</string>
     <string name="jm_backup_turn_off">Turn off</string>
     <string name="jm_rules">Rule playlists</string>
+    <string name="jm_ai_export">Export library for AI</string>
+    <string name="jm_ai_export_working">Preparing library list…</string>
+    <string name="jm_ai_export_failed">Couldn\'t make the library list</string>
     <string name="jm_rules_explain">Playlists made from genres, artists or a BPM range. They update on their own when the Library is refreshed.</string>
     <string name="jm_rule_new">New rule playlist</string>
     <string name="jm_rule_edit">Edit rule playlist</string>

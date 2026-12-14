@@ -431,10 +431,12 @@ Genre check: new `JmGenreCheck` (albums by ALBUM + ALBUMARTIST/ARTIST; `JmGenreF
 
 Tag fetcher: `JmGenreFetch.details(title, artist, album, isrc, withLabel)` returns `Details(fields, matched)` (Apple catalogue by ISRC or search; label from the album; iTunes fallback); `pickDetails`, `labelOf`, `pickItunesDetails`. `JmGenreCheck` v2 (`VERSION = 2`, older results re-checked): every song looked up, `Result.songs`, album genres the top 3 by vote, `FILL_KEYS` and `fills(album, r)` (only fields empty in the file). `JmGenreCheckPage`: per-album fill switch (`noFill`), fills line per field, Save writes GENRE and fills in one `Edit` per song. Strings renamed to Tag fetcher, `jm_tf_fills`. Tag editor: Fill from Apple Music button (`fill()`), one song fills empty form fields, several songs apply per-file fills on Save; strings `jm_tag_fill*`. No hooks in BitChord files.
 
-### Next release
+### 1.4.5
 
 No repeats in the queue: new `JmQueueDedupe` (`plan` takes out the other copies of the added songs, never the playing row, and shifts the insert point; `insert` adds them, skipping the playing song). Used by `jmPlayNext` (`JmSelect`), `JmQueueTarget.addToPlaying`, `JmSearchPlay.play` and `JmSavedQueues.append` (skips a song already in that saved queue). Hooks in `MainActivity.kt`'s Add to queue and Play next (`// JM:`, one call each, replacing `addMediaItem`). Test `JmQueueDedupeTest`.
 
 Rule playlists: `Rule` gains `artists`, `bpmFrom`, `bpmTo` (folder, typed artist and years kept for old rules, no longer set). `Tags.bpm` from the BPM tag (`bpmOf`; `JmScanCache` when the file is unchanged, else `JmFlacTags.info`), read only when a rule uses BPM. `options()` lists the library's genres (multi-genre tags split) and artists (`JmArtistSplit.groups`). `JmRuleDialog`: `Pick` (ExposedDropdownMenuBox with chips) for Genre and Artist, BPM Any / Below / Between / Above. Tests in `JmRulePlaylistsTest`.
 
 Playlists tab: `LocalFolder.kt`'s New playlist row and `JmPlaylistRows` now come after the playlist list (`// JM:` item `folder-new-playlist-end`); the top item shows only while there are no playlists.
+
+Export library for AI: new `JmLibraryExport` (`text()` writes instructions, a header and one tab-separated row per song; tags from `JmScanCache` when unchanged, else `JmFlacTags.info`; file in `cache/shared`, shared through the existing FileProvider). Row in `JmPlaylistRows`; strings `jm_ai_export*`. Test `JmLibraryExportTest`. No hooks in BitChord files.

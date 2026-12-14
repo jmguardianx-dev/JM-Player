@@ -1,12 +1,13 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.4 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.5 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.4.5 (14 December 2026)
 
 - No repeats in the queue. Adding a song that's already queued (Play next, Add to queue, a search tap, Add to a queue from a song menu or a selection) moves it to the new place instead of adding a second copy. The song playing now isn't added again. Adding to a saved queue that already has the song leaves it as it is.
 - Rule playlists: Genre and Artist now drop down the genres and artists in your library as you type; pick one or several (a song joins if it has any of them), and tap a pick to remove it. Artists include joint credits, so Anirudh catches "Anirudh, Vijay" too. Folder and the year boxes are gone. Every rule is optional; a song joins when it matches all the ones you fill. New BPM rule: Below, Between or Above a number, read from each file's BPM tag (songs without one are left out). An older playlist with a folder or year rule keeps working, and the edit page says saving will take those out.
 - Library > Playlists: your playlists now come first, and New playlist, Import, Export, Rule playlists and Re-link moved songs sit under the list. With no playlists yet, they stay at the top.
+- Library > Playlists: Export library for AI. It lists every song on the phone in one text file (path, title, artist, album, album artist, year, genre, length, BPM and language, as far as the tags have them) with instructions for an AI app at the top, and opens the share sheet so you can send it straight to the app. Describe the playlist you want; the AI picks only from your songs, looks things up online where your tags fall short, and answers with an .m3u8 file. Save that file and bring it in with Import, which matches each song by its path (or by title and artist if a path was copied wrong) and lists anything it can't find.
 
 ## 1.4.4 (14 December 2026)
 
