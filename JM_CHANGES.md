@@ -388,3 +388,5 @@ ReplayGain readout: `JmReplayGain.prefetch` takes `onRead`. Hooks:
 Tests: `JmReplayGainTest.trackGainTagScalesTheAudio`, `boostIsHeldToThePeak`.
 
 Motion art after a tag fix: `JmTagWriter.write` calls `JmMotionFinder.afterTagWrite(path)` on success; after 1.5 s (edits gathered) it runs `JmLibraryScan.reread` (which now takes title, artist and album from the file's tags via `withTags`, ahead of MediaStore) and `JmMotionArt.refresh(force = true)` for each edited album still without a clip, when online and motion art is on. `JmMotionFinderPage` lists the album's songs (by disc and track). No hooks in BitChord files.
+
+Library health: `JmHealthScreen` adds a Cover under 1000 px row (count `under1000`) below Small cover; it opens the Small cover list at 1000 px. String `jm_health_cover_optional`.

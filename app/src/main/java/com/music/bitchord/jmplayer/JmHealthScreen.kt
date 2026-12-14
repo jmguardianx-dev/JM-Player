@@ -149,6 +149,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val issues = remember(list, coverMin, dupes, quality, noLyrics) {
         list.associate { it.path to JmHealth.issues(it, coverMin, it.path in dupes, JmQuality.resultFor(it)) }
     }
+    val under1000 = remember(list) { list.count { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverSizes.last() } == true } }
     val counts = remember(issues) { JmHealth.Issue.entries.associateWith { i -> issues.values.count { i in it } } }
     val healthy = remember(issues) { issues.values.count { set -> set.none { it !in soft } } }
     val checkable = remember(list) { list.filter(JmQuality::checkable) }
@@ -263,6 +264,14 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                         list2.forEachIndexed { i, issue ->
                             if (i > 0) JmDivider(58.dp)
                             IssueRow(issue, counts[issue] ?: 0, coverMin.takeIf { issue == JmHealth.Issue.SMALL_COVER }) { open = issue }
+                            if (issue == JmHealth.Issue.SMALL_COVER) {
+                                // The optional, stricter size: its own row, for looking only (never in the score).
+                                val big = coverSizes.last()
+                                JmDivider(58.dp)
+                                JmRowShell(SfIcons.Album, if (under1000 == 0) JmTint.Gray else JmTint.Indigo,
+                                    stringResource(R.string.jm_health_small_cover_n, big), stringResource(R.string.jm_health_cover_optional),
+                                    value = under1000, onClick = if (under1000 > 0) ({ coverView = big; open = issue }) else null)
+                            }
                         }
                     }
                 }

@@ -346,3 +346,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Play a FLAC with ReplayGain tags (a loud one): audio pipeline shows a negative loudness gain and the bit-exact row says it is altered; with ReplayGain off it shows Off
 - [ ] Library health > Motion art > Without: fix an album's tag in the tag editor; within a few seconds it shows under its new name and, if Apple Music has a clip, moves to With motion art
 - [ ] Tap an album in any motion art tab: its songs show (track, title, file) and the search still runs
+- [ ] Library health > Artwork: Cover under 1000 px row shows with its count (marked optional) and opens the list at 1000 px; the score is unchanged
