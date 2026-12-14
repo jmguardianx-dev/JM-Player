@@ -185,7 +185,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
 @Composable
 internal fun JmToolRows(menu: JmFileMenu, accent: Color) {
     val song = menu.song
-    if (song.localPath?.endsWith(".flac", ignoreCase = true) != true) return
+    if (song.localPath?.let(JmFlacTags::taggable) != true) return // FLAC or MP3
     val entries by JmLyricsStore.entries.collectAsStateWithLifecycle()
     val fetched = song.localUri?.let { entries[it] }?.takeIf { !it.embedded }
     if (fetched != null) {

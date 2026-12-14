@@ -301,7 +301,7 @@ internal fun JmEmbedLrcScreen(onDone: () -> Unit) {
             for (song in JmLocalLibrary.songs(context)) {
                 val path = song.localPath ?: continue
                 val lrc = JmLrc.sidecarFor(path) ?: continue
-                if (!path.endsWith(".flac", ignoreCase = true)) { other++; continue }
+                if (!JmFlacTags.taggable(path)) { other++; continue }
                 val text = JmLrc.readText(lrc) ?: continue
                 out += LrcItem(song, path, text, jmHeld(path))
             }

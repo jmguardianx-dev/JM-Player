@@ -111,7 +111,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
 
     LaunchedEffect(songs) {
         withContext(Dispatchers.IO) {
-            val flacs = songs.mapNotNull { s -> s.localPath?.takeIf { JmFlacTags.isFlac(File(it)) } }
+            val flacs = songs.mapNotNull { s -> s.localPath?.takeIf { JmFlacTags.canWrite(File(it)) } }
             skipped = songs.size - flacs.size
             val infos = flacs.map { JmFlacTags.info(File(it)) }
             for (f in JmTagFields.all) {

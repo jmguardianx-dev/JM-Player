@@ -19,7 +19,7 @@ import java.io.File
  */
 internal object JmScanCache {
     private const val FILE = "jm_library_scan.json"
-    private const val VERSION = 2 // 2: cover sizes read from the image when the tag says 0 × 0
+    private const val VERSION = 3 // 2: cover sizes read from the image when the tag says 0 × 0; 3: MP3 tags read
 
     @Serializable
     private data class Entry(

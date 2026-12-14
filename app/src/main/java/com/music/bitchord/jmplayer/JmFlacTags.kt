@@ -73,6 +73,12 @@ object JmFlacTags {
     /** What to change: a key set to a value, or to null to remove it. A cover of null keeps the old one. */
     class Edit(val set: Map<String, String?> = emptyMap(), val cover: Picture? = null, val removeCover: Boolean = false)
 
+    /** Whether JM Player can write [file]'s tags: a FLAC, or an MP3 (see [JmId3Tags]). */
+    fun canWrite(file: File): Boolean = isFlac(file) || JmId3Tags.isMp3(file)
+
+    /** Whether a song at [path] is of a kind whose tags JM Player reads and writes. */
+    fun taggable(path: String): Boolean = path.endsWith(".flac", ignoreCase = true) || JmId3Tags.isMp3Name(path)
+
     fun isFlac(file: File): Boolean = runCatching {
         FileInputStream(file).use { val b = ByteArray(4); it.read(b) == 4 && b.contentEquals(MAGIC) }
     }.getOrDefault(false)
@@ -108,7 +114,10 @@ object JmFlacTags {
         com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD to words,
     )
 
-    fun info(file: File): Info? = runCatching {
+    /** The file's tags for the health check: a FLAC's, else an MP3's ID3 tag as the same fields. */
+    fun info(file: File): Info? = flacInfo(file) ?: JmId3Tags.info(file)
+
+    private fun flacInfo(file: File): Info? = runCatching {
         FileInputStream(file).buffered(64 * 1024).use { input ->
             val magic = input.readN(4) ?: return null
             if (!magic.contentEquals(MAGIC)) return null
@@ -194,11 +203,21 @@ object JmFlacTags {
         ((d[at].toInt() and 0xFF) shl 24) or ((d[at + 1].toInt() and 0xFF) shl 16) or ((d[at + 2].toInt() and 0xFF) shl 8) or (d[at + 3].toInt() and 0xFF)
 
     /** Whether [edit] fits in [file]'s tag area, so the audio isn't moved. */
-    fun fitsInPlace(file: File, edit: Edit): Boolean = runCatching {
+    fun fitsInPlace(file: File, edit: Edit): Boolean = if (!isFlac(file) && JmId3Tags.isMp3(file)) runCatching {
+        val tag = JmId3Tags.read(file) ?: return false
+        tag.audioStart > 0 && JmId3Tags.build(tag, edit, fitTo = tag.audioStart).size.toLong() == tag.audioStart
+    }.getOrDefault(false) else runCatching {
         read(file)?.let { metadata(it, edit, it.audioStart).size.toLong() == it.audioStart } ?: false
     }.getOrDefault(false)
 
-    fun read(file: File): Meta? = runCatching { FileInputStream(file).use { parse(it) } }.getOrNull()
+    fun read(file: File): Meta? = runCatching { FileInputStream(file).use { parse(it) } }.getOrNull() ?: readMp3(file)
+
+    /** An MP3's tag in the FLAC shape: its pictures as picture blocks, its frames as fields. */
+    private fun readMp3(file: File): Meta? = runCatching {
+        if (isFlac(file)) return null
+        val tag = JmId3Tags.read(file) ?: return null
+        Meta(JmId3Tags.pictures(tag).map { Block(PICTURE, pictureBlock(it)) }, "", JmId3Tags.comments(tag), tag.audioStart)
+    }.getOrNull()
 
     internal fun parse(input: InputStream): Meta? {
         val magic = input.readN(4) ?: return null
@@ -322,37 +341,65 @@ object JmFlacTags {
      */
     fun write(file: File, edit: Edit) {
         if (!file.isFile) throw Failure("missing")
+        if (!isFlac(file) && JmId3Tags.isMp3(file)) return writeMp3(file, edit)
         val meta = read(file) ?: throw Failure("not a FLAC file")
         val head = metadata(meta, edit, fitTo = meta.audioStart)
+        val expected = applied(meta.comments, edit.set)
+        val audioLength = file.length() - meta.audioStart
+        swap(file, head, meta.audioStart,
+            isNew = { f, digest -> matches(f, expected, audioLength, digest) },
+            isOld = { f, digest -> matches(f, meta.comments, audioLength, digest) })
+    }
+
+    /**
+     * The same safe write for an MP3: the new ID3 tag in front of the untouched
+     * audio, checked byte for byte (tag as built, audio as it was).
+     */
+    private fun writeMp3(file: File, edit: Edit) {
+        val tag = JmId3Tags.read(file) ?: throw Failure("not an MP3 file")
+        val head = JmId3Tags.build(tag, edit, fitTo = tag.audioStart)
+        val oldHead = head(file, tag.audioStart)
+        val audioLength = file.length() - tag.audioStart
+        fun same(f: File, h: ByteArray, digest: ByteArray) =
+            f.length() - h.size == audioLength && head(f, h.size.toLong()).contentEquals(h) && audioDigest(f, h.size.toLong()).contentEquals(digest)
+        swap(file, head, tag.audioStart,
+            isNew = { f, digest -> same(f, head, digest) && JmId3Tags.read(f) != null },
+            isOld = { f, digest -> same(f, oldHead, digest) })
+    }
+
+    /**
+     * Puts [head] in place of the first [audioStart] bytes of [file]: written
+     * to a temporary copy and checked with [isNew], then swapped in with a
+     * backup, checked again, and put back (checked with [isOld]) on failure.
+     */
+    private fun swap(file: File, head: ByteArray, audioStart: Long, isNew: (File, ByteArray) -> Boolean, isOld: (File, ByteArray) -> Boolean) {
         val dir = file.parentFile ?: throw Failure("no folder")
         val temp = File(dir, ".jm-" + file.name + ".tmp")
         val backup = File(dir, ".jm-" + file.name + ".bak")
         // A backup still here means an earlier write could not put the original back: leave both alone.
         if (backup.exists()) throw Failure("an earlier backup is still beside the song")
-        val expected = applied(meta.comments, edit.set)
-        val audioLength = file.length() - meta.audioStart
         var keepBackup = false
         try {
             temp.delete()
             FileOutputStream(temp).use { out ->
                 out.write(head)
                 FileInputStream(file).use { input ->
-                    input.skipFully(meta.audioStart)
+                    input.skipFully(audioStart)
                     input.copyTo(out, 256 * 1024)
                 }
                 out.flush()
                 out.fd.sync()
             }
             // Check: the tags read back are the ones asked for, and the audio is identical.
-            val digest = audioDigest(file, meta.audioStart)
-            if (!matches(temp, expected, audioLength, digest)) throw Failure("verify failed")
+            val digest = audioDigest(file, audioStart)
+            if (!isNew(temp, digest)) throw Failure("verify failed")
             // Swap. The checked copy goes into the song's own file rather than
             // being renamed over it, so MediaStore keeps the song's entry and
             // every queue, playlist and the player keep pointing at it.
-            val headOnly = head.size.toLong() == meta.audioStart
+            val headOnly = head.size.toLong() == audioStart
             if (headOnly) {
                 // Only the tag area changes: its old bytes are kept aside first.
-                FileOutputStream(backup).use { out -> out.write(head(file, meta.audioStart)); out.fd.sync() }
+                FileOutputStream(backup).use { out -> out.write(head(file, audioStart)); out.fd.sync() }
             } else {
                 copy(file, backup)
             }
@@ -364,14 +411,14 @@ object JmFlacTags {
                     copy(temp, file)
                 }
             }
-            if (!matches(file, expected, audioLength, digest)) {
+            if (!isNew(file, digest)) {
                 // Put the original back from the backup.
                 if (headOnly) {
                     RandomAccessFile(file, "rw").use { raf -> raf.seek(0); raf.write(backup.readBytes()); raf.fd.sync() }
                 } else {
                     copy(backup, file)
                 }
-                if (matches(file, meta.comments, audioLength, digest)) keepBackup = false
+                if (isOld(file, digest)) keepBackup = false
                 throw Failure("swap failed")
             }
             keepBackup = false

@@ -128,7 +128,7 @@ object JmLibraryScan {
         val size = file.length()
         val modified = file.lastModified()
         val info = if (before != null && before.size == size && before.modified == modified) before.info
-            else if (path.endsWith(".flac", ignoreCase = true)) JmFlacTags.info(file) else null
+            else if (JmFlacTags.taggable(path)) JmFlacTags.info(file) else null
         val own = info?.lyrics()
         val side = (if (sidecars != null) sidecars.of(path) else JmLrc.sidecarFor(path))?.let(JmLrc::readText)
         val lyrics = when {

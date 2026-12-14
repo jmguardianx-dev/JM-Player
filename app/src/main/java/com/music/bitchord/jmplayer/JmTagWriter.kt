@@ -86,7 +86,7 @@ object JmTagWriter {
     suspend fun write(context: Context, path: String, edit: JmFlacTags.Edit): Outcome = withContext(Dispatchers.IO) {
         lock.withLock {
             val file = File(path)
-            if (!JmFlacTags.isFlac(file)) return@withLock Outcome.NOT_FLAC
+            if (!JmFlacTags.canWrite(file)) return@withLock Outcome.NOT_FLAC // FLAC or MP3
             if (path == playingPath && !JmFlacTags.fitsInPlace(file, edit)) {
                 hold(path, edit)
                 return@withLock Outcome.LATER

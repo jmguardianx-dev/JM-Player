@@ -347,3 +347,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Library health > Motion art > Without: fix an album's tag in the tag editor; within a few seconds it shows under its new name and, if Apple Music has a clip, moves to With motion art
 - [ ] Tap an album in any motion art tab: its songs show (track, title, file) and the search still runs
 - [ ] Library health > Artwork: Cover under 1000 px row shows with its count (marked optional) and opens the list at 1000 px; the score is unchanged
+- [ ] MP3: Edit tags (title, track, cover) saves; another player (or Song info) shows the change; the song still plays from the same point, nothing left beside it (.jm- files)
+- [ ] MP3: Embed fetched lyrics and Embed .lrc files work; lyrics show after a replay
+- [ ] MP3: ReplayGain scanner measures and Saves; the pipeline readout shows the gain when it plays
+- [ ] Library health counts MP3s (covers, lyrics, tags) after the first scan

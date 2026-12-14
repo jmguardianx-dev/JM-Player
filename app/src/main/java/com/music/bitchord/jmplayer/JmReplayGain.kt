@@ -22,7 +22,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * ReplayGain for local FLACs (SCOPE.md, Audio quality): reads the track and
+ * ReplayGain for local FLACs and MP3s (SCOPE.md, Audio quality): reads the track and
  * album gain tags and hands BitChord's loudness stage the gain, so songs play
  * at an even volume without the files being changed. Album mode keeps the
  * steps between an album's songs as mastered.
@@ -163,12 +163,19 @@ object JmReplayGain {
         val data = DataInputStream(input.buffered())
         try {
             var magic = ByteArray(4).also(data::readFully)
+            val magic0 = magic
             if (magic[0] == 'I'.code.toByte() && magic[1] == 'D'.code.toByte() && magic[2] == '3'.code.toByte()) {
                 val rest = ByteArray(6).also(data::readFully)
                 val size = (rest[2].toInt() and 0x7F shl 21) or (rest[3].toInt() and 0x7F shl 14) or
                     (rest[4].toInt() and 0x7F shl 7) or (rest[5].toInt() and 0x7F)
-                skipFully(data, size.toLong())
-                magic = ByteArray(4).also(data::readFully)
+                val tag = ByteArray(size).also(data::readFully)
+                magic = ByteArray(4)
+                val n = runCatching { data.readFully(magic); 4 }.getOrDefault(0)
+                if (n < 4 || String(magic, Charsets.US_ASCII) != "fLaC") {
+                    // An MP3: its ReplayGain is in TXXX frames of this ID3 tag.
+                    val id3 = JmId3Tags.parse(java.io.ByteArrayInputStream(byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), magic0[3]) + rest + tag)) ?: return null
+                    return tagsOf(JmId3Tags.comments(id3))
+                }
             }
             if (String(magic, Charsets.US_ASCII) != "fLaC") return null
             while (true) {
@@ -185,6 +192,17 @@ object JmReplayGain {
             }
         } catch (_: EOFException) {
             return Tags()
+        }
+    }
+
+    /** The ReplayGain fields among [pairs]. */
+    internal fun tagsOf(pairs: List<Pair<String, String>>): Tags = pairs.fold(Tags()) { tags, (k, value) ->
+        when (k.uppercase(Locale.ROOT)) {
+            "REPLAYGAIN_TRACK_GAIN" -> tags.copy(trackGainDb = parseNumber(value))
+            "REPLAYGAIN_TRACK_PEAK" -> tags.copy(trackPeak = parseNumber(value))
+            "REPLAYGAIN_ALBUM_GAIN" -> tags.copy(albumGainDb = parseNumber(value))
+            "REPLAYGAIN_ALBUM_PEAK" -> tags.copy(albumPeak = parseNumber(value))
+            else -> tags
         }
     }
 

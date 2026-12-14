@@ -188,7 +188,7 @@
     <string name="jm_tools_save">Save</string>
     <string name="jm_tools_saved">Saved into the file</string>
     <string name="jm_tools_saved_later">Saved. It goes into the file as soon as the next song starts or playback stops, even with the app closed.</string>
-    <string name="jm_tools_not_flac">Only FLAC files can be edited here</string>
+    <string name="jm_tools_not_flac">Only FLAC and MP3 files can be edited here</string>
     <string name="jm_tools_failed">Couldn\'t write the file. It was left as it was.</string>
     <string name="jm_tools_report">Saved %1$d, waiting for the song to stop: %2$d, not saved: %3$d</string>
     <string name="jm_lyrics_edit">Edit lyrics</string>
@@ -221,9 +221,9 @@
     <string name="jm_review_count">%1$d waiting to be checked and embedded</string>
     <string name="jm_review_empty">No fetched lyrics are waiting. Lyrics found online for songs on the phone show up here until you embed or discard them.</string>
     <string name="jm_lrc_bulk">Embed .lrc files</string>
-    <string name="jm_lrc_bulk_subtitle">Write .lrc files that sit next to FLAC songs into the songs</string>
-    <string name="jm_lrc_found">%1$d FLAC songs have an .lrc file next to them: %2$d have no lyrics in the file, %3$d have untimed lyrics, %4$d already have timed lyrics.</string>
-    <string name="jm_lrc_not_flac">%1$d .lrc files belong to songs that aren\'t FLAC. They still show in the player.</string>
+    <string name="jm_lrc_bulk_subtitle">Write .lrc files that sit next to FLAC and MP3 songs into the songs</string>
+    <string name="jm_lrc_found">%1$d FLAC and MP3 songs have an .lrc file next to them: %2$d have no lyrics in the file, %3$d have untimed lyrics, %4$d already have timed lyrics.</string>
+    <string name="jm_lrc_not_flac">%1$d .lrc files belong to songs that aren\'t FLAC or MP3. They still show in the player.</string>
     <string name="jm_lrc_replace_timed">Also replace timed lyrics already in the file</string>
     <string name="jm_lrc_embed_n">Embed %1$d</string>
     <string name="jm_lrc_adds">Adds</string>
@@ -249,8 +249,8 @@
     <string name="jm_tag_cover_new">new cover</string>
     <string name="jm_tag_cover_bad">That file isn\'t an image</string>
     <string name="jm_tag_cover_none_found">No cover found online</string>
-    <string name="jm_tag_skipped">%1$d songs aren\'t FLAC and are left out.</string>
-    <string name="jm_tag_writes_file">Changes are written into the FLAC file itself, so other players see them too.</string>
+    <string name="jm_tag_skipped">%1$d songs aren\'t FLAC or MP3 and are left out.</string>
+    <string name="jm_tag_writes_file">Changes are written into the song file itself, so other players see them too.</string>
     <string name="jm_tag_confirm_title">Change %1$d songs?</string>
     <string name="jm_tag_nothing">Nothing was changed.</string>
     <string name="jm_health">Library health check</string>
@@ -751,7 +751,7 @@
     <string name="jm_rg_batch_time">About %1$d min. It keeps going if you leave this screen.</string>
     <string name="jm_rg_batch_start">Start</string>
     <string name="jm_rg_list_row">Songs</string>
-    <string name="jm_rg_list_row_sub">Every FLAC and where it stands. Pick songs and measure just those.</string>
+    <string name="jm_rg_list_row_sub">Every FLAC and MP3 and where it stands. Pick songs and measure just those.</string>
     <string name="jm_rg_list_title">ReplayGain</string>
     <string name="jm_rg_tab_all">All</string>
     <string name="jm_rg_tab_measured">Measured</string>
@@ -813,8 +813,8 @@
         <item quantity="other">Finish album gain for %1$d songs</item>
     </plurals>
     <string name="jm_rg_album_left_sub">A stopped run gave these songs their track gain; this measures the rest of their albums and adds album gain.</string>
-    <string name="jm_rg_all">Every FLAC has ReplayGain</string>
-    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. Each run asks how many songs to do and keeps going in the background (with a notification) if you leave the screen. When the batch ends or you pause it, the gains are shown for you to check and save; nothing is written before that. Songs measured so far are kept, and the next run carries on and adds album gain once the whole album is measured.</string>
+    <string name="jm_rg_all">Every FLAC and MP3 has ReplayGain</string>
+    <string name="jm_rg_footer">Measures each song\'s loudness on the phone the way ReplayGain 2.0 does (EBU R128, aiming at -18 LUFS) and writes track and album gain into the FLAC or MP3. Each song is measured once and remembered, so later runs only do songs added since. A new song on an album that already has album gain takes that album\'s gain. Each run asks how many songs to do and keeps going in the background (with a notification) if you leave the screen. When the batch ends or you pause it, the gains are shown for you to check and save; nothing is written before that. Songs measured so far are kept, and the next run carries on and adds album gain once the whole album is measured.</string>
     <string name="jm_playlists_delete_many">Delete several playlists</string>
     <string name="jm_playlists_delete_title">Delete playlists</string>
     <string name="jm_playlists_select_all">Select all</string>
