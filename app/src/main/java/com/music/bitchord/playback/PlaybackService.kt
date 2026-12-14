@@ -8274,7 +8274,7 @@ class PlaybackService : MediaLibraryService() {
     private fun setupLoudness(mediaId: String?) {
         val exoPlayer = player ?: return
         activeLoudness().track(mediaId, nextMediaIdOf(exoPlayer))
-        com.music.bitchord.jmplayer.JmReplayGain.prefetch(this, mediaId, nextMediaIdOf(exoPlayer)) // JM:
+        com.music.bitchord.jmplayer.JmReplayGain.prefetch(this, mediaId, nextMediaIdOf(exoPlayer)) { id -> scope.launch { if (player?.currentMediaItem?.mediaId == id) publishLoudnessFor(id) } } // JM: readout shows the tag gain once read
         publishLoudnessFor(mediaId)
     }
 
@@ -8288,6 +8288,7 @@ class PlaybackService : MediaLibraryService() {
     private fun publishLoudnessFor(mediaId: String?) {
         val gainMb = loudnessGainMb(mediaId)
         val lufs = mediaId?.takeIf { it.isNotBlank() }?.let(StreamResolver::loudnessDbFor)
+        com.music.bitchord.jmplayer.JmReplayGain.gainMb(mediaId)?.let { AudioOutputStatus.publishLoudness(gainDb = it / 100f, lufs = null); return } // JM: ReplayGain tag gain shows in the readout
         if (gainMb == null || lufs == null) {
             AudioOutputStatus.publishLoudness(gainDb = null, lufs = null)
         } else {

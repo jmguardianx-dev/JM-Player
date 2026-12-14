@@ -337,3 +337,10 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Pause and review keeps what was measured; the next run starts with the rest
 - [ ] ReplayGain > Songs: tabs All / Measured / Tagged / Untagged filter right; the song being measured shows Measuring now; a failed song shows the reason in red
 - [ ] Tick one song (and then several, including a tagged one) > Measure: only those run; review lists them; after Save they show Tagged
+
+## 1.4.1
+
+- [ ] Switch Queues to Library and back (tap and swipe) several times: no flash or double redraw
+- [ ] Fetched lyrics: a card with match and timing shows both pills in full on the second row
+- [ ] Now playing: delete a song's lyrics in Edit tags, fetch from all providers, pick a line-by-line source; Embed fetched lyrics writes that one, not word by word; it stays after replaying the song
+- [ ] Play a FLAC with ReplayGain tags (a loud one): audio pipeline shows a negative loudness gain and the bit-exact row says it is altered; with ReplayGain off it shows Off

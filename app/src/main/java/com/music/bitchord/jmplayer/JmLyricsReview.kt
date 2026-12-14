@@ -190,12 +190,17 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
                                 JmHeld.NONE -> JmPill(stringResource(R.string.jm_review_in_file_none), JmTint.Green)
                                 null -> Unit
                             }
-                            match[entry.uri]?.let { pct ->
-                                JmPill(stringResource(R.string.jm_review_match, pct), if (pct >= 80) JmTint.Green else JmTint.Orange)
-                            }
-                            sync[entry.uri]?.let { t ->
-                                val (label, tint) = JmLyricsCompare.timingLabel(t)
-                                JmPill(label, tint)
+                        }
+                        // The checks against the song's own lyrics on a row of their own, so none is cut off.
+                        val pct = match[entry.uri]
+                        val timing = sync[entry.uri]
+                        if (pct != null || timing != null) {
+                            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                pct?.let { JmPill(stringResource(R.string.jm_review_match, it), if (it >= 80) JmTint.Green else JmTint.Orange) }
+                                timing?.let { t ->
+                                    val (label, tint) = JmLyricsCompare.timingLabel(t)
+                                    JmPill(label, tint)
+                                }
                             }
                         }
                         preview(entry.lrc).take(2).forEach {

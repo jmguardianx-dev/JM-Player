@@ -103,6 +103,8 @@ object JmFlacTags {
     fun lyricsFields(lrc: String?, words: String?): Map<String, String?> = mapOf(
         "LYRICS" to lrc,
         "UNSYNCEDLYRICS" to lrc,
+        // Another app's copy goes, so an older word-by-word one can't outrank what is embedded now.
+        "SYNCEDLYRICS" to null,
         com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD to words,
     )
 

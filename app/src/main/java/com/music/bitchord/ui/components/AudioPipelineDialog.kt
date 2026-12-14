@@ -428,7 +428,7 @@ fun AudioPipelineDialog(
             // that is the order the samples meet them in — see
             // [DspChain] on why the level correction goes first.
             val loudnessGainText = when {
-                !loudnessNormalization -> stringResource(R.string.off)
+                !loudnessNormalization && outputStatus.loudnessGainDb == null -> stringResource(R.string.off) // JM: ReplayGain tags apply with this off
                 outputStatus.loudnessGainDb == null -> "—"
                 else -> stringResource(
                     R.string.loudness_gain_db,
@@ -468,7 +468,7 @@ fun AudioPipelineDialog(
                         bitPerfect = bitPerfect,
                         outputExact = outputStatus.outputExact,
                         outputExactDetail = outputStatus.outputExactDetail,
-                        loudnessActive = loudnessNormalization && outputStatus.loudnessGainDb != null,
+                        loudnessActive = outputStatus.loudnessGainDb.let { it != null && it != 0f }, // JM: ReplayGain tags count too; 0 dB leaves samples untouched
                         eqActive = eqEnabled,
                         spatialActive = spatialAudio,
                         bluetooth = outputStatus.routeKind == AudioRouting.Kind.BLUETOOTH,

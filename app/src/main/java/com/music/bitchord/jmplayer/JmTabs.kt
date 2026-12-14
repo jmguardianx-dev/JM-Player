@@ -104,8 +104,12 @@ object JmTabs {
     /** Keeps BitChordApp's tab handler for swipes, and hands it back. */
     fun register(tabPage: Boolean, handler: (Int) -> Unit): (Int) -> Unit {
         onTabPage = tabPage
-        select = handler
-        return handler
+        // The theme flips with the Queues tab. Set it with the tab, not a frame later from
+        // queuesShown's SideEffect: that drew one frame of the new page in the old colours,
+        // then recoloured the whole app, which is the jitter on a tab switch.
+        val wrapped: (Int) -> Unit = { index -> queuesOnTop = index == QUEUES; handler(index) }
+        select = wrapped
+        return wrapped
     }
 
     /** The mini player's song: none on the Playing tab, where the player itself shows. */

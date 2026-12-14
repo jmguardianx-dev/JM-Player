@@ -365,3 +365,24 @@ Search source switch: new `JmSearchSource.switcher` (Library, then YouTube; no A
 | `sharedUi/.../SearchScreen.kt` | switcher `visible = true` (was only while the field is empty) |
 
 Search still opens on Library each time (the existing `onSearchSourceChange(SearchSource.LIBRARY)` hooks).
+
+### 1.4.1 (next release)
+
+Tab jitter: `JmTabs.register` wraps the tab handler and sets `queuesOnTop` with the tab (the `queuesShown` SideEffect set it a frame late, so the theme flipped after the page swap). No new hook.
+
+Hand-picked lyrics: `JmLyricsStore.chosen` saves a source picked by hand (any tier) and marks the song settled (`<sha1>.chosen`); `settled()` stops `fetched()` replacing it. `JmFlacTags.lyricsFields` also clears SYNCEDLYRICS. `JmLyricsReview`: match and timing pills on a second row. Hooks:
+
+| File | Hook |
+|---|---|
+| `ui/MainViewModel.kt` | `showLyricsResult`: a source picked by hand goes to `JmLyricsStore.chosen` |
+| `ui/MainViewModel.kt` | embedded-lyrics early return also when `JmLyricsStore.settled` |
+
+ReplayGain readout: `JmReplayGain.prefetch` takes `onRead`. Hooks:
+
+| File | Hook |
+|---|---|
+| `playback/PlaybackService.kt` | `setupLoudness`: prefetch `onRead` re-publishes the readout for the current song |
+| `playback/PlaybackService.kt` | `publishLoudnessFor`: publishes the ReplayGain tag gain (no LUFS) first |
+| `ui/components/AudioPipelineDialog.kt` | loudness row shows the gain when normalisation is off; bit-exact verdict counts any non-zero gain |
+
+Tests: `JmReplayGainTest.trackGainTagScalesTheAudio`, `boostIsHeldToThePeak`.

@@ -471,7 +471,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _lyricsSource.value = null
                     _lyricsChecked.value = true
                     // JM: line-timed lyrics in the file still ask online for word-by-word ones (SCOPE's order).
-                    if (EmbeddedLyrics.isSynced(embedded) && !com.music.bitchord.jmplayer.JmLyricsOrder.lookForWords(embedded)) return@launch
+                    if (EmbeddedLyrics.isSynced(embedded) && (!com.music.bitchord.jmplayer.JmLyricsOrder.lookForWords(embedded) || com.music.bitchord.jmplayer.JmLyricsStore.settled(localUri))) return@launch // JM: or lyrics picked by hand
                     embeddedPlain = embedded
                 }
             }
@@ -649,6 +649,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun showLyricsResult(result: LyricsRepository.Result) {
+        // JM: a source picked by hand is what Embed fetched lyrics writes, whatever its kind (jmplayer/JmLyricsStore.kt).
+        if (selectedLyricsSource == result.source) currentLyricsRequest?.let { r -> viewModelScope.launch { com.music.bitchord.jmplayer.JmLyricsStore.chosen(jmLocalUri, r.title, r.artist, result) } }
         _lyrics.value = result.lines
         _lyricsSource.value = result.source
         _lyricsChecked.value = true

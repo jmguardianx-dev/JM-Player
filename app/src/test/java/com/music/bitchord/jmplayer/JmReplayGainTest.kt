@@ -100,4 +100,29 @@ class JmReplayGainTest {
         assertEquals(-2.5, JmReplayGain.parseNumber("-2,5 dB")!!, 1e-9)
         assertNull(JmReplayGain.parseNumber("loud"))
     }
+
+    /** Tag to sound: a -6 dB track gain read from the comments halves the samples the DSP plays. */
+    @Test
+    fun trackGainTagScalesTheAudio() {
+        val tags = JmReplayGain.parseVorbisComments(vorbis("REPLAYGAIN_TRACK_GAIN=-6.02 dB", "REPLAYGAIN_TRACK_PEAK=0.99"))
+        val mb = (JmReplayGain.gainDbFor(tags, JmReplayGain.Mode.TRACK)!! * 100).let(Math::round).toInt()
+        val linear = Math.pow(10.0, mb / 2000.0).toFloat() // as PlaybackService.loudnessGainFor
+        val frames = 4096
+        val block = com.music.bitchord.playback.audio.AudioBlock(channelCount = 2, capacityFrames = frames)
+        for (i in 0 until frames * 2) block.samples[i] = if (i % 4 < 2) 0.8f else -0.8f
+        block.setFrameCount(frames)
+        com.music.bitchord.playback.LoudnessProcessor().apply {
+            gainFor = { linear }
+            configure(44_100, 2)
+            track("song", null)
+        }.process(block)
+        assertEquals(0.4f, block.samples.take(frames * 2).maxOf { kotlin.math.abs(it) }, 0.01f)
+    }
+
+    /** A positive gain is held to the peak's headroom, so a loud master is not boosted at all. */
+    @Test
+    fun boostIsHeldToThePeak() {
+        val tags = JmReplayGain.parseVorbisComments(vorbis("REPLAYGAIN_TRACK_GAIN=+4.00 dB", "REPLAYGAIN_TRACK_PEAK=1.0"))
+        assertEquals(0.0, JmReplayGain.gainDbFor(tags, JmReplayGain.Mode.TRACK)!!, 0.001)
+    }
 }

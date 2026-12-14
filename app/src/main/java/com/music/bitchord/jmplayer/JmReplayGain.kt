@@ -107,8 +107,11 @@ object JmReplayGain {
         else context.getString(R.string.jm_nerd_rg, db(gain), kind)
     }
 
-    /** Reads the tags of [mediaIds] in the background, once each. */
-    fun prefetch(context: Context, vararg mediaIds: String?) {
+    /**
+     * Reads the tags of [mediaIds] in the background, once each. [onRead] gets each id whose
+     * tags were read (on a background thread), so the pipeline readout can show the gain.
+     */
+    fun prefetch(context: Context, vararg mediaIds: String?, onRead: (String) -> Unit = {}) {
         val app = context.applicationContext
         for (id in mediaIds) {
             if (id.isNullOrBlank() || cache.containsKey(id) || !isLocal(id) || !loading.add(id)) continue
@@ -119,6 +122,7 @@ object JmReplayGain {
                 cache[id] = tags ?: Tags()
                 loading.remove(id)
                 JmNerdHooks.version.value++ // stats for nerds can say the gain now
+                onRead(id)
             }
         }
     }

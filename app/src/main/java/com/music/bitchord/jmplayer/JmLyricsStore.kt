@@ -98,8 +98,26 @@ object JmLyricsStore {
                 return@withContext
             }
             if (old != null && JmLyricsOrder.tier(old) >= found) return@withContext
-            if (found <= rejectedTier(localUri)) return@withContext // rejected before; only a better kind comes back
+            if (found <= rejectedTier(localUri)) return@withContext
+            if (settled(localUri)) return@withContext // picked by hand; only another pick replaces it // rejected before; only a better kind comes back
             val words = if (found == JmLyricsOrder.WORDS) runCatching { result.lines.toEnhancedLrc() }.getOrDefault("") else ""
+            save(Entry(localUri, title, artist, result.source.name, result.lines.toLrc(), words, System.currentTimeMillis(), embedded = false))
+        }
+    }
+
+    /**
+     * The listener picked [result] by hand in the player's lyrics sources: it
+     * becomes the kept copy that Embed writes, whatever its kind and whatever
+     * was kept before (a word-by-word copy that doesn't fit the song gives way
+     * to the line-by-line one they chose). A rejection on record is lifted.
+     */
+    suspend fun chosen(localUri: String?, title: String, artist: String, result: LyricsRepository.Result) {
+        if (localUri == null || result.lines.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            val found = JmLyricsOrder.tier(result.lines)
+            val words = if (found == JmLyricsOrder.WORDS) runCatching { result.lines.toEnhancedLrc() }.getOrDefault("") else ""
+            rejectedFile(localUri)?.delete()
+            chosenFile(localUri)?.writeText(result.source.name)
             save(Entry(localUri, title, artist, result.source.name, result.lines.toLrc(), words, System.currentTimeMillis(), embedded = false))
         }
     }
@@ -161,6 +179,15 @@ object JmLyricsStore {
         file(entry.uri)?.delete()
         forgetInMemory(entry.uri)
     }
+
+    private fun chosenFile(uri: String): File? = dir?.let { File(it, sha1(uri) + ".chosen") }
+
+    /**
+     * The listener picked this song's lyrics by hand: the player keeps to what
+     * the file holds and nothing found online later is kept on its own (Search
+     * all again still looks; a source picked by hand again replaces it).
+     */
+    fun settled(uri: String?): Boolean = uri != null && chosenFile(uri)?.isFile == true
 
     private fun rejectedFile(uri: String): File? = dir?.let { File(it, sha1(uri) + ".rejected") }
 
