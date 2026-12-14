@@ -373,6 +373,9 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             issue = issue,
             items = if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
                 list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
+            } else if (issue == JmHealth.Issue.NO_LYRICS) {
+                // Songs marked instrumental stay here too, with their switch on, so a mark made by mistake is easy to undo.
+                list.filter { JmHealth.Issue.NO_LYRICS in issues[it.path].orEmpty() || (it.lyrics == JmLibraryScan.Lyrics.NONE && it.path in noLyrics) }
             } else {
                 list.filter { issue in issues[it.path].orEmpty() }
             },
@@ -488,9 +491,16 @@ private fun JmIssueList(
         }
     }
 
+    // No lyrics: each song has an Instrumental switch. Songs not marked come first, newest files on top, so new
+    // songs are dealt with first; the order is the one at opening, so a song doesn't jump away when switched.
+    val instrumental = issue == JmHealth.Issue.NO_LYRICS
+    val marks by JmNoLyrics.paths.collectAsStateWithLifecycle()
+    val markedAtOpen = remember { JmNoLyrics.paths.value }
     val shown = remember(items, query) {
-        items.filter { JmHealth.search(it, query) }
-            .sortedWith(compareBy({ it.artist.lowercase() }, { it.album.lowercase() }, { it.title.lowercase() }))
+        items.filter { JmHealth.search(it, query) }.let { found ->
+            if (instrumental) found.sortedWith(compareBy<JmLibraryScan.Item>({ it.path in markedAtOpen }, { -it.modified }, { it.title.lowercase() }))
+            else found.sortedWith(compareBy({ it.artist.lowercase() }, { it.album.lowercase() }, { it.title.lowercase() }))
+        }
     }
     LaunchedEffect(changes) {
         if (changes != startChanges) {
@@ -668,7 +678,7 @@ private fun JmIssueList(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        val others = issues[item.path].orEmpty().filter { it != issue }.sortedBy { it.ordinal }.take(3)
+                        val others = issues[item.path].orEmpty().filter { it != issue && !(instrumental && it == JmHealth.Issue.LYRICS_NOT_NEEDED) }.sortedBy { it.ordinal }.take(3)
                         val q = JmQuality.resultFor(item)
                         if (others.isNotEmpty() || (issue in JmHealth.QUALITY && q != null)) {
                             FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -681,7 +691,14 @@ private fun JmIssueList(
                             }
                         }
                     }
-                    if (!selecting) Chevron()
+                    if (instrumental && !selecting) {
+                        val on = item.path in marks
+                        Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.material3.Switch(checked = on, onCheckedChange = { JmNoLyrics.mark(context.applicationContext, listOf(item.path), it) })
+                            Text(stringResource(R.string.jm_health_instrumental), style = MaterialTheme.typography.labelSmall,
+                                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else if (!selecting) Chevron()
                 }
                 JmDivider(GROUP_INSET + 60.dp)
             }

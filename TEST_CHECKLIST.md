@@ -352,3 +352,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] MP3: ReplayGain scanner measures and Saves; the pipeline readout shows the gain when it plays
 - [ ] Library health counts MP3s (covers, lyrics, tags) after the first scan
 - [ ] Tag editor > Find online: a grid of covers shows, from Apple Music, Deezer, MusicBrainz and YouTube Music (label under each); editing the search changes it; tapping one shows it full size with its size; Cancel leaves the editor's cover as it was; Use this cover shows it in the editor marked new, and only Save writes it
+- [ ] Library health > No lyrics: each song has an Instrumental switch; switching on keeps the song in the list (switch on) and lowers the No lyrics count; switching off brings it back; reopening shows unmarked songs first, newest on top
