@@ -242,6 +242,11 @@
     <string name="jm_tag_cleared">cleared</string>
     <string name="jm_tag_no_cover">No cover</string>
     <string name="jm_tag_cover_pick">Choose image</string>
+    <string name="jm_cover_pick_title">Covers online</string>
+    <string name="jm_cover_search">Search albums and songs</string>
+    <string name="jm_cover_count">%1$d covers found. Tap one to see it full size.</string>
+    <string name="jm_cover_use">Use this cover</string>
+    <string name="jm_cover_tracks">%1$d tracks</string>
     <string name="jm_tag_cover_find">Find online</string>
     <string name="jm_tag_cover_finding">Searching…</string>
     <string name="jm_tag_cover_remove">Remove cover</string>

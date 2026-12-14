@@ -351,3 +351,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] MP3: Embed fetched lyrics and Embed .lrc files work; lyrics show after a replay
 - [ ] MP3: ReplayGain scanner measures and Saves; the pipeline readout shows the gain when it plays
 - [ ] Library health counts MP3s (covers, lyrics, tags) after the first scan
+- [ ] Tag editor > Find online: a grid of covers shows; editing the search changes it; tapping one shows it full size with its size; Cancel leaves the editor's cover as it was; Use this cover shows it in the editor marked new, and only Save writes it

@@ -198,24 +198,25 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                 modifier = Modifier.padding(top = 6.dp))
             FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
-                OutlinedButton(enabled = !finding, onClick = {
-                    finding = true
-                    scope.launch {
-                        val s = songs.first()
-                        val artist = values["ALBUMARTIST"].orEmpty().ifBlank { values["ARTIST"].orEmpty() }.ifBlank { s.artist }
-                        val album = values["ALBUM"].orEmpty().ifBlank { s.albumName.orEmpty() }
-                        val pic = JmCoverFetch.find(artist, album, values["TITLE"].orEmpty().ifBlank { s.title })
-                        finding = false
-                        if (pic == null) Toast.makeText(context, R.string.jm_tag_cover_none_found, Toast.LENGTH_SHORT).show()
-                        else { newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false }
-                    }
-                }) { Text(stringResource(if (finding) R.string.jm_tag_cover_finding else R.string.jm_tag_cover_find)) }
+                // Opens the cover picker: every match to look through, nothing applied until one is chosen.
+                OutlinedButton(onClick = { finding = true }) { Text(stringResource(R.string.jm_tag_cover_find)) }
                 if (currentCover != null || newCover != null) {
                     TextButton(onClick = { removeCover = true; newCover = null; newCoverBitmap = null }) {
                         Text(stringResource(R.string.jm_tag_cover_remove), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
+        }
+        if (finding) {
+            val s = songs.first()
+            val artist = values["ALBUMARTIST"].orEmpty().ifBlank { values["ARTIST"].orEmpty() }.ifBlank { s.artist }
+            val album = values["ALBUM"].orEmpty().ifBlank { s.albumName.orEmpty() }.takeUnless { JmLibraryScan.unknown(it) }
+            JmCoverPicker(
+                query = listOf(artist, album ?: values["TITLE"].orEmpty().ifBlank { s.title }).filter { it.isNotBlank() }.joinToString(" "),
+                artist = artist,
+                onPick = { pic -> newCover = pic; newCoverBitmap = decodeSmall(pic.data); removeCover = false },
+                onDone = { finding = false },
+            )
         }
         HorizontalDivider()
         // Fields scroll on their own below the cover.
