@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.4.1 (14 December 2026)
 
 - MP3s can now be edited like FLACs: the tag editor (fields and cover), Embed lyrics and Embed .lrc files, the lyrics editor, covers found online, Find genre, year and track number, and the ReplayGain scanner's Save all write into MP3s. It uses the ID3 tag the file already has (version 2.3 or 2.4, kept as it is; files with no tag get a 2.3 one), changes only the fields you touched and keeps the rest. Writes go through the same safe flow as FLAC: a copy is written and checked (tag as built, audio byte for byte the same) before it replaces the song.
 - MP3s now show in Library health (covers, lyrics, tags, ReplayGain), Song info shows their tags from the file, and ReplayGain tags in MP3s are used during playback. The first Library health scan after updating reads every MP3 once.
