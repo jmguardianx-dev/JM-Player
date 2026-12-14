@@ -434,3 +434,7 @@ Tag fetcher: `JmGenreFetch.details(title, artist, album, isrc, withLabel)` retur
 ### Next release
 
 No repeats in the queue: new `JmQueueDedupe` (`plan` takes out the other copies of the added songs, never the playing row, and shifts the insert point; `insert` adds them, skipping the playing song). Used by `jmPlayNext` (`JmSelect`), `JmQueueTarget.addToPlaying`, `JmSearchPlay.play` and `JmSavedQueues.append` (skips a song already in that saved queue). Hooks in `MainActivity.kt`'s Add to queue and Play next (`// JM:`, one call each, replacing `addMediaItem`). Test `JmQueueDedupeTest`.
+
+Rule playlists: `Rule` gains `artists`, `bpmFrom`, `bpmTo` (folder, typed artist and years kept for old rules, no longer set). `Tags.bpm` from the BPM tag (`bpmOf`; `JmScanCache` when the file is unchanged, else `JmFlacTags.info`), read only when a rule uses BPM. `options()` lists the library's genres (multi-genre tags split) and artists (`JmArtistSplit.groups`). `JmRuleDialog`: `Pick` (ExposedDropdownMenuBox with chips) for Genre and Artist, BPM Any / Below / Between / Above. Tests in `JmRulePlaylistsTest`.
+
+Playlists tab: `LocalFolder.kt`'s New playlist row and `JmPlaylistRows` now come after the playlist list (`// JM:` item `folder-new-playlist-end`); the top item shows only while there are no playlists.

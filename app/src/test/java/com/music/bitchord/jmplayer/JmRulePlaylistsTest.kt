@@ -35,6 +35,36 @@ class JmRulePlaylistsTest {
         assertEquals(listOf("m1"), ids(JmRulePlaylists.Rule("r", "KJY", artist = "yesudas")))
     }
 
+    @Test fun pickedArtistsMatchJointCredits() {
+        val list = listOf(song("a", "/m/a.flac", artist = "Anirudh"), song("b", "/m/b.flac", artist = "Anirudh, Vijay"),
+            song("c", "/m/c.flac", artist = "Vijay"), song("d", "/m/d.flac", artist = "Anirudhan"))
+        val ids = JmRulePlaylists.build(JmRulePlaylists.Rule("r", "A", artists = listOf("Anirudh")), list, emptyMap()).map { it.videoId }
+        assertEquals(listOf("a", "b"), ids)
+    }
+
+    @Test fun bpmBelowBetweenAbove() {
+        val list = listOf(song("s", "/m/s.flac"), song("m", "/m/m.flac"), song("f", "/m/f.flac"), song("n", "/m/n.flac"))
+        val t = mapOf("/m/s.flac" to JmRulePlaylists.Tags(null, null, 90.0), "/m/m.flac" to JmRulePlaylists.Tags(null, null, 120.0),
+            "/m/f.flac" to JmRulePlaylists.Tags(null, null, 150.0))
+        fun ids(r: JmRulePlaylists.Rule) = JmRulePlaylists.build(r, list, t).map { it.videoId }
+        assertEquals(listOf("s"), ids(JmRulePlaylists.Rule("r", "x", bpmTo = 120)))
+        assertEquals(listOf("m", "s"), ids(JmRulePlaylists.Rule("r", "x", bpmFrom = 90, bpmTo = 120)).sorted())
+        assertEquals(listOf("f"), ids(JmRulePlaylists.Rule("r", "x", bpmFrom = 120)))
+    }
+
+    @Test fun bpmTagsRead() {
+        assertEquals(128.0, JmRulePlaylists.bpmOf("128")!!, 0.0)
+        assertEquals(127.9, JmRulePlaylists.bpmOf(" 127,9 BPM")!!, 0.001)
+        assertEquals(null, JmRulePlaylists.bpmOf("0"))
+        assertEquals(null, JmRulePlaylists.bpmOf("fast"))
+    }
+
+    @Test fun pickerOptionsSplitGenres() {
+        val (genres, artists) = JmRulePlaylists.options(songs, tags.values + JmRulePlaylists.Tags("pop", null))
+        assertEquals(listOf("Malayalam", "Pop"), genres)
+        assertEquals(listOf("A", "K. J. Yesudas", "Vineeth"), artists)
+    }
+
     @Test fun relinkFindsMovedSongsOnly() {
         val old = song("old", "/storage/emulated/0/Download/Song One.flac", title = "Song One").copy(localUri = "content://old")
         val stay = song("p1", "/storage/emulated/0/Music/Phonk/a.flac")

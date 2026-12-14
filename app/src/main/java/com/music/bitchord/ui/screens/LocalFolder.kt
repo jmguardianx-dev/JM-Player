@@ -284,7 +284,8 @@ internal fun LazyListScope.localFolderItems(
 
     // Ahead of the list rather than in the top bar: making a playlist is the
     // one thing this tab is for before there is anything on it.
-    if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank()) {
+    // JM: only while there are none; with playlists, these tools go under the list
+    if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank() && groups.isEmpty()) {
         folder.onCreatePlaylist?.let { create ->
             item(key = "folder-new-playlist") {
                 NewPlaylistRow(palette, onClick = create)
@@ -404,6 +405,14 @@ internal fun LazyListScope.localFolderItems(
                 )
                 FolderDivider(palette)
             }
+        }
+    }
+    // JM: playlists first, then New playlist and the other making tools
+    if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank()) folder.onCreatePlaylist?.let { create ->
+        item(key = "folder-new-playlist-end") {
+            Spacer(Modifier.height(12.dp))
+            NewPlaylistRow(palette, onClick = create)
+            com.music.bitchord.jmplayer.JmPlaylistRows(palette, PAGE_GUTTER)
         }
     }
 }
