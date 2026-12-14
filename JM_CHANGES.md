@@ -416,3 +416,7 @@ Tab fade: new `JmThemeFade`. `scheme()` animates every `ColorScheme` colour (340
 Motion art own release: `JmMotionFinder.Elsewhere` gains `own` and `saveFailed`; `remember` leaves the tagged release out of `releases`; `others()` and `ownWaiting()` (also filter older notes that named the album itself) used by `JmMotionScreens`. `saveOwn` (exact-name tagged release only) calls new `JmMotionArt.saveAlbum` from `lookupFor`, `lookAll` and `refreshAll`. Album page Why line: saved, saving, or failed. Strings `jm_motion_state_own`, `jm_motion_why_tagged_saved`, `jm_motion_why_tagged_failed`. No hooks in BitChord files. `hasMotion()` puts own-release albums in the With tab and counts.
 
 Artwork All tab: `JmHealthScreen` `IssueTab(SMALL_COVER, ALL_COVERS)` lists every song; label `jm_health_all_covers`, count is the library size.
+
+### Next release
+
+Tab slide: `JmThemeFade` removed and its `Theme.kt` hook taken out (BitChord's line restored). New `JmTabSlide.transition(instant, from, to)`: Queues and Library slide horizontally (320 ms) in the tab's direction; Library and Show all still swap outright. Hook in `MainActivity.kt`'s tab `transitionSpec` (`// JM:`).

@@ -3070,7 +3070,7 @@ private fun BitChordApp(
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                             (target.isShowAll() && initial == libraryTab)
                         if (tabSwap || libraryShowAllSwap) {
-                            com.music.bitchord.jmplayer.JmThemeFade.tabSwap(libraryShowAllSwap) // JM: tabs fade with the theme
+                            com.music.bitchord.jmplayer.JmTabSlide.transition(libraryShowAllSwap, initial, target) // JM: tabs slide like a pager
                         } else {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
