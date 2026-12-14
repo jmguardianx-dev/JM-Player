@@ -277,6 +277,7 @@
     <string name="jm_health_group_tags">Tags</string>
     <string name="jm_health_group_none">Nothing missing</string>
     <string name="jm_health_under_px">Under %1$d px</string>
+    <string name="jm_health_all_covers">All</string>
     <string name="jm_health_cover_optional">Optional: not counted in the health score</string>
     <string name="jm_health_small_cover_n">Cover under %1$d px</string>
     <string name="jm_health_px">%1$d px</string>

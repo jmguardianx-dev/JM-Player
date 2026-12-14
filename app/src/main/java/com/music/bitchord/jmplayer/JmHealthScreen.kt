@@ -106,6 +106,9 @@ private val sections = listOf(
 /** One tab of a grouped page: a check, and for covers the size it looks below. */
 private data class IssueTab(val issue: JmHealth.Issue, val coverMin: Int? = null)
 
+/** The Artwork page's All tab: every song, whatever its cover. Carried as a cover size no cover reaches. */
+private const val ALL_COVERS = Int.MAX_VALUE
+
 /** Sections shown as one row whose page has a tab for each check (counts on the tabs, empty ones too). */
 private val groupedSections = setOf(R.string.jm_health_sec_art, R.string.jm_health_sec_tags)
 
@@ -270,7 +273,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                     if (header in groupedSections) {
                         // One row; the page behind it has a tab per check, each with its count.
                         val tabs = if (header == R.string.jm_health_sec_art) {
-                            listOf(IssueTab(JmHealth.Issue.NO_COVER), IssueTab(JmHealth.Issue.SMALL_COVER, coverMin), IssueTab(JmHealth.Issue.SMALL_COVER, coverSizes.last()))
+                            listOf(IssueTab(JmHealth.Issue.NO_COVER), IssueTab(JmHealth.Issue.SMALL_COVER, coverMin), IssueTab(JmHealth.Issue.SMALL_COVER, coverSizes.last()), IssueTab(JmHealth.Issue.SMALL_COVER, ALL_COVERS))
                         } else list2.map { IssueTab(it) }
                         val scored = list.count { item -> issues[item.path].orEmpty().any { it in list2 } }
                         val look = jmIssueLooks.getValue(list2.first())
@@ -394,7 +397,9 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     open?.let { issue ->
         JmIssueList(
             issue = issue,
-            items = if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
+            items = if (issue == JmHealth.Issue.SMALL_COVER && coverView == ALL_COVERS) {
+                list
+            } else if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
                 list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
             } else if (issue == JmHealth.Issue.NO_LYRICS) {
                 // Songs marked instrumental stay here too, with their switch on, so a mark made by mistake is easy to undo.
@@ -426,11 +431,13 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
 /** A grouped page's tab label: the check's name, or "Under 1000 px" for a cover size. */
 @Composable
 private fun tabLabel(t: IssueTab): String =
-    if (t.coverMin != null) stringResource(R.string.jm_health_under_px, t.coverMin) else stringResource(jmIssueLooks.getValue(t.issue).label)
+    if (t.coverMin == ALL_COVERS) stringResource(R.string.jm_health_all_covers)
+    else if (t.coverMin != null) stringResource(R.string.jm_health_under_px, t.coverMin) else stringResource(jmIssueLooks.getValue(t.issue).label)
 
 /** How many songs a tab holds. */
 private fun tabCount(t: IssueTab, list: List<JmLibraryScan.Item>, counts: Map<JmHealth.Issue, Int>, scoreMin: Int): Int =
-    if (t.coverMin != null && t.coverMin != scoreMin) list.count { item -> item.info?.cover?.let { minOf(it.first, it.second) < t.coverMin } == true }
+    if (t.coverMin == ALL_COVERS) list.size
+    else if (t.coverMin != null && t.coverMin != scoreMin) list.count { item -> item.info?.cover?.let { minOf(it.first, it.second) < t.coverMin } == true }
     else counts[t.issue] ?: 0
 
 /** One check: its tile, its name, and how many songs it finds (a green "None" when it finds nothing). */
