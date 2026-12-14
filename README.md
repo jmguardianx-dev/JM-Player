@@ -259,8 +259,8 @@ The app ID is `com.jmplayer.app`, so it installs next to BitChord without touchi
 
 | Version | Highlights |
 | --- | --- |
-| 1.4.3 | Genre check against Apple Music, multi-genre tags, album-wide covers, background Download for offline |
 | 1.4.4 | Tag fetcher: genres, dates, track and disc numbers, composer, label and ISRC from Apple Music; Fill button in the tag editor |
+| 1.4.3 | Genre check against Apple Music, multi-genre tags, album-wide covers, background Download for offline |
 | 1.4.2 | Smoother tab switch, motion art own-release fix, Artwork All tab |
 | 1.4.1 | MP3 tag editing, cover picker with 4 sources, Instrumental switch, lyrics in the tag editor, one-tap ReplayGain |
 | 1.4.0 | Single network gate and Network activity page, artist photos, tab search |
