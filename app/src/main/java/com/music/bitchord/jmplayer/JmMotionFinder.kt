@@ -273,7 +273,23 @@ object JmMotionFinder {
     )
 
     suspend fun lookupFor(album: JmMotionAlbums.Album): Lookup = withContext(Dispatchers.IO) {
-        lookup(album.searchTitle, album.artist, album.album, album.isrc).also { remember(album.key, it) }
+        lookup(album.searchTitle, album.artist, album.album, album.isrc).also { l ->
+            remember(album.key, l, saveOwn(album, l))
+        }
+    }
+
+    /**
+     * When the look found motion art on the album's own release and the store
+     * has none, saves that clip (the player's search can miss a release the
+     * look finds). Null when there was nothing to save, else whether it saved.
+     */
+    private suspend fun saveOwn(album: JmMotionAlbums.Album, l: Lookup): Boolean? {
+        val name = album.album ?: return null
+        // Only the release with exactly the album's name: a closest stand-in could be another album.
+        val own = ownRelease(l, name) ?: return null
+        val motion = own.motion ?: return null
+        if (album.hasClip || !JmOnline.allowed()) return null
+        return runCatching { JmMotionArt.saveAlbum(name, album.artist, motion) }.getOrDefault(false)
     }
 
     // ---- Look in other releases (search only) ----
@@ -285,7 +301,34 @@ object JmMotionFinder {
 
     /** What the last look found for one album: the releases with motion art. */
     @Serializable
-    data class Elsewhere(val releases: List<String> = emptyList(), val checked: Long = 0)
+    data class Elsewhere(
+        val releases: List<String> = emptyList(),
+        val checked: Long = 0,
+        /** The album's own release (the one its tag names) has motion art. */
+        val own: Boolean = false,
+        /** That clip was found but couldn't be saved on the phone. */
+        val saveFailed: Boolean = false,
+    )
+
+    /**
+     * Other releases with motion art for [album], leaving out its own release:
+     * notes made before 1.4.2 listed it too, so "Blue" showed as on "Blue".
+     */
+    fun others(album: JmMotionAlbums.Album, e: Elsewhere?): List<String> {
+        if (album.hasClip || e == null) return emptyList()
+        val own = album.album?.normalizeForMatch()
+        return e.releases.filterNot { own != null && it.normalizeForMatch() == own }
+    }
+
+    private fun ownRelease(l: Lookup, album: String): Release? =
+        l.tagged?.takeIf { it.name.normalizeForMatch() == album.normalizeForMatch() }
+
+    /** Whether [album]'s own release has motion art that isn't on the phone yet. */
+    fun ownWaiting(album: JmMotionAlbums.Album, e: Elsewhere?): Boolean {
+        if (album.hasClip || e == null) return false
+        val own = album.album?.normalizeForMatch() ?: return false
+        return e.own || e.releases.any { it.normalizeForMatch() == own }
+    }
 
     enum class Run { LOOK, REFRESH }
 
@@ -377,10 +420,13 @@ object JmMotionFinder {
             .getOrDefault(emptyMap()).mapValues { it.value.toSet() }
     }
 
-    private fun remember(key: String, l: Lookup) {
+    private fun remember(key: String, l: Lookup, saved: Boolean? = null) {
         if (!l.reached) return
-        val names = l.withMotion.filterNot { isUnlinked(key, it) }.map { it.name }
-        _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis()))
+        // The album's own release isn't "elsewhere": it's what the player shows.
+        val names = l.withMotion.filterNot { it.tagged || isUnlinked(key, it) }.map { it.name }
+        // The key starts with the album's name as matched (see JmMotionArt.albumKey).
+        val own = l.tagged?.takeIf { it.motion != null && !key.startsWith("song:") && it.name.normalizeForMatch() == key.substringBefore('|') } != null
+        _found.value = _found.value + (key to Elsewhere(names, System.currentTimeMillis(), own = own, saveFailed = own && saved == false))
         save()
     }
 
@@ -408,7 +454,7 @@ object JmMotionFinder {
                 if (!isActive || !JmOnline.allowed()) return@forEachIndexed
                 _progress.value = Progress(Run.LOOK, i, albums.size, hits, a.title)
                 val l = runCatching { lookup(a.searchTitle, a.artist, a.album, a.isrc) }.getOrNull() ?: return@forEachIndexed
-                remember(a.key, l)
+                remember(a.key, l, saveOwn(a, l))
                 if (l.withMotion.isNotEmpty()) hits++
             }
             finish(Progress(Run.LOOK, albums.size, albums.size, hits, null))
@@ -444,7 +490,12 @@ object JmMotionFinder {
                     _progress.value = Progress(Run.REFRESH, i, todo.size, hits, a.title)
                     val song = a.songs.firstOrNull { it.song.title == a.searchTitle }?.song ?: a.songs.first().song
                     runCatching { JmMotionArt.refresh(song, force = true) }
-                    val now = JmMotionAlbums.group(a.songs, JmMotionArt.index.value).firstOrNull()
+                    var now = JmMotionAlbums.group(a.songs, JmMotionArt.index.value).firstOrNull()
+                    // The look found a clip on the album's own release that the player's search missed: save that one.
+                    if (now?.hasClip != true && ownWaiting(a, _found.value[a.key])) {
+                        runCatching { lookupFor(a) }
+                        now = JmMotionAlbums.group(a.songs, JmMotionArt.index.value).firstOrNull()
+                    }
                     if (now?.hasClip == true) hits++
                 }
             }

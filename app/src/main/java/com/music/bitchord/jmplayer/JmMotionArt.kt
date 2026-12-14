@@ -356,6 +356,25 @@ object JmMotionArt {
         }
     }
 
+    /**
+     * Saves [found] as [album]'s clip: the finder's look found it on the
+     * album's own release (the one its tag names), where the player's search
+     * hadn't. True when the clip is on the phone afterwards.
+     */
+    suspend fun saveAlbum(album: String, artist: String, found: CanvasArtwork): Boolean = withContext(Dispatchers.IO) {
+        val c = app ?: return@withContext false
+        lock.withLock {
+            val key = albumKey(album, artist) ?: return@withLock false
+            val prior = _index.value.albums[key]
+            if (hasFile(prior)) return@withLock true
+            val clip = store(c, prior, found, "$album - $artist")
+            put(albums = mapOf(key to clip))
+            if (prior?.file != clip.file) dropIfUnused(prior?.file)
+            save(c)
+            hasFile(clip)
+        }
+    }
+
     /** Checks [song]'s album and the song itself when due (or always with [force]). */
     suspend fun refresh(song: Song, force: Boolean = false) = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext

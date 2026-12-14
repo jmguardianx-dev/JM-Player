@@ -5,6 +5,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 ## Next release
 
 - Switching between Queues and Library is smoother. The new page fades in over about a third of a second instead of appearing in one frame, and the app's colours (dark on Queues, your theme on Library) fade across with it instead of flipping at once. Changing the theme in Settings fades the same way.
+- Library health > Motion art: an album no longer shows as having motion art "elsewhere" on its own release ("Blue" on "Blue"). When the look finds motion art on the album's own release and the phone hasn't saved it (the player's own search can miss it), the clip is now saved straight away, when the album's page opens, during Look in other releases or on Refresh. Until then the album shows "On this release, not saved", and if saving fails its page says so. Albums with a genuine other release keep the Elsewhere tab.
 
 ## 1.4.1 (14 December 2026)
 

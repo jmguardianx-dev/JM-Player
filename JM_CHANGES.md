@@ -412,3 +412,5 @@ Instrumental in the file: `JmNoLyrics.set` marks in the app and writes INSTRUMEN
 ### 1.4.2 (next release)
 
 Tab fade: new `JmThemeFade`. `scheme()` animates every `ColorScheme` colour (340 ms); hook in `ui/theme/Theme.kt` `BitChordTheme` (`// JM:`). `tabSwap(instant)` is the tab-to-tab page transition in `BitChordApp`'s `AnimatedContent` (fade in 340 ms with a 0.985 scale settle, fade out 200 ms); Library to its Show all grid stays an outright swap. Hook replaces `EnterTransition.None togetherWith ExitTransition.None` in `MainActivity.kt` (`// JM:`).
+
+Motion art own release: `JmMotionFinder.Elsewhere` gains `own` and `saveFailed`; `remember` leaves the tagged release out of `releases`; `others()` and `ownWaiting()` (also filter older notes that named the album itself) used by `JmMotionScreens`. `saveOwn` (exact-name tagged release only) calls new `JmMotionArt.saveAlbum` from `lookupFor`, `lookAll` and `refreshAll`. Album page Why line: saved, saving, or failed. Strings `jm_motion_state_own`, `jm_motion_why_tagged_saved`, `jm_motion_why_tagged_failed`. No hooks in BitChord files.

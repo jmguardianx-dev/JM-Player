@@ -80,7 +80,7 @@ internal fun JmMotionSection(items: List<JmLibraryScan.Item>) {
     val all = albums.orEmpty()
     val with = all.count { it.hasClip }
     val missing = all.filter { !it.hasClip }
-    val elsewhere = missing.count { found[it.key]?.releases?.isNotEmpty() == true }
+    val elsewhere = missing.count { JmMotionFinder.others(it, found[it.key]).isNotEmpty() }
     // Looked through already: left out of the next look, which Refresh or an album's page updates.
     val toLook = missing.filter { it.key !in found }
 
@@ -146,7 +146,7 @@ private fun JmMotionList(
     var tab by remember { mutableStateOf(startTab) }
     var query by remember { mutableStateOf("") }
     var open by remember { mutableStateOf<String?>(null) }
-    fun others(a: JmMotionAlbums.Album) = if (a.hasClip) emptyList() else found[a.key]?.releases.orEmpty()
+    fun others(a: JmMotionAlbums.Album) = JmMotionFinder.others(a, found[a.key])
     val online by JmOnline.enabled.collectAsStateWithLifecycle()
     val last by JmMotionFinder.last.collectAsStateWithLifecycle()
     val withCount = albums.count { it.hasClip }
@@ -248,7 +248,7 @@ private fun JmMotionList(
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        val look = lookOf(a.state)
+                        val look = if (JmMotionFinder.ownWaiting(a, found[a.key])) StateLook(R.string.jm_motion_state_own, JmTint.Blue) else lookOf(a.state)
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             JmPill(stringResource(look.label), look.tint)
                             if (others(a).isNotEmpty()) JmPill(stringResource(R.string.jm_motion_pill_elsewhere), JmTint.Teal, strong = true)
@@ -367,7 +367,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                         }
                         l == null -> WhyRow(SfIcons.Wifi, JmTint.Gray, stringResource(R.string.jm_motion_wifi))
                         !l.reached -> WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_unreachable))
-                        else -> WhyLines(album, l.copy(releases = l.releases.filterNot { JmMotionFinder.releaseKey(it) in unlinked }))
+                        else -> WhyLines(album, state, l.copy(releases = l.releases.filterNot { JmMotionFinder.releaseKey(it) in unlinked }))
                     }
                 }
                 lookup?.takeIf { it.reached }?.let { l ->
@@ -474,7 +474,8 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
 
 /** The plain-words reason, one line per fact (option 1 of the motion art plan). */
 @Composable
-private fun WhyLines(album: JmMotionAlbums.Album, l: JmMotionFinder.Lookup) {
+private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, l: JmMotionFinder.Lookup) {
+    val found by JmMotionFinder.found.collectAsStateWithLifecycle()
     val tagged = l.tagged
     val others = l.withMotion.filter { it !== tagged }
     val lines = buildList {
@@ -482,6 +483,8 @@ private fun WhyLines(album: JmMotionAlbums.Album, l: JmMotionFinder.Lookup) {
             album.album == null -> add(Triple(SfIcons.LocalOffer, JmTint.Gray, stringResource(R.string.jm_motion_why_no_tag)))
             tagged == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_not_found, album.album, album.artist)))
             tagged.motion == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_tagged_none, tagged.name)))
+            state == JmMotionAlbums.State.HAS -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_tagged_saved, tagged.name)))
+            found[album.key]?.saveFailed == true -> add(Triple(SfIcons.Animation, JmTint.Orange, stringResource(R.string.jm_motion_why_tagged_failed, tagged.name)))
             else -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_tagged_has, tagged.name)))
         }
         if (others.isNotEmpty()) {
