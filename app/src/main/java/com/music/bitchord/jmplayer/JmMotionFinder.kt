@@ -315,10 +315,13 @@ object JmMotionFinder {
      * notes made before 1.4.2 listed it too, so "Blue" showed as on "Blue".
      */
     fun others(album: JmMotionAlbums.Album, e: Elsewhere?): List<String> {
-        if (album.hasClip || e == null) return emptyList()
+        if (album.hasClip || e == null || ownWaiting(album, e)) return emptyList()
         val own = album.album?.normalizeForMatch()
         return e.releases.filterNot { own != null && it.normalizeForMatch() == own }
     }
+
+    /** With tab: a clip on the phone, or motion art on the album's own release still to be saved. */
+    fun hasMotion(album: JmMotionAlbums.Album, e: Elsewhere?): Boolean = album.hasClip || ownWaiting(album, e)
 
     private fun ownRelease(l: Lookup, album: String): Release? =
         l.tagged?.takeIf { it.name.normalizeForMatch() == album.normalizeForMatch() }

@@ -78,8 +78,9 @@ internal fun JmMotionSection(items: List<JmLibraryScan.Item>) {
     var list by remember { mutableStateOf<Int?>(null) }
 
     val all = albums.orEmpty()
-    val with = all.count { it.hasClip }
-    val missing = all.filter { !it.hasClip }
+    // An album whose own release has motion art counts as With, saved yet or not.
+    val with = all.count { JmMotionFinder.hasMotion(it, found[it.key]) }
+    val missing = all.filter { !JmMotionFinder.hasMotion(it, found[it.key]) }
     val elsewhere = missing.count { JmMotionFinder.others(it, found[it.key]).isNotEmpty() }
     // Looked through already: left out of the next look, which Refresh or an album's page updates.
     val toLook = missing.filter { it.key !in found }
@@ -149,17 +150,18 @@ private fun JmMotionList(
     fun others(a: JmMotionAlbums.Album) = JmMotionFinder.others(a, found[a.key])
     val online by JmOnline.enabled.collectAsStateWithLifecycle()
     val last by JmMotionFinder.last.collectAsStateWithLifecycle()
-    val withCount = albums.count { it.hasClip }
+    fun has(a: JmMotionAlbums.Album) = JmMotionFinder.hasMotion(a, found[a.key])
+    val withCount = albums.count { has(it) }
     val withoutCount = albums.size - withCount
     val elsewhereCount = albums.count { others(it).isNotEmpty() }
     // Looked through already: left out of the next look, which Refresh or an album's page updates.
-    val toLook = albums.filter { !it.hasClip && it.key !in found }
+    val toLook = albums.filter { !has(it) && it.key !in found }
     val shown = remember(albums, found, tab, query) {
         albums.filter {
             when (tab) {
-                TAB_WITHOUT -> !it.hasClip
+                TAB_WITHOUT -> !has(it)
                 TAB_ELSEWHERE -> others(it).isNotEmpty()
-                else -> it.hasClip
+                else -> has(it)
             }
         }
             .filter { query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) }
