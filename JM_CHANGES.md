@@ -422,3 +422,5 @@ Artwork All tab: `JmHealthScreen` `IssueTab(SMALL_COVER, ALL_COVERS)` lists ever
 Tab slide: `JmThemeFade` removed and its `Theme.kt` hook taken out (BitChord's line restored). New `JmTabSlide.transition(instant, from, to)`: Queues and Library slide horizontally (320 ms) in the tab's direction; Library and Show all still swap outright. Hook in `MainActivity.kt`'s tab `transitionSpec` (`// JM:`).
 
 Download for offline in the background: new `JmArtworkService` (foreground, dataSync, partial wake lock and Wi-Fi lock while running, notification with Stop), declared in `AndroidManifest.xml` (`<!-- JM: -->`); started from `JmArtwork.start`. `JmArtwork.Progress.waiting`; `ok()` waits up to 3 minutes for Wi-Fi. Strings `jm_offline_notif_*`, `jm_offline_waiting`.
+
+Album-wide cover: new `JmAlbumCover` (`pixels`, `siblings`: same ALBUM, same ALBUMARTIST else same folder, cover missing or smaller, writable). `JmTagEditor.save` writes a cover-only `Edit` to them after a single-song save with a new cover; a line under the cover shows the count first. Plurals `jm_tag_cover_album_too`, `jm_tag_cover_album_also`.

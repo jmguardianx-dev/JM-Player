@@ -252,6 +252,14 @@
     <string name="jm_tag_cover_remove">Remove cover</string>
     <string name="jm_tag_cover_removed">Cover will be removed</string>
     <string name="jm_tag_cover_new">new cover</string>
+    <plurals name="jm_tag_cover_album_too">
+        <item quantity="one">The new cover also went to %1$d other song of this album</item>
+        <item quantity="other">The new cover also went to %1$d other songs of this album</item>
+    </plurals>
+    <plurals name="jm_tag_cover_album_also">
+        <item quantity="one">Save also puts it on %1$d other song of this album with a smaller or no cover</item>
+        <item quantity="other">Save also puts it on %1$d other songs of this album with a smaller or no cover</item>
+    </plurals>
     <string name="jm_tag_cover_bad">That file isn\'t an image</string>
     <string name="jm_tag_cover_none_found">No cover found online</string>
     <string name="jm_tag_skipped">%1$d songs aren\'t FLAC or MP3 and are left out.</string>

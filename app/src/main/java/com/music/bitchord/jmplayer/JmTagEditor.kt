@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -161,13 +163,28 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
         if (!JmTools.canWrite()) return
         scope.launch {
             val tally = IntArray(JmTagWriter.Outcome.entries.size)
+            // A new cover for one song also goes to the album's other songs whose cover is missing or smaller.
+            val cover = e.cover
+            val albumMates = if (list.size == 1 && cover != null) withContext(Dispatchers.IO) {
+                JmAlbumCover.siblings(list.first(), JmAlbumCover.pixels(cover), JmLibraryScan.items.value.orEmpty())
+            } else emptyList()
+            val total = list.size + albumMates.size
             list.forEachIndexed { i, path ->
-                progress = i to list.size
+                progress = i to total
                 tally[JmTagWriter.write(context.applicationContext, path, e).ordinal]++
             }
+            var mates = 0
+            albumMates.forEachIndexed { i, path ->
+                progress = list.size + i to total
+                val out = JmTagWriter.write(context.applicationContext, path, JmFlacTags.Edit(cover = cover))
+                if (out == JmTagWriter.Outcome.SAVED || out == JmTagWriter.Outcome.LATER) mates++
+            }
             progress = null
-            if (list.size == 1) JmTools.toast(context, JmTagWriter.Outcome.entries[tally.indexOfFirst { it > 0 }])
-            else report(context, tally)
+            if (list.size == 1) {
+                JmTools.toast(context, JmTagWriter.Outcome.entries[tally.indexOfFirst { it > 0 }])
+                if (mates > 0) android.widget.Toast.makeText(context,
+                    context.resources.getQuantityString(R.plurals.jm_tag_cover_album_too, mates, mates), android.widget.Toast.LENGTH_LONG).show()
+            } else report(context, tally)
             onDone()
         }
     }
@@ -207,6 +224,17 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             }
             if (size.isNotEmpty()) Text(size, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp))
+            // One song with a new cover: say how many of its album's songs get it too (missing or smaller cover).
+            val mateCount by produceState(0, newCover, paths) {
+                val c = newCover
+                val p = paths?.singleOrNull()
+                value = if (many || c == null || p == null) 0 else withContext(Dispatchers.IO) {
+                    JmAlbumCover.siblings(p, JmAlbumCover.pixels(c), JmLibraryScan.items.value.orEmpty()).size
+                }
+            }
+            if (mateCount > 0) Text(pluralStringResource(R.plurals.jm_tag_cover_album_also, mateCount, mateCount),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
             FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
                 // Opens the cover picker: every match to look through, nothing applied until one is chosen.
