@@ -108,6 +108,10 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var confirm by remember { mutableStateOf(false) }
     val many = songs.size > 1
+    // The lyrics in the file, for one song: editable as text at the end of the fields.
+    var lyrics by remember { mutableStateOf("") }
+    var lyricsTouched by remember { mutableStateOf(false) }
+    var hadWords by remember { mutableStateOf(false) }
 
     LaunchedEffect(songs) {
         withContext(Dispatchers.IO) {
@@ -118,6 +122,11 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                 val common = JmTagFields.common(infos.map { it?.get(f.key) })
                 values[f.key] = common.orEmpty()
                 mixed[f.key] = common == null
+            }
+            if (!many) infos.firstOrNull()?.let { info ->
+                val words = info.get(com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD)
+                hadWords = words != null
+                lyrics = (info.get("LYRICS") ?: info.get("UNSYNCEDLYRICS") ?: words).orEmpty()
             }
             val firstCover = flacs.firstOrNull()?.let { JmFlacTags.read(File(it))?.cover }
             currentCover = firstCover?.let { decodeSmall(it.data) }
@@ -138,7 +147,9 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     }
 
     fun edit(): JmFlacTags.Edit = JmFlacTags.Edit(
-        set = JmTagFields.all.filter { touched[it.key] == true }.associate { it.key to values[it.key].orEmpty().trim().ifBlank { null } },
+        set = JmTagFields.all.filter { touched[it.key] == true }.associate { it.key to values[it.key].orEmpty().trim().ifBlank { null } } +
+            // Edited lyrics replace the file's (LYRICS and UNSYNCEDLYRICS); word timing no longer matches them, so it goes. Empty removes them.
+            (if (!many && lyricsTouched) JmFlacTags.lyricsFields(lyrics.trim().ifBlank { null }, null) else emptyMap()),
         cover = newCover,
         removeCover = removeCover,
     )
@@ -232,6 +243,20 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                     keyboardOptions = if (f.number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 )
+            }
+            if (!many) {
+                OutlinedTextField(
+                    value = lyrics,
+                    onValueChange = { lyrics = it; lyricsTouched = true },
+                    label = { Text(stringResource(R.string.jm_tag_lyrics)) },
+                    placeholder = { Text(stringResource(R.string.jm_tag_lyrics_hint)) },
+                    minLines = 6,
+                    maxLines = 18,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+                if (hadWords) Text(stringResource(R.string.jm_tag_lyrics_words), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(stringResource(R.string.jm_tag_writes_file), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))

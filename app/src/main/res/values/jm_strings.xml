@@ -255,6 +255,9 @@
     <string name="jm_tag_cover_bad">That file isn\'t an image</string>
     <string name="jm_tag_cover_none_found">No cover found online</string>
     <string name="jm_tag_skipped">%1$d songs aren\'t FLAC or MP3 and are left out.</string>
+    <string name="jm_tag_lyrics">Lyrics</string>
+    <string name="jm_tag_lyrics_hint">Plain text, or timed lines like [01:23.45] Words</string>
+    <string name="jm_tag_lyrics_words">This song also has word-by-word timing. Saving edited lyrics removes it, since it would no longer match; leave the box as it is to keep it.</string>
     <string name="jm_tag_writes_file">Changes are written into the song file itself, so other players see them too.</string>
     <string name="jm_tag_confirm_title">Change %1$d songs?</string>
     <string name="jm_tag_nothing">Nothing was changed.</string>
