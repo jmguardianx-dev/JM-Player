@@ -267,7 +267,7 @@ object JmHealth {
             if (item.song.trackNumber == null) out += Issue.NO_TRACK
             return out
         }
-        if (JmNoLyrics.has(item.path)) {
+        if (JmNoLyrics.isMarked(item)) {
             out += Issue.LYRICS_NOT_NEEDED
         } else when (item.lyrics) {
             JmLibraryScan.Lyrics.NONE -> out += Issue.NO_LYRICS

@@ -398,7 +398,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                 list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
             } else if (issue == JmHealth.Issue.NO_LYRICS) {
                 // Songs marked instrumental stay here too, with their switch on, so a mark made by mistake is easy to undo.
-                list.filter { JmHealth.Issue.NO_LYRICS in issues[it.path].orEmpty() || (it.lyrics == JmLibraryScan.Lyrics.NONE && it.path in noLyrics) }
+                list.filter { JmHealth.Issue.NO_LYRICS in issues[it.path].orEmpty() || (it.lyrics == JmLibraryScan.Lyrics.NONE && (it.path in noLyrics || JmNoLyrics.tagged(it))) }
             } else {
                 list.filter { issue in issues[it.path].orEmpty() }
             },
@@ -535,7 +535,9 @@ private fun JmIssueList(
     // songs are dealt with first; the order is the one at opening, so a song doesn't jump away when switched.
     val instrumental = issue == JmHealth.Issue.NO_LYRICS
     val marks by JmNoLyrics.paths.collectAsStateWithLifecycle()
-    val markedAtOpen = remember { JmNoLyrics.paths.value }
+    val markedAtOpen = remember { items.filter(JmNoLyrics::isMarked).map { it.path }.toSet() }
+    // A switch shows its new place at once; the file is written in the background.
+    val switched = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     val shown = remember(items, query) {
         items.filter { JmHealth.search(it, query) }.let { found ->
             if (instrumental) found.sortedWith(compareBy<JmLibraryScan.Item>({ it.path in markedAtOpen }, { -it.modified }, { it.title.lowercase() }))
@@ -583,7 +585,7 @@ private fun JmIssueList(
                                 stringResource(if (on) R.string.jm_health_mark_not_needed else R.string.jm_health_mark_needed),
                                 enabled = true,
                             ) {
-                                JmNoLyrics.mark(context.applicationContext, picked.map { it.path }, on)
+                                JmNoLyrics.set(context.applicationContext, picked, on)
                                 selected = emptySet()
                                 selecting = false
                             }
@@ -738,9 +740,9 @@ private fun JmIssueList(
                         }
                     }
                     if (instrumental && !selecting) {
-                        val on = item.path in marks
+                        val on = switched[item.path] ?: (item.path in marks || JmNoLyrics.tagged(item))
                         Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            androidx.compose.material3.Switch(checked = on, onCheckedChange = { JmNoLyrics.mark(context.applicationContext, listOf(item.path), it) })
+                            androidx.compose.material3.Switch(checked = on, onCheckedChange = { switched[item.path] = it; JmNoLyrics.set(context.applicationContext, listOf(item), it) })
                             Text(stringResource(R.string.jm_health_instrumental), style = MaterialTheme.typography.labelSmall,
                                 color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
