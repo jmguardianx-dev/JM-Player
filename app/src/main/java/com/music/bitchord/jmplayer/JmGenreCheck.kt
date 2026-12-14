@@ -47,7 +47,24 @@ object JmGenreCheck {
         /** Other sources' genres, asked for only when Apple Music has none. */
         val others: List<Suggestion> = emptyList(),
         val checked: Long = 0,
+        /** Each song's other tags from Apple Music (year, track and disc number, composer, label, ISRC), by path. */
+        val songs: Map<String, Map<String, String>> = emptyMap(),
+        /** [VERSION] of the check that made this; older ones (genres only) are checked again. */
+        val version: Int = 0,
     )
+
+    /** Tags the fetcher fills when a song has them empty (genre is chosen separately). */
+    val FILL_KEYS = listOf("DATE", "TRACKNUMBER", "DISCNUMBER", "COMPOSER", "LABEL", "ISRC")
+    const val VERSION = 2
+
+    /** What [r] would fill in [album]'s songs: path to the empty fields Apple Music has a value for. */
+    fun fills(album: Album, r: Result?): Map<String, Map<String, String>> {
+        r ?: return emptyMap()
+        return album.songs.mapNotNull { item ->
+            val found = r.songs[item.path].orEmpty().filterKeys { it in FILL_KEYS && item.info?.get(it).isNullOrBlank() }
+            if (found.isEmpty()) null else item.path to found
+        }.toMap()
+    }
 
     /** One album of the library (or one song with no album tag). */
     data class Album(val key: String, val title: String, val artist: String, val songs: List<JmLibraryScan.Item>) {
@@ -97,7 +114,7 @@ object JmGenreCheck {
     fun run(context: Context, albums: List<Album>, again: Boolean = false) {
         if (running()) return
         load(context)
-        val todo = if (again) albums else albums.filter { it.key !in _results.value }
+        val todo = if (again) albums else albums.filter { (_results.value[it.key]?.version ?: 0) < VERSION }
         if (todo.isEmpty()) return
         job = scope.launch {
             todo.forEachIndexed { i, a ->
@@ -118,19 +135,35 @@ object JmGenreCheck {
         _progress.value = null
     }
 
-    /** Apple Music first; the other sources only when Apple Music has nothing. */
+    /**
+     * Apple Music first: each song is looked up (its own track and disc number,
+     * composer and ISRC; the label once per album), the album's genres taken
+     * from its songs. The other sources only when Apple Music has no genre.
+     */
     private fun check(a: Album): Result {
-        val song = a.songs.firstOrNull { !it.tag("ISRC").isNullOrBlank() } ?: a.songs.first()
         val album = a.title.takeIf { !a.key.startsWith("song:") }
-        val found = JmGenreFetch.find(JmGenreFetch.Field.GENRE, song.title, song.artist, album, song.tag("ISRC"))
-        val apple = JmGenreFetch.clean(found?.primary.orEmpty())
-        if (apple.isNotEmpty()) return Result(apple = apple, checked = System.currentTimeMillis())
+        var label: String? = null
+        val songs = LinkedHashMap<String, Map<String, String>>()
+        val genreVotes = LinkedHashMap<String, Int>()
+        for (item in a.songs) {
+            if (job?.isActive == false) break
+            val d = runCatching {
+                JmGenreFetch.details(item.title, item.artist, album, item.tag("ISRC"), withLabel = label == null)
+            }.getOrNull() ?: continue
+            d.fields["LABEL"]?.let { if (label == null) label = it }
+            d.fields["GENRE"]?.split(JmFlacTags.MULTI)?.forEach { g -> genreVotes[g] = (genreVotes[g] ?: 0) + 1 }
+            songs[item.path] = d.fields - "GENRE"
+        }
+        label?.let { l -> songs.replaceAll { _, f -> if ("LABEL" in f) f else f + ("LABEL" to l) } }
+        val apple = genreVotes.entries.sortedByDescending { it.value }.map { it.key }.take(3)
+        val song = a.songs.first()
+        if (apple.isNotEmpty()) return Result(apple = apple, checked = System.currentTimeMillis(), songs = songs, version = VERSION)
         val term = listOfNotNull(a.artist.takeIf { it.isNotBlank() }, album ?: song.title).joinToString(" ")
         val others = listOfNotNull(
             runCatching { deezer(term, album ?: song.title, a.artist) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { Suggestion("Deezer", it) },
             runCatching { musicBrainz(album ?: song.title, a.artist) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { Suggestion("MusicBrainz", it) },
         )
-        return Result(others = others, checked = System.currentTimeMillis())
+        return Result(others = others, checked = System.currentTimeMillis(), songs = songs, version = VERSION)
     }
 
     // ---- Other sources (only when Apple Music has no match) ----

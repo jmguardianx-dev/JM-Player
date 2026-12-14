@@ -1,6 +1,11 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.3 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.4 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 1.4.4 (14 December 2026)
+
+- Library health > Tags: Genre check is now the Tag fetcher. It looks up every song on Apple Music (by ISRC when the file has one) and, besides genres, finds the release date, track and disc number, composer, label and ISRC. Album genres are the three most common among its songs; Deezer and MusicBrainz are asked only when Apple Music has no genre. Found values only fill fields that are empty in the file, nothing you've set is overwritten. Each album shows what it will fill and has a switch to turn its fills off, and Save writes the genres and fills together. Albums checked by 1.4.3 are looked up again once.
+- Tag editor: a Fill from Apple Music button fills the empty fields (genre, year, track and disc number, composer, label, ISRC) for the song you're editing, or for each selected song when you edit several. Nothing is written until Save.
 
 ## 1.4.3 (14 December 2026)
 

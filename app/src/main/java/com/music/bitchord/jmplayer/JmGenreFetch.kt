@@ -100,6 +100,92 @@ object JmGenreFetch {
         return itunes("$artist $title")?.let { pickItunes(it, title, artist, album, field) }
     }
 
+    // ---- Every field at once (the tag editor's Fill from Apple Music) ----
+
+    /** Tag values found for one song, by Vorbis name (GENRE may hold several, joined with [JmFlacTags.MULTI]). */
+    data class Details(val fields: Map<String, String>, val matched: String?)
+
+    /**
+     * Genre, year, track and disc number, composer, ISRC and label for one
+     * song from Apple Music's catalogue (by ISRC, else artist and title), the
+     * label from the song's album. Falls back to the iTunes search, which has
+     * no composer or label.
+     */
+    fun details(title: String, artist: String, album: String?, isrc: String?, withLabel: Boolean = true): Details? {
+        if (title.isBlank()) return null
+        val stores = listOf(AppleMusicCanvas.storefront, "us").distinct()
+        for (sf in stores) {
+            val hit = isrc?.trim()?.takeIf { it.isNotEmpty() }?.let { code ->
+                amp("$sf/songs", "filter[isrc]" to code.uppercase(Locale.ROOT))?.let { pickDetails(it, null, null, album) }
+            } ?: artist.takeIf { it.isNotBlank() }?.let {
+                amp("$sf/search", "term" to "$artist $title", "types" to "songs", "limit" to "15")?.let { pickDetails(it, title, artist, album) }
+            }
+            if (hit != null) {
+                val (fields, id) = hit
+                val label = id?.takeIf { withLabel }?.let { amp("$sf/songs/$it", "include" to "albums") }?.let(::labelOf)
+                return Details(if (label != null) fields + ("LABEL" to label) else fields, fields["MATCHED"]).let {
+                    it.copy(fields = it.fields - "MATCHED")
+                }
+            }
+        }
+        if (artist.isBlank()) return null
+        return itunes("$artist $title")?.let { pickItunesDetails(it, title, artist, album) }
+    }
+
+    /** The best song's fields and its catalogue id (MATCHED holds "artist · album"). */
+    internal fun pickDetails(body: String, title: String?, artist: String?, album: String?): Pair<Map<String, String>, String?>? {
+        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
+        val data = (root["data"] ?: root["results"]?.jsonObject?.get("songs")?.jsonObject?.get("data"))
+            ?.let { runCatching { it.jsonArray }.getOrNull() } ?: return null
+        class Song(val id: String?, val a: JsonObject, val name: String, val artist: String, val album: String)
+        val songs = data.mapNotNull { it as? JsonObject }.mapNotNull { o ->
+            val a = o["attributes"] as? JsonObject ?: return@mapNotNull null
+            Song(o.str("id"), a, a.str("name") ?: return@mapNotNull null, a.str("artistName").orEmpty(), a.str("albumName").orEmpty())
+        }
+        val want = title?.let(JmMotionFinder::baseTitle)
+        val tag = album?.takeIf { it.isNotBlank() }?.let(JmMotionFinder::baseTitle)
+        val ok = songs.filter { (want == null || JmMotionFinder.baseTitle(it.name) == want) && (artist == null || JmMotionFinder.artistOk(it.artist, artist)) }
+        val best = ok.firstOrNull { tag != null && JmMotionFinder.baseTitle(it.album) == tag }
+            ?: ok.firstOrNull { JmMotionFinder.kindOf(it.album, false, false) == JmMotionFinder.Kind.ALBUM }
+            ?: ok.firstOrNull() ?: return null
+        val a = best.a
+        val genres = clean(runCatching { a["genreNames"]!!.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull().orEmpty())
+        val fields = buildMap {
+            JmFlacTags.multi(genres)?.let { put("GENRE", it) }
+            year(a.str("releaseDate"))?.let { put("DATE", it) }
+            a.num("trackNumber")?.takeIf { it > 0 }?.let { put("TRACKNUMBER", it.toString()) }
+            a.num("discNumber")?.takeIf { it > 0 }?.let { put("DISCNUMBER", it.toString()) }
+            a.str("composerName")?.let { put("COMPOSER", it) }
+            a.str("isrc")?.let { put("ISRC", it.uppercase(Locale.ROOT)) }
+            put("MATCHED", "${best.artist} · ${best.album}".trim(' ', '·'))
+        }
+        return fields to best.id
+    }
+
+    /** The record label of the album in a song-with-albums answer. */
+    internal fun labelOf(body: String): String? = runCatching {
+        val song = json.parseToJsonElement(body).jsonObject["data"]!!.jsonArray.first().jsonObject
+        val album = song["relationships"]!!.jsonObject["albums"]!!.jsonObject["data"]!!.jsonArray.first().jsonObject
+        (album["attributes"] as JsonObject).str("recordLabel")
+    }.getOrNull()
+
+    internal fun pickItunesDetails(body: String, title: String, artist: String, album: String?): Details? {
+        val results = runCatching { json.parseToJsonElement(body).jsonObject["results"]!!.jsonArray }.getOrNull() ?: return null
+        val want = JmMotionFinder.baseTitle(title)
+        val tag = album?.takeIf { it.isNotBlank() }?.let(JmMotionFinder::baseTitle)
+        val ok = results.mapNotNull { it as? JsonObject }.filter { r ->
+            JmMotionFinder.baseTitle(r.str("trackName").orEmpty()) == want && JmMotionFinder.artistOk(r.str("artistName").orEmpty(), artist)
+        }
+        val r = ok.firstOrNull { tag != null && JmMotionFinder.baseTitle(it.str("collectionName").orEmpty()) == tag } ?: ok.firstOrNull() ?: return null
+        val fields = buildMap {
+            r.str("primaryGenreName")?.takeUnless { it.equals("Music", true) }?.let { put("GENRE", it) }
+            year(r.str("releaseDate"))?.let { put("DATE", it) }
+            r.num("trackNumber")?.takeIf { it > 0 }?.let { put("TRACKNUMBER", it.toString()) }
+            r.num("discNumber")?.takeIf { it > 0 }?.let { put("DISCNUMBER", it.toString()) }
+        }
+        return Details(fields, "${r.str("artistName").orEmpty()} · ${r.str("collectionName").orEmpty()}".trim(' ', '·'))
+    }
+
     // ---- Parsing (no network; tested) ----
 
     /**

@@ -239,6 +239,18 @@
     <string name="jm_tag_year">Year</string>
     <string name="jm_tag_track">Track number</string>
     <string name="jm_tag_disc">Disc number</string>
+    <string name="jm_tag_fill">Fill from Apple Music</string>
+    <string name="jm_tag_filling">Looking up %1$d of %2$d…</string>
+    <string name="jm_tag_fill_offline">Switch on Use the internet first</string>
+    <string name="jm_tag_fill_none">Nothing to fill: not found on Apple Music, or the fields already have values</string>
+    <plurals name="jm_tag_fill_one">
+        <item quantity="one">Filled %1$d empty field from Apple Music. Check it, then Save.</item>
+        <item quantity="other">Filled %1$d empty fields from Apple Music. Check them, then Save.</item>
+    </plurals>
+    <plurals name="jm_tag_fill_many">
+        <item quantity="one">Found %1$d of %2$d songs on Apple Music. Their empty fields are filled on Save.</item>
+        <item quantity="other">Found %1$d of %2$d songs on Apple Music. Their empty fields are filled on Save.</item>
+    </plurals>
     <string name="jm_tag_composer">Composer</string>
     <string name="jm_tag_label">Label</string>
     <string name="jm_tag_isrc">ISRC</string>
@@ -911,13 +923,13 @@
     <string name="jm_review_match">%1$d%% match</string>
 
     <!-- Genre check (Library health) -->
-    <string name="jm_gc_title">Genre check</string>
-    <string name="jm_gc_row">Check genres</string>
-    <string name="jm_gc_row_sub">Each album\'s genres against Apple Music\'s</string>
+    <string name="jm_gc_title">Tag fetcher</string>
+    <string name="jm_gc_row">Tag fetcher</string>
+    <string name="jm_gc_row_sub">Genres checked against Apple Music, and empty year, track and disc number, composer, label and ISRC filled from it</string>
     <string name="jm_gc_checked">%1$d of %2$d albums checked</string>
     <string name="jm_gc_running">Checking %1$d of %2$d: %3$s</string>
-    <string name="jm_gc_hint">Apple Music first. Albums it doesn\'t have get Deezer\'s and MusicBrainz\'s suggestions.</string>
-    <string name="jm_gc_foot">Albums keep their genres until you tap one (or Use Apple Music\'s). Several genres are saved as separate genre tags. Nothing is written until Save.</string>
+    <string name="jm_gc_hint">Apple Music first, every song looked up. Albums it doesn\'t have get Deezer\'s and MusicBrainz\'s genre suggestions.</string>
+    <string name="jm_gc_foot">Albums keep their genres until you tap one (or Use Apple Music\'s); several are saved as separate genre tags. Empty fields are filled with what Apple Music has unless you switch Fill off; fields that already have a value are never changed. Nothing is written until Save.</string>
     <plurals name="jm_gc_check_n">
         <item quantity="one">Check %1$d album</item>
         <item quantity="other">Check %1$d albums</item>
@@ -939,9 +951,10 @@
     </plurals>
     <string name="jm_gc_use_apple">Use Apple Music\'s</string>
     <string name="jm_gc_empty">Nothing here.</string>
+    <string name="jm_tf_fills">Fills empty fields</string>
     <string name="jm_gc_empty_unchecked">No album checked yet. Tap Check above.</string>
     <plurals name="jm_gc_save">
-        <item quantity="one">Save genres for %1$d album</item>
-        <item quantity="other">Save genres for %1$d albums</item>
+        <item quantity="one">Save tags for %1$d album</item>
+        <item quantity="other">Save tags for %1$d albums</item>
     </plurals>
 </resources>

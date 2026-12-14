@@ -127,6 +127,10 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     var lyrics by remember { mutableStateOf("") }
     var lyricsTouched by remember { mutableStateOf(false) }
     var hadWords by remember { mutableStateOf(false) }
+    // Fill from Apple Music: each file's tags as read, and (several songs) what was found per song for its empty fields.
+    var fileInfos by remember { mutableStateOf<Map<String, JmFlacTags.Info?>>(emptyMap()) }
+    var fills by remember { mutableStateOf<Map<String, Map<String, String>>>(emptyMap()) }
+    var filling by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     LaunchedEffect(songs) {
         withContext(Dispatchers.IO) {
@@ -146,7 +150,48 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             val firstCover = flacs.firstOrNull()?.let { JmFlacTags.read(File(it))?.cover }
             currentCover = firstCover?.let { decodeSmall(it.data) }
             coverText = firstCover?.let(::sizeOf)
+            fileInfos = flacs.zip(infos).toMap()
             paths = flacs
+        }
+    }
+
+    /**
+     * Looks each song up in Apple Music and fills its empty fields (genre, year,
+     * track and disc number, composer, label, ISRC). One song: the fields are
+     * filled in the form to check before Save. Several: each song's own values
+     * are kept and written on Save into the fields that file has empty.
+     */
+    fun fill() {
+        val list = paths ?: return
+        if (!JmOnline.allowed()) { Toast.makeText(context, R.string.jm_tag_fill_offline, Toast.LENGTH_LONG).show(); return }
+        scope.launch {
+            val found = LinkedHashMap<String, Map<String, String>>()
+            list.forEachIndexed { i, path ->
+                filling = i to list.size
+                val info = fileInfos[path]
+                val song = songs.firstOrNull { it.localPath == path }
+                val title = info?.get("TITLE") ?: song?.title.orEmpty()
+                val artist = info?.get("ARTIST") ?: song?.artist.orEmpty()
+                val album = info?.get("ALBUM") ?: song?.albumName
+                val d = withContext(Dispatchers.IO) { runCatching { JmGenreFetch.details(title, artist, album, info?.get("ISRC")) }.getOrNull() }
+                val empty = d?.fields?.filterKeys { key -> JmTagFields.all.firstOrNull { it.key == key }?.let { JmTagFields.read(it, info) } == null }
+                if (!empty.isNullOrEmpty()) found[path] = empty
+            }
+            filling = null
+            if (!many) {
+                val got = found.values.firstOrNull().orEmpty().filterKeys { values[it].isNullOrBlank() }
+                got.forEach { (k, v) -> values[k] = v.replace(JmFlacTags.MULTI, "; "); touched[k] = true }
+                Toast.makeText(context,
+                    if (got.isEmpty()) context.getString(R.string.jm_tag_fill_none)
+                    else context.resources.getQuantityString(R.plurals.jm_tag_fill_one, got.size, got.size),
+                    Toast.LENGTH_LONG).show()
+            } else {
+                fills = found
+                Toast.makeText(context,
+                    if (found.isEmpty()) context.getString(R.string.jm_tag_fill_none)
+                    else context.resources.getQuantityString(R.plurals.jm_tag_fill_many, found.size, found.size, list.size),
+                    Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -172,7 +217,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     fun save() {
         val list = paths ?: return
         val e = edit()
-        if (e.set.isEmpty() && e.cover == null && !e.removeCover) { onDone(); return }
+        if (e.set.isEmpty() && e.cover == null && !e.removeCover && fills.isEmpty()) { onDone(); return }
         if (!JmTools.canWrite()) return
         scope.launch {
             val tally = IntArray(JmTagWriter.Outcome.entries.size)
@@ -184,7 +229,10 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             val total = list.size + albumMates.size
             list.forEachIndexed { i, path ->
                 progress = i to total
-                tally[JmTagWriter.write(context.applicationContext, path, e).ordinal]++
+                // Several songs: each also gets what Fill from Apple Music found for its own empty fields (what you typed wins).
+                val own = fills[path].orEmpty().filterKeys { it !in e.set }
+                val edit = if (own.isEmpty()) e else JmFlacTags.Edit(set = e.set + own, cover = e.cover, removeCover = e.removeCover)
+                tally[JmTagWriter.write(context.applicationContext, path, edit).ordinal]++
             }
             var mates = 0
             albumMates.forEachIndexed { i, path ->
@@ -252,6 +300,10 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                 OutlinedButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.jm_tag_cover_pick)) }
                 // Opens the cover picker: every match to look through, nothing applied until one is chosen.
                 OutlinedButton(onClick = { finding = true }) { Text(stringResource(R.string.jm_tag_cover_find)) }
+                // Every empty field (genre, year, track and disc number, composer, label, ISRC) from Apple Music.
+                OutlinedButton(enabled = filling == null, onClick = { fill() }) {
+                    Text(filling?.let { stringResource(R.string.jm_tag_filling, it.first + 1, it.second) } ?: stringResource(R.string.jm_tag_fill))
+                }
                 if (currentCover != null || newCover != null) {
                     TextButton(onClick = { removeCover = true; newCover = null; newCoverBitmap = null }) {
                         Text(stringResource(R.string.jm_tag_cover_remove), color = MaterialTheme.colorScheme.error)

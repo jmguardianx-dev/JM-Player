@@ -41,12 +41,24 @@ import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.screens.GROUP_INSET
 import kotlinx.coroutines.launch
 
+/** The tag editor's label for a field the fetcher fills. */
+private fun fieldName(key: String): Int = when (key) {
+    "DATE" -> R.string.jm_tag_year
+    "TRACKNUMBER" -> R.string.jm_tag_track
+    "DISCNUMBER" -> R.string.jm_tag_disc
+    "COMPOSER" -> R.string.jm_tag_composer
+    "LABEL" -> R.string.jm_tag_label
+    else -> R.string.jm_tag_isrc
+}
+
 private const val TAB_DIFFER = 0
 private const val TAB_ELSEWHERE = 1
 private const val TAB_MATCH = 2
 
 /**
- * Library health > Genre check: each album's genres next to Apple Music's.
+ * Library health > Tag fetcher: each album's genres next to Apple Music's,
+ * and the other tags Apple Music has for its songs (year, track and disc
+ * number, composer, label, ISRC) filled into the fields the files have empty.
  * Differ lists albums whose genres aren't Apple Music's; Not on Apple Music
  * lists albums Apple Music doesn't have, with Deezer's and MusicBrainz's
  * suggestions; Match lists the rest. Tap genres to choose what the album gets
@@ -67,9 +79,11 @@ internal fun JmGenreCheckPage(items: List<JmLibraryScan.Item>, onDone: () -> Uni
     // The genres chosen per album (key); absent: the default for its tab.
     var chosen by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     var saving by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Albums whose empty fields are left alone (Fill switched off); by default every found value fills its empty field.
+    var noFill by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     fun tabOf(a: JmGenreCheck.Album): Int? {
-        val r = results[a.key] ?: return null
+        val r = results[a.key]?.takeIf { it.version >= JmGenreCheck.VERSION } ?: return null
         return when {
             r.apple.isEmpty() -> TAB_ELSEWHERE
             JmGenreCheck.same(a.yours, r.apple) -> TAB_MATCH
@@ -80,7 +94,9 @@ internal fun JmGenreCheckPage(items: List<JmLibraryScan.Item>, onDone: () -> Uni
     fun choice(a: JmGenreCheck.Album) = chosen[a.key] ?: a.yours
     val byTab = albums.groupBy { tabOf(it) }
     val unchecked = byTab[null].orEmpty()
-    val toSave = albums.filter { a -> a.key in chosen && choice(a).isNotEmpty() && !JmGenreCheck.same(choice(a), a.yours) }
+    fun fillsOf(a: JmGenreCheck.Album) = if (a.key in noFill) emptyMap() else JmGenreCheck.fills(a, results[a.key])
+    fun genreChange(a: JmGenreCheck.Album) = a.key in chosen && choice(a).isNotEmpty() && !JmGenreCheck.same(choice(a), a.yours)
+    val toSave = albums.filter { a -> tabOf(a) != null && (genreChange(a) || fillsOf(a).isNotEmpty()) }
     val shown = byTab[tab].orEmpty()
 
     JmPage(
@@ -93,18 +109,26 @@ internal fun JmGenreCheckPage(items: List<JmLibraryScan.Item>, onDone: () -> Uni
                     enabled = saving == null,
                     onClick = {
                         if (!JmTools.canWrite()) return@Button
-                        val batch = toSave.map { it to choice(it) }
+                        // Per song: the album's chosen genres (when changed) and the empty fields Apple Music filled.
+                        val edits = toSave.flatMap { a ->
+                            val g = if (genreChange(a)) choice(a) else null
+                            val fills = fillsOf(a)
+                            a.songs.mapNotNull { song ->
+                                val set = LinkedHashMap<String, String?>()
+                                if (g != null && !JmGenreCheck.same(song.info?.all("GENRE").orEmpty(), g)) set["GENRE"] = JmFlacTags.multi(g)
+                                fills[song.path]?.let { set.putAll(it) }
+                                if (set.isEmpty()) null else song.path to set
+                            }
+                        }
                         scope.launch {
-                            val songs = batch.flatMap { (a, g) -> a.songs.map { it to g } }
-                                .filter { (song, g) -> !JmGenreCheck.same(song.info?.all("GENRE").orEmpty(), g) }
                             val tally = IntArray(JmTagWriter.Outcome.entries.size)
-                            songs.forEachIndexed { i, (song, g) ->
-                                saving = i to songs.size
-                                tally[JmTagWriter.write(context.applicationContext, song.path, JmFlacTags.Edit(set = mapOf("GENRE" to JmFlacTags.multi(g)))).ordinal]++
+                            edits.forEachIndexed { i, (path, set) ->
+                                saving = i to edits.size
+                                tally[JmTagWriter.write(context.applicationContext, path, JmFlacTags.Edit(set = set)).ordinal]++
                             }
                             saving = null
-                            JmLibraryScan.reread(songs.map { it.first.path }.toSet())
-                            chosen = chosen - batch.map { it.first.key }.toSet()
+                            JmLibraryScan.reread(edits.map { it.first }.toSet())
+                            chosen = chosen - toSave.map { it.key }.toSet()
                             report(context, tally)
                         }
                     },
@@ -214,6 +238,21 @@ internal fun JmGenreCheckPage(items: List<JmLibraryScan.Item>, onDone: () -> Uni
                             }
                         }
                         Source(stringResource(R.string.jm_gc_apple), r?.apple.orEmpty())
+                        // The other tags: how many of the album's songs get each empty field filled, with a switch.
+                        val fills = JmGenreCheck.fills(a, r)
+                        if (fills.isNotEmpty()) {
+                            val counts = JmGenreCheck.FILL_KEYS.mapNotNull { k ->
+                                fills.values.count { k in it }.takeIf { it > 0 }?.let { n -> stringResource(fieldName(k)) + " " + n }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.jm_tf_fills), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(counts.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                        color = if (a.key in noFill) MaterialTheme.colorScheme.onSurfaceVariant else JmTint.Purple)
+                                }
+                                androidx.compose.material3.Switch(checked = a.key !in noFill, onCheckedChange = { on -> noFill = if (on) noFill - a.key else noFill + a.key })
+                            }
+                        }
                         Source(stringResource(R.string.jm_gc_yours), a.yours)
                         r?.others.orEmpty().forEach { s -> Source(s.source, s.genres) }
                         if (r != null && r.apple.isEmpty() && r.others.isEmpty()) {
