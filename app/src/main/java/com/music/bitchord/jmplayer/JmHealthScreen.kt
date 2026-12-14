@@ -147,6 +147,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     var coverView by remember { mutableStateOf(HEALTH_COVER_MIN) } // the Small covers list only, never the score
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
     var openTabs by remember { mutableStateOf<List<IssueTab>?>(null) } // a grouped section's page: its tabs
+    var genreCheck by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (JmLibraryScan.items.value == null) JmLibraryScan.scan(context.applicationContext) }
 
@@ -286,6 +287,11 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                 val first = tabs.firstOrNull { t -> tabCount(t, list, counts, coverMin) > 0 } ?: tabs.first()
                                 openTabs = tabs; coverView = first.coverMin ?: coverMin; open = first.issue
                             }
+                            // Genre check: every album's genres against Apple Music's, not only songs with none.
+                            if (header == R.string.jm_health_sec_tags) {
+                                JmDivider(58.dp)
+                                JmRowShell(SfIcons.Label, JmTint.Purple, stringResource(R.string.jm_gc_row), stringResource(R.string.jm_gc_row_sub)) { genreCheck = true }
+                            }
                         }
                         return@Column
                     }
@@ -417,6 +423,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
         )
     }
     if (rgList) JmReplayGainList(list, onDone = { rgList = false })
+    if (genreCheck) JmGenreCheckPage(list, onDone = { genreCheck = false })
     rgAsk?.let { waiting ->
         JmReplayGainBatchDialog(
             waiting = waiting,

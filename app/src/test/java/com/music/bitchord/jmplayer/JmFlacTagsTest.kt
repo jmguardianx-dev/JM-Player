@@ -153,4 +153,13 @@ class JmFlacTagsTest {
         assertEquals(2, JmFlacTags.sweepLeftovers(dir))
         assertArrayEquals(bytes, song.readBytes())
     }
+
+    @Test
+    fun severalValuesBecomeSeparateComments() {
+        val out = JmFlacTags.applied(
+            listOf("TITLE" to "Song", "GENRE" to "Rock", "GENRE" to "Metal", "ARTIST" to "Band"),
+            mapOf("GENRE" to JmFlacTags.multi(listOf("Pop", " Dance ", "pop"))),
+        )
+        assertEquals(listOf("TITLE" to "Song", "GENRE" to "Pop", "GENRE" to "Dance", "ARTIST" to "Band"), out)
+    }
 }

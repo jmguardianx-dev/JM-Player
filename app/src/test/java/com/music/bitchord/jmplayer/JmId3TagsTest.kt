@@ -149,4 +149,12 @@ class JmId3TagsTest {
         assertTrue(JmFlacTags.taggable("/m/a.MP3"))
         assertFalse(JmFlacTags.taggable("/m/a.m4a"))
     }
+
+    @Test
+    fun severalGenresInV23AreJoined() {
+        val f = mp3(frame3("TIT2", latin("Song")), frame3("TCON", latin("Rock")))
+        JmFlacTags.write(f, JmFlacTags.Edit(mapOf("GENRE" to JmFlacTags.multi(listOf("Pop", "Dance")))))
+        assertEquals("Pop; Dance", JmFlacTags.info(f)!!.get("GENRE"))
+        assertEquals("Song", JmFlacTags.info(f)!!.get("TITLE"))
+    }
 }

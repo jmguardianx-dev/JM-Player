@@ -238,6 +238,11 @@
     <string name="jm_tag_genre">Genre</string>
     <string name="jm_tag_year">Year</string>
     <string name="jm_tag_track">Track number</string>
+    <string name="jm_tag_disc">Disc number</string>
+    <string name="jm_tag_composer">Composer</string>
+    <string name="jm_tag_label">Label</string>
+    <string name="jm_tag_isrc">ISRC</string>
+    <string name="jm_tag_genre_many">Several genres: put \"; \" between them. Each is saved as its own tag.</string>
     <string name="jm_tag_mixed">Different in each song (kept)</string>
     <string name="jm_tag_cleared">cleared</string>
     <string name="jm_tag_no_cover">No cover</string>
@@ -904,4 +909,39 @@
     <string name="jm_timing_out">Timing out of sync</string>
     <string name="jm_timing_detail">%1$d%% of %2$d matching lines start within 0.5 s of yours · typical gap %3$s s</string>
     <string name="jm_review_match">%1$d%% match</string>
+
+    <!-- Genre check (Library health) -->
+    <string name="jm_gc_title">Genre check</string>
+    <string name="jm_gc_row">Check genres</string>
+    <string name="jm_gc_row_sub">Each album\'s genres against Apple Music\'s</string>
+    <string name="jm_gc_checked">%1$d of %2$d albums checked</string>
+    <string name="jm_gc_running">Checking %1$d of %2$d: %3$s</string>
+    <string name="jm_gc_hint">Apple Music first. Albums it doesn\'t have get Deezer\'s and MusicBrainz\'s suggestions.</string>
+    <string name="jm_gc_foot">Albums keep their genres until you tap one (or Use Apple Music\'s). Several genres are saved as separate genre tags. Nothing is written until Save.</string>
+    <plurals name="jm_gc_check_n">
+        <item quantity="one">Check %1$d album</item>
+        <item quantity="other">Check %1$d albums</item>
+    </plurals>
+    <string name="jm_gc_again">Check all again</string>
+    <string name="jm_gc_tab_differ">Differ</string>
+    <string name="jm_gc_tab_elsewhere">Not on Apple Music</string>
+    <string name="jm_gc_tab_match">Match</string>
+    <string name="jm_gc_will_save">Genre: %1$s</string>
+    <string name="jm_gc_nothing">none</string>
+    <string name="jm_gc_apple">Apple Music</string>
+    <string name="jm_gc_yours">In your files</string>
+    <string name="jm_gc_none_found">No source has a genre for this album.</string>
+    <string name="jm_gc_keep_mine">Keep mine</string>
+    <string name="jm_gc_keep_all">Keep mine for all</string>
+    <plurals name="jm_gc_apple_all">
+        <item quantity="one">Use Apple Music\'s for %1$d album</item>
+        <item quantity="other">Use Apple Music\'s for all %1$d</item>
+    </plurals>
+    <string name="jm_gc_use_apple">Use Apple Music\'s</string>
+    <string name="jm_gc_empty">Nothing here.</string>
+    <string name="jm_gc_empty_unchecked">No album checked yet. Tap Check above.</string>
+    <plurals name="jm_gc_save">
+        <item quantity="one">Save genres for %1$d album</item>
+        <item quantity="other">Save genres for %1$d albums</item>
+    </plurals>
 </resources>

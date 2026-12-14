@@ -58,17 +58,30 @@ import java.io.File
 
 /** The fields the tag editor edits, by Vorbis comment name. */
 internal object JmTagFields {
-    data class Field(val key: String, val label: Int, val onlyOne: Boolean = false, val number: Boolean = false)
+    /** [multi]: several values (genres), shown and typed with "; " between them, each written as its own tag. */
+    data class Field(val key: String, val label: Int, val onlyOne: Boolean = false, val number: Boolean = false, val multi: Boolean = false)
 
     val all = listOf(
         Field("TITLE", R.string.jm_tag_title, onlyOne = true),
         Field("ARTIST", R.string.jm_tag_artist),
         Field("ALBUMARTIST", R.string.jm_tag_album_artist),
         Field("ALBUM", R.string.jm_tag_album),
-        Field("GENRE", R.string.jm_tag_genre),
+        Field("GENRE", R.string.jm_tag_genre, multi = true),
         Field("DATE", R.string.jm_tag_year, number = true),
         Field("TRACKNUMBER", R.string.jm_tag_track, onlyOne = true, number = true),
+        Field("DISCNUMBER", R.string.jm_tag_disc, number = true),
+        Field("COMPOSER", R.string.jm_tag_composer),
+        Field("LABEL", R.string.jm_tag_label),
+        Field("ISRC", R.string.jm_tag_isrc, onlyOne = true),
     )
+
+    /** What the field shows for a file: several genres joined with "; ". */
+    fun read(f: Field, info: JmFlacTags.Info?): String? =
+        if (f.multi) info?.all(f.key)?.joinToString("; ")?.ifEmpty { null } else info?.get(f.key)
+
+    /** What is written for the text typed: several genres split at ";". */
+    fun write(f: Field, text: String): String? =
+        if (f.multi) JmFlacTags.multi(text.split(';')) else text.trim().ifBlank { null }
 
     /** The value every song shares, or null when they differ ("keep each song's own"). */
     fun common(values: List<String?>): String? = values.map { it.orEmpty() }.distinct().singleOrNull()
@@ -121,7 +134,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
             skipped = songs.size - flacs.size
             val infos = flacs.map { JmFlacTags.info(File(it)) }
             for (f in JmTagFields.all) {
-                val common = JmTagFields.common(infos.map { it?.get(f.key) })
+                val common = JmTagFields.common(infos.map { JmTagFields.read(f, it) })
                 values[f.key] = common.orEmpty()
                 mixed[f.key] = common == null
             }
@@ -149,7 +162,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
     }
 
     fun edit(): JmFlacTags.Edit = JmFlacTags.Edit(
-        set = JmTagFields.all.filter { touched[it.key] == true }.associate { it.key to values[it.key].orEmpty().trim().ifBlank { null } } +
+        set = JmTagFields.all.filter { touched[it.key] == true }.associate { it.key to JmTagFields.write(it, values[it.key].orEmpty()) } +
             // Edited lyrics replace the file's (LYRICS and UNSYNCEDLYRICS); word timing no longer matches them, so it goes. Empty removes them.
             (if (!many && lyricsTouched) JmFlacTags.lyricsFields(lyrics.trim().ifBlank { null }, null) else emptyMap()),
         cover = newCover,
@@ -266,6 +279,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
                     value = values[f.key].orEmpty(),
                     onValueChange = { values[f.key] = it; touched[f.key] = true },
                     label = { Text(stringResource(f.label)) },
+                    supportingText = if (f.multi) ({ Text(stringResource(R.string.jm_tag_genre_many)) }) else null,
                     placeholder = if (mixed[f.key] == true && touched[f.key] != true) ({ Text(stringResource(R.string.jm_tag_mixed)) }) else null,
                     singleLine = true,
                     keyboardOptions = if (f.number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
@@ -295,7 +309,7 @@ internal fun JmTagEditor(songs: List<Song>, onDone: () -> Unit) {
         val e = edit()
         val lines = buildList {
             JmTagFields.all.filter { it.key in e.set }.forEach { f ->
-                add(stringResource(f.label) + ": " + (e.set[f.key] ?: stringResource(R.string.jm_tag_cleared)))
+                add(stringResource(f.label) + ": " + (e.set[f.key]?.replace(JmFlacTags.MULTI, "; ") ?: stringResource(R.string.jm_tag_cleared)))
             }
             if (e.cover != null) add(stringResource(R.string.jm_tag_cover_new))
             if (e.removeCover) add(stringResource(R.string.jm_tag_cover_removed))

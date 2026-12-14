@@ -225,10 +225,11 @@ internal object JmId3Tags {
                         val total = if (id == "TRCK" || id == "TPOS") current(id)?.substringAfter('/', "")?.trim()?.takeIf { it.isNotEmpty() } else null
                         val v = if (total != null && value != null && '/' !in value) "$value/$total" else value
                         drop { it.id == id || (key == "ORIGINALDATE" && it.id == "TORY") }
-                        v?.let { frames += text(if (id == "TDOR" && major == 3) "TORY" else id, it, major) }
+                        // Several values: one frame with them all (v2.4 lists them), or "; " between them (v2.3 has no list).
+                        v?.let { frames += text(if (id == "TDOR" && major == 3) "TORY" else id, if (major == 4) it else it.replace(JmFlacTags.MULTI, "; "), major) }
                     } else {
                         drop { it.id == "TXXX" && txxxDesc(it)?.equals(key, ignoreCase = true) == true }
-                        value?.let { frames += txxx(edit.set.keys.first { k -> k.uppercase(Locale.ROOT) == key }, it, major) }
+                        value?.let { frames += txxx(edit.set.keys.first { k -> k.uppercase(Locale.ROOT) == key }, it.replace(JmFlacTags.MULTI, "; "), major) }
                     }
                 }
             }

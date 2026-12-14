@@ -73,6 +73,16 @@ object JmFlacTags {
     /** What to change: a key set to a value, or to null to remove it. A cover of null keeps the old one. */
     class Edit(val set: Map<String, String?> = emptyMap(), val cover: Picture? = null, val removeCover: Boolean = false)
 
+    /**
+     * Joins several values of one tag in an [Edit] (several genres): each is
+     * written as its own entry (FLAC: one comment each; ID3v2.4: one frame
+     * holding them all; ID3v2.3, which has no such list: "; " between them).
+     */
+    const val MULTI = "\u0000"
+
+    fun multi(values: List<String>): String? =
+        values.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.takeIf { it.isNotEmpty() }?.joinToString(MULTI)
+
     /** Whether JM Player can write [file]'s tags: a FLAC, or an MP3 (see [JmId3Tags]). */
     fun canWrite(file: File): Boolean = isFlac(file) || JmId3Tags.isMp3(file)
 
@@ -93,6 +103,9 @@ object JmFlacTags {
         val bits: Int,
     ) {
         fun get(key: String): String? = comments.firstOrNull { it.first.equals(key, ignoreCase = true) }?.second?.takeIf { it.isNotBlank() }
+
+        /** Every value of [key] (several genres), in file order. */
+        fun all(key: String): List<String> = comments.filter { it.first.equals(key, ignoreCase = true) }.map { it.second.trim() }.filter { it.isNotEmpty() }
 
         /** The lyrics the file holds: LYRICS, else UNSYNCEDLYRICS, else JM's word-timed field. */
         fun lyrics(): String? = get("LYRICS") ?: get("UNSYNCEDLYRICS") ?: get(com.music.bitchord.data.lyrics.WORD_LYRICS_FIELD)
@@ -268,9 +281,9 @@ object JmFlacTags {
             if (key == null) { out += k to v; continue }
             if (up in placed) continue
             placed += up
-            set[key]?.takeIf { it.isNotEmpty() }?.let { out += k to it }
+            set[key]?.takeIf { it.isNotEmpty() }?.split(MULTI)?.filter { it.isNotEmpty() }?.forEach { out += k to it }
         }
-        for ((k, v) in set) if (k.uppercase() !in placed && !v.isNullOrEmpty()) out += k.uppercase() to v
+        for ((k, v) in set) if (k.uppercase() !in placed && !v.isNullOrEmpty()) v.split(MULTI).filter { it.isNotEmpty() }.forEach { out += k.uppercase() to it }
         return out
     }
 

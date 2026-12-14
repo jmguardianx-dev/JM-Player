@@ -35,7 +35,8 @@ object JmGenreFetch {
     /** What is looked up, the tag it is saved to, and whether album-mates share it. */
     enum class Field(val key: String, val shared: Boolean) { GENRE("GENRE", true), YEAR("DATE", true), TRACK("TRACKNUMBER", false) }
 
-    data class Found(val value: String, val options: List<String>, val how: How, val matched: String?)
+    /** [primary]: the values of the best match alone (its genres), before other matches' are added to [options]. */
+    data class Found(val value: String, val options: List<String>, val how: How, val matched: String?, val primary: List<String> = listOf(value))
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -153,7 +154,7 @@ object JmGenreFetch {
             ?: ok.firstOrNull { JmMotionFinder.kindOf(it.album, false, false) == JmMotionFinder.Kind.ALBUM }
             ?: ok.first()
         val options = (best.values(field) + ok.flatMap { it.values(field) }).distinct()
-        return Found(options.first(), options, How.SEARCH, "${best.artist} · ${best.album}".trim(' ', '·'))
+        return Found(options.first(), options, How.SEARCH, "${best.artist} · ${best.album}".trim(' ', '·'), best.values(field))
     }
 
     /** The year from a release date such as "2019-05-03" or "2019-05-03T07:00:00Z". */
