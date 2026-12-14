@@ -44,8 +44,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Find online for the tag editor: every cover Apple's catalogue has for the
- * search (editable), as a grid. Tapping one fetches it at full size and shows
+ * Find online for the tag editor: every cover Apple Music, Deezer,
+ * MusicBrainz (Cover Art Archive) and YouTube Music have for the search
+ * (editable), as a grid. Tapping one fetches it at full size and shows
  * it with its real size; only Use this cover hands it to the editor, which
  * still writes nothing until Save.
  */
@@ -101,6 +102,7 @@ private fun Cell(c: JmCoverFetch.Candidate, modifier: Modifier, onClick: () -> U
         Text(listOfNotNull(c.artist, c.year).joinToString(" · "), style = MaterialTheme.typography.labelSmall,
             color = if (c.matched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(c.source, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
     }
 }
 
@@ -138,7 +140,7 @@ private fun Preview(c: JmCoverFetch.Candidate, onUse: (JmFlacTags.Picture) -> Un
                     listOfNotNull(
                         p?.let { "${it.width} × ${it.height}" + if (it.mime.endsWith("png")) " · PNG" else " · JPEG" },
                         p?.let { "%.1f MB".format(it.data.size / 1_048_576f) },
-                        c.artist, c.year, c.tracks?.let { stringResource(R.string.jm_cover_tracks, it) },
+                        c.source, c.artist, c.year, c.tracks?.let { stringResource(R.string.jm_cover_tracks, it) },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
