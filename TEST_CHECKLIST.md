@@ -358,3 +358,4 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] ReplayGain: Tag songs starts straight away (no question), shows Measuring then Saving, ends with no review and the card says how many were saved; the songs show Tagged in the list
 - [ ] ReplayGain: Pause during a run saves what was measured; the next tap carries on
 - [ ] ReplayGain card: one No ReplayGain row with the count, opening the Songs list
+- [ ] Library health: Artwork and Tags are one row each with a summary; tapping opens a page with a tab strip (counts, zero ones too); each tab lists its songs; Find online works on No genre, No year, No track number

@@ -103,6 +103,12 @@ private val sections = listOf(
     ),
 )
 
+/** One tab of a grouped page: a check, and for covers the size it looks below. */
+private data class IssueTab(val issue: JmHealth.Issue, val coverMin: Int? = null)
+
+/** Sections shown as one row whose page has a tab for each check (counts on the tabs, empty ones too). */
+private val groupedSections = setOf(R.string.jm_health_sec_art, R.string.jm_health_sec_tags)
+
 /** The health score counts covers under [HEALTH_COVER_MIN]; the list can also show under 1000 px, for looking only. */
 private const val HEALTH_COVER_MIN = 500
 private val coverSizes = listOf(HEALTH_COVER_MIN, 1000)
@@ -137,6 +143,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     val coverMin = HEALTH_COVER_MIN
     var coverView by remember { mutableStateOf(HEALTH_COVER_MIN) } // the Small covers list only, never the score
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
+    var openTabs by remember { mutableStateOf<List<IssueTab>?>(null) } // a grouped section's page: its tabs
 
     LaunchedEffect(Unit) { if (JmLibraryScan.items.value == null) JmLibraryScan.scan(context.applicationContext) }
 
@@ -260,6 +267,25 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             item(key = "sec$header") {
                 Column(Modifier.jmAppear(2 + s)) {
                     JmHeader(stringResource(header))
+                    if (header in groupedSections) {
+                        // One row; the page behind it has a tab per check, each with its count.
+                        val tabs = if (header == R.string.jm_health_sec_art) {
+                            listOf(IssueTab(JmHealth.Issue.NO_COVER), IssueTab(JmHealth.Issue.SMALL_COVER, coverMin), IssueTab(JmHealth.Issue.SMALL_COVER, coverSizes.last()))
+                        } else list2.map { IssueTab(it) }
+                        val scored = list.count { item -> issues[item.path].orEmpty().any { it in list2 } }
+                        val look = jmIssueLooks.getValue(list2.first())
+                        val parts = list2.mapNotNull { iss -> (counts[iss] ?: 0).takeIf { it > 0 }?.let { n -> "$n " + tabLabel(IssueTab(iss, coverMin.takeIf { iss == JmHealth.Issue.SMALL_COVER })).lowercase() } }
+                        JmCard {
+                            JmRowShell(look.icon, if (scored == 0) JmTint.Gray else look.tint,
+                                stringResource(if (header == R.string.jm_health_sec_art) R.string.jm_health_group_art else R.string.jm_health_group_tags),
+                                parts.joinToString(" · ").ifEmpty { stringResource(R.string.jm_health_group_none) },
+                                value = scored) {
+                                val first = tabs.firstOrNull { t -> tabCount(t, list, counts, coverMin) > 0 } ?: tabs.first()
+                                openTabs = tabs; coverView = first.coverMin ?: coverMin; open = first.issue
+                            }
+                        }
+                        return@Column
+                    }
                     JmCard {
                         list2.forEachIndexed { i, issue ->
                             if (i > 0) JmDivider(58.dp)
@@ -379,7 +405,10 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             issues = issues,
             coverMin = coverView,
             onCoverMin = { coverView = it },
-            onDone = { open = null; coverView = coverMin },
+            onDone = { open = null; openTabs = null; coverView = coverMin },
+            tabs = openTabs?.map { t -> tabLabel(t) + " " + tabCount(t, list, counts, coverMin) },
+            tab = openTabs?.indexOfFirst { it.issue == issue && (it.coverMin == null || it.coverMin == coverView) } ?: 0,
+            onTab = { i -> openTabs?.getOrNull(i)?.let { t -> coverView = t.coverMin ?: coverMin; open = t.issue } },
         )
     }
     if (rgList) JmReplayGainList(list, onDone = { rgList = false })
@@ -393,6 +422,16 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     }
     rgReview?.let { JmReplayGainReview(it, onDone = { JmLoudness.dismissReview() }) }
 }
+
+/** A grouped page's tab label: the check's name, or "Under 1000 px" for a cover size. */
+@Composable
+private fun tabLabel(t: IssueTab): String =
+    if (t.coverMin != null) stringResource(R.string.jm_health_under_px, t.coverMin) else stringResource(jmIssueLooks.getValue(t.issue).label)
+
+/** How many songs a tab holds. */
+private fun tabCount(t: IssueTab, list: List<JmLibraryScan.Item>, counts: Map<JmHealth.Issue, Int>, scoreMin: Int): Int =
+    if (t.coverMin != null && t.coverMin != scoreMin) list.count { item -> item.info?.cover?.let { minOf(it.first, it.second) < t.coverMin } == true }
+    else counts[t.issue] ?: 0
 
 /** One check: its tile, its name, and how many songs it finds (a green "None" when it finds nothing). */
 @Composable
@@ -449,6 +488,10 @@ private fun JmIssueList(
     coverMin: Int,
     onCoverMin: (Int) -> Unit,
     onDone: () -> Unit,
+    /** For a grouped page (Artwork, Tags): a tab per check, with counts; null for a single check. */
+    tabs: List<String>? = null,
+    tab: Int = 0,
+    onTab: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -506,7 +549,12 @@ private fun JmIssueList(
         }
     }
     val picked = shown.filter { it.path in selected }
-    val title = if (issue == JmHealth.Issue.SMALL_COVER) stringResource(R.string.jm_health_small_cover_n, coverMin) else stringResource(look.label)
+    val title = when {
+        tabs != null && issue in setOf(JmHealth.Issue.NO_COVER, JmHealth.Issue.SMALL_COVER) -> stringResource(R.string.jm_health_group_art)
+        tabs != null -> stringResource(R.string.jm_health_group_tags)
+        issue == JmHealth.Issue.SMALL_COVER -> stringResource(R.string.jm_health_small_cover_n, coverMin)
+        else -> stringResource(look.label)
+    }
 
     JmPage(
         title = title,
@@ -591,6 +639,7 @@ private fun JmIssueList(
             }
         },
     ) {
+        if (tabs != null) item(key = "tabs") { JmTabStrip(tabs, tab) { i -> selected = emptySet(); selecting = false; onTab(i) } }
         item(key = "search") { JmSearchField(query, { query = it }, stringResource(R.string.jm_health_search)) }
         if (findTexts != null && (!selecting || genreRun != null)) {
             item(key = "genres") {
@@ -616,7 +665,7 @@ private fun JmIssueList(
                 }
             }
         }
-        if (issue == JmHealth.Issue.SMALL_COVER) {
+        if (issue == JmHealth.Issue.SMALL_COVER && tabs == null) {
             item(key = "sizes") {
                 Column {
                     JmSegmented(coverSizes.map { context.getString(R.string.jm_health_px, it) }, coverSizes.indexOf(coverMin).coerceAtLeast(0), { onCoverMin(coverSizes[it]) },

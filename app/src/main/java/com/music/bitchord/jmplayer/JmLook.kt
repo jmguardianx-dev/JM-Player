@@ -1,5 +1,7 @@
 package com.music.bitchord.jmplayer
 
+import androidx.compose.foundation.horizontalScroll
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -290,6 +292,33 @@ internal fun JmSegmented(options: List<String>, selected: Int, onSelect: (Int) -
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A row of tabs that scrolls sideways, for pages with more tabs than fit in
+ * [JmSegmented]: the chosen one filled, the rest outlined.
+ */
+@Composable
+internal fun JmTabStrip(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = GROUP_INSET, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.height(32.dp).clip(RoundedCornerShape(16.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onSelect(i) }.padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
             }
         }
     }
