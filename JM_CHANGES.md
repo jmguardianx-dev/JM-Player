@@ -417,7 +417,7 @@ Motion art own release: `JmMotionFinder.Elsewhere` gains `own` and `saveFailed`;
 
 Artwork All tab: `JmHealthScreen` `IssueTab(SMALL_COVER, ALL_COVERS)` lists every song; label `jm_health_all_covers`, count is the library size.
 
-### Next release
+### 1.4.3
 
 Tab slide: `JmThemeFade` removed and its `Theme.kt` hook taken out (BitChord's line restored). New `JmTabSlide.transition(instant, from, to)`: Queues and Library slide horizontally (320 ms) in the tab's direction; Library and Show all still swap outright. Hook in `MainActivity.kt`'s tab `transitionSpec` (`// JM:`).
 

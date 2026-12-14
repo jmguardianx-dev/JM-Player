@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 and 1.4.2 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.3 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 1.4.3 (14 December 2026)
 
 - Switching between Queues and Library: the 1.4.2 fade is gone. The pages now slide side by side, the way a swipe moves them (Library comes in from the right, Queues from the left), and each page stays fully drawn while it moves. The colours change with the tab at once, as in 1.4.1, instead of drifting across.
 - Download for offline now keeps running when you leave the app or lock the phone, like the ReplayGain scanner: a notification shows its progress and has a Stop button, and the phone's CPU and Wi-Fi are kept awake until it finishes. If Wi-Fi drops for a moment, it waits up to three minutes for it to come back instead of stopping.
