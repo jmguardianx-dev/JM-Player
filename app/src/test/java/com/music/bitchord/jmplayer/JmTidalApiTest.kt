@@ -44,8 +44,9 @@ class JmTidalApiTest {
     }
 
     @Test fun searchOrderKept() {
-        val d = doc("""{"data":{"id":"sos sza","type":"searchResults","relationships":{"albums":{"data":[{"id":"3","type":"albums"},{"id":"1","type":"albums"}]}}}}""")
-        assertEquals(listOf("3", "1"), JmTidalApi.linkIds(d["data"]!!.jsonObject, "albums"))
+        // As Tidal answers searchResults?filter[query]= (checked 19 December 2026): data is a list.
+        val d = doc("""{"data":[{"id":"1FBq","type":"searchResults","attributes":{"query":"SOS SZA"},"relationships":{"albums":{"data":[{"id":"3","type":"albums"},{"id":"1","type":"albums"}]}}}]}""")
+        assertEquals(listOf("3", "1"), JmTidalApi.linkIds(JmTidalApi.first(d), "albums"))
     }
 
     @Test fun matchNeedsNameAndArtist() {

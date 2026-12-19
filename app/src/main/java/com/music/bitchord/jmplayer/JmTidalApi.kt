@@ -151,7 +151,8 @@ object JmTidalApi {
 
     private fun searchUrl(query: String, country: String, include: String): String =
         API.toHttpUrl().newBuilder()
-            .addPathSegment("searchResults").addPathSegment(query)
+            .addPathSegment("searchResults")
+            .addQueryParameter("filter[query]", query) // was a path id until December 2026 ("Invalid resource ID" now)
             .addQueryParameter("countryCode", country)
             .addQueryParameter("include", include)
             .build().toString()
@@ -163,40 +164,51 @@ object JmTidalApi {
             .addQueryParameter("include", "coverArt,artists")
             .build().toString()
 
-    /** Albums for [query], best first, each with its covers ([limit] album lookups at most). */
+    /** Albums for [query], best first, each with its covers (one call; [limit] albums at most). */
     fun searchAlbums(query: String, limit: Int = 8): Answer<Album> {
         var last: Answer<Album>? = null
         for (country in TidalCanvas.jmCountries) {
-            val (doc, fail) = get(searchUrl(query, country, "albums"))
+            val (doc, fail) = get(searchUrl(query, country, "albums,albums.coverArt,albums.artists"))
             if (doc == null) { last = Answer(emptyList(), fail?.fail, fail?.code); if (fail?.fail != Fail.UNREACHABLE) return last; continue }
-            val ids = linkIds(doc["data"] as? JsonObject, "albums").take(limit)
-            val albums = ids.mapNotNull { album(it, country) }
+            val included = included(doc)
+            val albums = linkIds(first(doc), "albums").take(limit).mapNotNull { albumIn(it, included, country) }
             if (albums.isNotEmpty()) return Answer(albums)
             last = Answer(emptyList())
         }
         return last ?: Answer(emptyList())
     }
 
-    /** Tracks for [query], each with its album and that album's covers. */
+    /** Tracks for [query], each with its album and that album's covers (one call). */
     fun searchTracks(query: String, limit: Int = 8): Answer<Track> {
         var last: Answer<Track>? = null
         for (country in TidalCanvas.jmCountries) {
-            val (doc, fail) = get(searchUrl(query, country, "tracks,tracks.albums,tracks.artists"))
+            val (doc, fail) = get(searchUrl(query, country, "tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,tracks.albums.artists"))
             if (doc == null) { last = Answer(emptyList(), fail?.fail, fail?.code); if (fail?.fail != Fail.UNREACHABLE) return last; continue }
             val included = included(doc)
             val albumCache = HashMap<String, Album?>()
-            val tracks = linkIds(doc["data"] as? JsonObject, "tracks").take(limit).mapNotNull { tid ->
+            val tracks = linkIds(first(doc), "tracks").take(limit).mapNotNull { tid ->
                 val t = included["tracks" to tid] ?: return@mapNotNull null
                 val title = t.attr("title") ?: return@mapNotNull null
                 val artists = linkIds(t, "artists").mapNotNull { included["artists" to it]?.attr("name") }
                 val aid = linkIds(t, "albums").firstOrNull() ?: return@mapNotNull null
-                val album = albumCache.getOrPut(aid) { album(aid, country) } ?: return@mapNotNull null
+                val album = albumCache.getOrPut(aid) { albumIn(aid, included, country) } ?: return@mapNotNull null
                 Track(tid, title, artists.ifEmpty { album.artists }, album)
             }
             if (tracks.isNotEmpty()) return Answer(tracks)
             last = Answer(emptyList())
         }
         return last ?: Answer(emptyList())
+    }
+
+    /**
+     * An album from a search answer's `included`; asked for on its own when the
+     * answer left its artwork out (Tidal trims big includes).
+     */
+    private fun albumIn(id: String, included: Map<Pair<String, String>, JsonObject>, country: String): Album? {
+        val res = included["albums" to id] ?: return album(id, country)
+        val art = linkIds(res, "coverArt")
+        if (art.any { ("artworks" to it) !in included }) return album(id, country)
+        return albumFrom(res, included)
     }
 
     /** One album with its artists, still cover and animated cover. */
@@ -206,11 +218,15 @@ object JmTidalApi {
     }
 
     /** An album document (with coverArt and artists included) as an [Album]. */
-    internal fun parseAlbum(doc: JsonObject, id: String): Album? {
-        val data = doc["data"] as? JsonObject ?: return null
+    @Suppress("UNUSED_PARAMETER")
+    internal fun parseAlbum(doc: JsonObject, id: String): Album? =
+        (doc["data"] as? JsonObject)?.let { albumFrom(it, included(doc)) }
+
+    /** An album resource, its artists and covers looked up in [included]. */
+    internal fun albumFrom(data: JsonObject, included: Map<Pair<String, String>, JsonObject>): Album? {
+        val id = data.str("id") ?: return null
         val a = data["attributes"] as? JsonObject ?: return null
         val title = a.str("title") ?: return null
-        val included = included(doc)
         val artists = linkIds(data, "artists").mapNotNull { included["artists" to it]?.attr("name") }
         var still: String? = null
         var video: String? = null
@@ -279,6 +295,13 @@ object JmTidalApi {
             is JsonObject -> listOfNotNull(d.str("id"))
             else -> emptyList()
         }
+    }
+
+    /** The document's primary resource: `data` is a list for searchResults, an object elsewhere. */
+    internal fun first(doc: JsonObject): JsonObject? = when (val d = doc["data"]) {
+        is JsonArray -> d.firstOrNull() as? JsonObject
+        is JsonObject -> d
+        else -> null
     }
 
     /** The document's `included` resources by (type, id). */
