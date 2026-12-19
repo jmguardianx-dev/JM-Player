@@ -162,9 +162,21 @@ private fun JmMotionList(
     // Looked through already: left out of the next look, which Refresh or an album's page updates.
     val toLook = albums.filter { !has(it) && it.key !in found }
     val songs = remember(albums, index, songMode) { if (songMode) songEntries(albums, index) else emptyList() }
-    val shown = remember(albums, songs, found, tab, query, songMode) {
+    // Songs mode's tabs: no clip, a clip of the song's own, the album's clip.
+    var songTab by rememberSaveable { mutableStateOf(SONG_WITHOUT) }
+    val ownKeys = remember(songs, index) {
+        songs.filter { e -> index.songs[e.key.removePrefix("track:")]?.let(JmMotionArt::hasFile) == true }.map { it.key }.toSet()
+    }
+    fun songTabOf(e: JmMotionAlbums.Album) = when {
+        !e.hasClip -> SONG_WITHOUT
+        e.key in ownKeys -> SONG_OWN
+        else -> SONG_ALBUM
+    }
+    val songCounts = remember(songs, ownKeys) { IntArray(3).also { c -> songs.forEach { c[songTabOf(it)]++ } } }
+    val shown = remember(albums, songs, found, tab, query, songMode, songTab, ownKeys) {
         if (songMode) return@remember songs.filter { e ->
-            query.isBlank() || e.title.contains(query, true) || e.artist.contains(query, true) || e.songs.first().song.albumName.orEmpty().contains(query, true)
+            if (query.isNotBlank()) e.title.contains(query, true) || e.artist.contains(query, true) || e.songs.first().song.albumName.orEmpty().contains(query, true)
+            else songTabOf(e) == songTab
         }
         albums.filter {
             if (query.isNotBlank()) return@filter true
@@ -197,6 +209,14 @@ private fun JmMotionList(
                 JmSegmented(
                     listOf(stringResource(R.string.jm_motion_mode_albums), stringResource(R.string.jm_motion_mode_songs)),
                     if (songMode) 1 else 0, { songMode = it == 1 }, Modifier.padding(bottom = 8.dp),
+                )
+                if (songMode) JmSegmented(
+                    listOf(
+                        stringResource(R.string.jm_motion_tab_without) + " ${songCounts[SONG_WITHOUT]}",
+                        stringResource(R.string.jm_motion_tab_own) + " ${songCounts[SONG_OWN]}",
+                        stringResource(R.string.jm_motion_tab_album_clip) + " ${songCounts[SONG_ALBUM]}",
+                    ),
+                    songTab, { songTab = it },
                 )
                 if (!songMode) JmSegmented(
                     listOf(
@@ -583,6 +603,10 @@ private fun kindLabel(k: JmMotionFinder.Kind) = when (k) {
     JmMotionFinder.Kind.REMIX -> R.string.jm_motion_kind_remix
     JmMotionFinder.Kind.COMPILATION -> R.string.jm_motion_kind_compilation
 }
+
+private const val SONG_WITHOUT = 0
+private const val SONG_OWN = 1
+private const val SONG_ALBUM = 2
 
 /** Songs mode: one entry per song, its own clip (or the album's) as its state. */
 private fun songEntries(albums: List<JmMotionAlbums.Album>, index: JmMotionArt.Index): List<JmMotionAlbums.Album> =

@@ -708,6 +708,8 @@
     <string name="jm_tidal_keys_checking">Checking with Tidal…</string>
     <string name="jm_tidal_keys_ok">Tidal accepted the keys</string>
     <string name="jm_tidal_keys_bad">Tidal refused these keys%1$s</string>
+    <string name="jm_motion_tab_own">Own clip</string>
+    <string name="jm_motion_tab_album_clip">Album\'s clip</string>
     <string name="jm_motion_tidal_none">Tidal has nothing that matches.</string>
     <string name="jm_motion_tidal_still_only">On Tidal, none of these has a video cover</string>
     <string name="jm_motion_tidal_on_album">on %1$s</string>

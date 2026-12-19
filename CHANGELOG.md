@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 and 2.0.1 came out on 19 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Motion art list, Songs mode: tabs like Albums mode has, each with its count. Without lists songs with no clip, Own clip lists songs with a clip picked for that song alone, and Album's clip lists songs playing their album's clip. Searching still looks through every song.
+
 ## 2.0.1 (19 December 2026)
 
 - Motion art from Tidal works again, with keys of your own. In December Tidal stopped answering the shared key that apps like this one used, so every Tidal lookup failed (the Tidal tab said "Tidal couldn't be reached" every time, and the player quietly got nothing from Tidal). Settings > Online and artwork now has Tidal keys: make a free app at developer.tidal.com, paste its Client ID and Client Secret, and Save checks them with Tidal. The keys stay on the phone and are left out of backups. The player and the motion art tools both use them.
