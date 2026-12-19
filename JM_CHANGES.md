@@ -132,7 +132,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../widget/MediaWidget.kt` | `MediaWidgetLarge` provider (same widget as 4×2, at 4 cells high), added to `PROVIDERS` | 2.0 |
 | `app/.../ui/screens/DetailScreen.kt` | `jmArtist`: a Library artist page shows the About section and counts like a YouTube artist page | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
-| `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` call `JmTidalApi.motionForTrack`/`motionForAlbum` (the embed token is refused since December 2026); the old v1 lookups stay in the file unused | next |
+| `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` call `JmTidalApi.motionForTrack`/`motionForAlbum` (the embed token is refused since December 2026); the old v1 lookups stay in the file unused | 2.0.1 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
 | `app/build.gradle.kts` | `UPDATE_APK_PREFIX` = `JMPlayer-`; new BuildConfig fields `JM_UPDATE_REPO`, `JM_UPSTREAM_VERSION` | 1 |
@@ -504,7 +504,7 @@ Smoothness and battery: `JmQueuesScreen.PulsingPlayButton` creates its infinite 
 
 Other: splash logo is `drawable/jm_logo_note.xml`, a vector traced from `docs/images/logo.png` (shaded fill), drawn 81 x 108 dp in `JmSplash`. `versionName=2.0` in `jmplayer.properties`. Indian-language examples replaced in KDoc (`JmFolderScope`, `JmMusicFolders`, `JmRulePlaylists`), CHANGELOG and TEST_CHECKLIST; SCOPE.md left as the owner wrote it.
 
-## Next release
+## 2.0.1
 
 Tidal: the embed token (`vNVdglQOjFJJGG2U`) answers 401 "Invalid token" on every v1 endpoint (checked 19 December 2026; search had already gone to "A user is required" in November). `JmTidalApi` uses openapi.tidal.com v2 with a client-credentials token from auth.tidal.com and the owner's keys: `searchResults?filter[query]=…&include=albums,albums.coverArt,albums.artists` (or `tracks,tracks.artists,tracks.albums,tracks.albums.coverArt,tracks.albums.artists`): one call, `data` is a list; an album whose artwork the answer left out is asked for alone (`albums/{id}?include=coverArt,artists`). The VIDEO artwork's largest file up to 1280 px is the clip. Checked live with the owner's keys on 19 December 2026 (SZA, SOS: 1280 px mp4 found and downloaded; also with countryCode=IN). `TidalCanvas.search`/`searchAlbum` hook into it; `JmTidalSearch.Result` has `fail`/`code`, shown on the Tidal tab. Keys row `JmTidalKeysRow` in `JmArtworkRows`; `JmOnline.init` calls `JmTidalApi.init`. `tidal_keys.xml` excluded in `backup_rules.xml` and `data_extraction_rules.xml` (and skipped by JmBackup, which copies `jm_*` only). Test `JmTidalApiTest`.
 
