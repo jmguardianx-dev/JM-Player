@@ -74,9 +74,21 @@ fun String.normalizeForMatch(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD)
         .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
         .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9\\s]"), " ")
+        // JM: a name made of symbols ("+", "÷", "×", "=", "-", or "÷ (Deluxe)") keeps them, or
+        // every such album folds to "" (or to "deluxe") and they all read as one.
+        .replace(if (symbolName(this)) SYMBOL_KEEP else PUNCTUATION, " ")
         .replace(Regex("\\s+"), " ")
         .trim()
+
+private val PUNCTUATION = Regex("[^a-z0-9\\s]")
+private val SYMBOL_KEEP = Regex("[^a-z0-9\\s\\p{S}\\p{Pd}]")
+private val BRACKETED = Regex("[(\\[{][^)\\]}]*[)\\]}]")
+
+/** JM: no letter or digit outside brackets, so the symbols are the name. */
+private fun symbolName(s: String): Boolean {
+    val core = s.replace(BRACKETED, " ")
+    return core.isNotBlank() && core.none { it.isLetterOrDigit() }
+}
 
 /**
  * One credit string into its individual artists. Every service picks its own

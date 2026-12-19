@@ -444,3 +444,7 @@ Export library for AI: new `JmLibraryExport` (`text()` writes instructions, a he
 ### 1.4.6
 
 Motion art tools ask Tidal: `JmMotionFinder.saveTidal` (`TidalCanvas.searchAlbum`, saved with `JmMotionArt.saveAlbum`) when Apple Music has no clip on the album's own release, from `lookupFor` and `lookAll`; `Elsewhere.tidal`; `remember` takes `tidal`. `JmMotionScreens` why-line `jm_motion_why_tidal` / `jm_motion_why_other_source`; footer mentions Tidal.
+
+### 1.4.7
+
+Symbol album names: `normalizeForMatch` in `shared/.../canvas/CanvasArtwork.kt` (BitChord file, `// JM:`) keeps symbols and dashes when a name has no letter or digit outside brackets (`symbolName`, `SYMBOL_KEEP`), so "+", "÷", "×", "=", "-" stay distinct. Other names fold as before. Test `JmSymbolNamesTest`.

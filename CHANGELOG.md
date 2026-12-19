@@ -1,6 +1,10 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.6 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 1.4.7 (14 December 2026)
+
+- Albums named with symbols, like Ed Sheeran's "+", "÷", "×", "=" and "-", are no longer read as one album. When the app compared album names it dropped everything but letters and digits, so these names came out empty (and "÷ (Deluxe)" became just "deluxe"). That mixed them up in the Tag fetcher, motion art and online matching (Apple Music, Tidal). A name made only of symbols now keeps them. Albums the Tag fetcher or motion art had already checked under the mixed-up name are looked up again.
 
 ## 1.4.6 (14 December 2026)
 

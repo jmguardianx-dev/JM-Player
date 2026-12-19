@@ -259,6 +259,7 @@ The app ID is `com.jmplayer.app`, so it installs next to BitChord without touchi
 
 | Version | Highlights |
 | --- | --- |
+| 1.4.7 | Symbol album names (+, ÷, ×, =, -) no longer mixed up |
 | 1.4.6 | Tidal in the Library health motion art tools |
 | 1.4.5 | No repeats in the queue, rule playlists with genre/artist pickers and BPM, Export library for AI |
 | 1.4.4 | Tag fetcher: genres, dates, track and disc numbers, composer, label and ISRC from Apple Music; Fill button in the tag editor |
