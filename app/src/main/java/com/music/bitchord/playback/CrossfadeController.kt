@@ -852,7 +852,10 @@ class CrossfadeController(
                 tick()
                 delay(
                     when (phase) {
-                        Phase.IDLE -> IDLE_STEP_MS
+                        // JM: once a second while paused with the mix view shut (the
+                        // paused marker only moves that often anyway), so a paused
+                        // player isn't checked four times a second for nothing.
+                        Phase.IDLE -> if (!active().isPlaying && !AppSettings.mixViewOpen.value) PAUSED_MARKER_STEP_MS else IDLE_STEP_MS
                         Phase.ARMING -> ARM_STEP_MS
                         Phase.FADING -> FADE_STEP_MS
                         Phase.SLEEP_FADE -> FADE_STEP_MS

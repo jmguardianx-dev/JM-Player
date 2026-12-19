@@ -51,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -205,18 +206,24 @@ private fun QueueItemText(title: String, detail: String, current: Boolean) {
 /** A play button that pulses while music plays; it finds the playing song in the list. */
 @Composable
 private fun PulsingPlayButton(pulsing: Boolean, onClick: () -> Unit) {
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val scale by pulse.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "scale",
-    )
+    // The endless animation exists only while it pulses: an infinite transition
+    // asks for a frame on every refresh (120 a second here) even when its value
+    // isn't used, and this button sits on the page the app opens on.
+    val scale: State<Float> = if (pulsing) {
+        rememberInfiniteTransition(label = "pulse").animateFloat(
+            initialValue = 1f,
+            targetValue = 1.18f,
+            animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+            label = "scale",
+        )
+    } else {
+        remember { mutableFloatStateOf(1f) }
+    }
     IconButton(onClick = onClick) {
         Box(
             Modifier
                 .size(34.dp)
-                .graphicsLayer { val s = if (pulsing) scale else 1f; scaleX = s; scaleY = s }
+                .graphicsLayer { val s = scale.value; scaleX = s; scaleY = s }
                 .background(Color.White.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
