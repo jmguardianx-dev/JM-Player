@@ -30,6 +30,9 @@ internal fun JmQueueMenuRows(menu: JmMenuActions?, accent: Color) {
     menu.addToQueue?.let {
         ActionRow(icon = BitChordIcons.Queue, label = stringResource(R.string.jm_add_to_a_queue), accent = accent, onClick = it)
     }
+    menu.removeFromPlaylist?.let {
+        ActionRow(icon = SfIcons.RemoveFromPlaylist, label = stringResource(R.string.jm_remove_from_a_playlist), accent = accent, onClick = it)
+    }
     menu.stopAfter?.let {
         ActionRow(icon = SfIcons.SleepTimer, label = stringResource(R.string.jm_stop_after_song), accent = accent, onClick = it)
     }

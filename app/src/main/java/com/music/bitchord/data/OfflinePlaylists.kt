@@ -171,6 +171,18 @@ object OfflinePlaylists {
         mutate { list -> if (list.any { it.id == id }) list.map { if (it.id == id) playlist else it } else list + playlist }
     }
 
+    // JM: moves a playlist [by] places in the Playlists tab (Liked stays first).
+    fun jmMove(id: String, by: Int) {
+        mutate { list ->
+            val rest = list.filterNot { it.isLiked }.toMutableList()
+            val from = rest.indexOfFirst { it.id == id }
+            if (from < 0) return@mutate list
+            val to = (from + by).coerceIn(0, rest.lastIndex)
+            rest.add(to, rest.removeAt(from))
+            list.filter { it.isLiked } + rest
+        }
+    }
+
     // JM: drops auto playlists that no longer apply (a genre with no songs left).
     fun jmDrop(ids: Set<String>) {
         if (ids.isNotEmpty()) mutate { list -> list.filterNot { it.id in ids && it.id != LIKED_ID } }

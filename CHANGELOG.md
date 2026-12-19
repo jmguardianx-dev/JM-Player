@@ -9,6 +9,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Saved clips show where they came from (Apple Music, Tidal or Community) on the list and on the album page; a clip you picked by hand is marked Picked.
 - The motion art list has Albums and Songs modes. In Songs mode each song has its own page, and a clip picked there is for that song only.
 - Search on the motion art list finds albums by album name, artist or any song title, and searches every tab at once, including albums that already have motion art.
+- Every song menu (the Now Playing queue, the Queues tab, Library) has Remove from a playlist when the song is in one of your playlists. It lists those playlists; tap one to take the song out of it. Auto and rule playlists aren't listed, since they rebuild themselves from your library.
+- Library > Playlists has Arrange playlists: move each playlist up or down to set the tab's order. Liked songs stays at the top.
+- Shuffle works like Musicolet: the song playing moves to the top of the queue and every other song, including the ones that played before it, is shuffled after it. The Now Playing queue and the Queues tab show the same order. Turning shuffle off puts the queue back in its own order.
+- The Now Playing queue no longer jumps when you keep pulling at its end. The controls now hide or come back only when the list really scrolls.
 
 ## 1.4.7 (14 December 2026)
 

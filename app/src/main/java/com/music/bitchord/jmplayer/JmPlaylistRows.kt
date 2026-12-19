@@ -60,6 +60,7 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
     var choosing by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<Set<String>?>(null) }
     var forAi by remember { mutableStateOf(false) }
+    var arranging by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -92,6 +93,7 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
         ActionRow(palette, gutter, SfIcons.Download, stringResource(if (busy) R.string.jm_playlist_import_reading else R.string.jm_playlist_import)) {
             if (!busy) importer.launch(arrayOf("*/*"))
         }
+        ActionRow(palette, gutter, SfIcons.Reorder, stringResource(R.string.jm_playlist_arrange)) { arranging = true }
         ActionRow(palette, gutter, SfIcons.Upload, stringResource(R.string.jm_playlist_export_all)) { choosing = true }
         ActionRow(palette, gutter, SfIcons.AutoAwesome, stringResource(R.string.jm_rules)) { rules = true }
         ActionRow(palette, gutter, SfIcons.Share, stringResource(if (forAi) R.string.jm_ai_export_working else R.string.jm_ai_export)) {
@@ -120,6 +122,7 @@ internal fun JmPlaylistRows(palette: ArtworkPalette, gutter: androidx.compose.ui
     }
 
     if (rules) JmRuleListDialog(onDone = { rules = false })
+    if (arranging) JmPlaylistOrderPage(onDone = { arranging = false })
     if (choosing) ExportChooser(
         onCancel = { choosing = false },
         onChosen = { ids -> choosing = false; chosen = ids; exporter.launch(null) },

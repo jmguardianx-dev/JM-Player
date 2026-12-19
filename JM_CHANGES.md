@@ -10,6 +10,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | --- | --- |
 | `SCOPE.md`, `CLAUDE.md` | Scope and working rules |
 | `JM_CHANGES.md` | This log |
+| `app/.../jmplayer/JmPlaylistRemove.kt` | Remove from a playlist row in song menus and its picker (2.0) |
+| `app/.../jmplayer/JmPlaylistOrder.kt` | Arrange playlists page, up and down per playlist (2.0) |
+| `app/.../jmplayer/JmShuffle.kt` | Musicolet shuffle: playing song first, whole queue shuffled (2.0) |
 | `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0) |
 | `TEST_CHECKLIST.md` | Phone checks every build must pass |
 | `jmplayer.properties` | Version base, app ID and update repo |
@@ -101,6 +104,10 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 
 | File | Change | Phase |
 | --- | --- | --- |
+| `app/.../data/OfflinePlaylists.kt` | `jmMove(id, by)` moves a playlist in the tab order, Liked kept first | 2.0 |
+| `app/.../playback/QueueShuffle.kt` | `shuffle()` calls `JmShuffle.playingFirst` first, so songs before the playing one join the shuffle | 2.0 |
+| `sharedUi/.../player/PlayerLyrics.kt` | `rememberPlayerControlsOnScroll(jmScrolledOnly)`: counts only scroll the list consumed (`onPostScroll`) | 2.0 |
+| `sharedUi/.../player/PlayerQueue.kt` | Queue passes `jmScrolledOnly = true` (no jump when pulling at the end) | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
@@ -454,3 +461,5 @@ Symbol album names: `normalizeForMatch` in `shared/.../canvas/CanvasArtwork.kt` 
 ### 2.0
 
 Motion art: Tidal lookups fall back to the US catalogue (`TidalCanvas`, `// JM:`), so Tidal works where it isn't sold. `JmTidalSearch` (albums or tracks, 25 hits, video cover per hit). `JmMotionArt.Clip.chosen` (a hand pick; `refresh` skips it), `useClip` (fresh download, replaces the album clip and blanks its songs' own clips, deletes unused files; or sets one song's clip), `Source`/`sourceOf`. `JmMotionScreens`: Albums / Songs mode (`songEntries`, keys `track:`), search by album, artist or song title across tabs, source pill, Apple Music / Tidal tabs on the album page (`tidalItems`), Use this clip on both (`UseButton`), Picked pill.
+
+Playlists and queue: `JmMenuActions.removeFromPlaylist` (set when `JmPlaylistRemove.holding(song)` is not empty; auto, genre and rule playlists left out), row in `JmQueueMenuRows`, `JmPlaylistRemoveHost` in `JmHosts`. Arrange playlists row in `JmPlaylistRows` opens `JmPlaylistOrderPage` (`OfflinePlaylists.jmMove`). Shuffle and queue-end hooks as listed above.

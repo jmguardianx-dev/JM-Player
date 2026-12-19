@@ -40,6 +40,8 @@ class JmMenuActions(
     val stopAfter: (() -> Unit)? = null,
     /** Add the song to the playing queue or a saved one. */
     val addToQueue: (() -> Unit)? = null,
+    /** Take the song out of one of the phone's playlists that holds it (2.0). */
+    val removeFromPlaylist: (() -> Unit)? = null,
 )
 
 /** A row of a queue in the Queues tab, whose menu was just asked for. */
@@ -97,6 +99,7 @@ object JmQueue {
             if (queueIndex >= current && queueIndex >= 0) ({ JmSleep.startSongs(queueIndex - current + 1); close() }) else null
         }
         val addToQueue = { close(); JmQueueTarget.pick(song) }
+        val removeFromPlaylist = if (JmPlaylistRemove.holding(song).isEmpty()) null else ({ close(); JmPlaylistRemove.pick(song) })
         return when {
             tab != null -> JmMenuActions(
                 moveToNext = { tab.moveToNext(); close() },
@@ -107,6 +110,7 @@ object JmQueue {
                 removeFromQueue = { tab.remove(); close() },
                 stopAfter = stopAfter,
                 addToQueue = addToQueue,
+                removeFromPlaylist = removeFromPlaylist,
             )
             fromQueue -> JmMenuActions(
                 moveToNext = { controller?.let { moveToNext(it, index, song) }; close() },
@@ -116,6 +120,7 @@ object JmQueue {
                 files = files,
                 stopAfter = stopAfter,
                 addToQueue = addToQueue,
+                removeFromPlaylist = removeFromPlaylist,
             )
             fromPlayer -> JmMenuActions(
                 moveToNext = null,
@@ -132,8 +137,9 @@ object JmQueue {
                 files = files,
                 stopAfter = stopAfter,
                 addToQueue = addToQueue,
+                removeFromPlaylist = removeFromPlaylist,
             )
-            else -> JmMenuActions(null, null, null, null, files = files, stopAfter = stopAfter, addToQueue = addToQueue)
+            else -> JmMenuActions(null, null, null, null, files = files, stopAfter = stopAfter, addToQueue = addToQueue, removeFromPlaylist = removeFromPlaylist)
         }
     }
 

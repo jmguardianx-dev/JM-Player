@@ -234,6 +234,9 @@ object QueueShuffle {
         if (c != null && !isCanonicalContextValid(player, c)) {
             clearCanonicalContext()
         }
+        // JM: Musicolet's shuffle: the playing song goes to the top and every
+        // other song (the ones before it too) is shuffled after it.
+        com.music.bitchord.jmplayer.JmShuffle.playingFirst(player)
         val items = player.queueItems()
         val currentIndex = player.currentMediaItemIndex
         val imminent = isNextItemImminent(player)

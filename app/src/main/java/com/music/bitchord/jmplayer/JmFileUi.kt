@@ -68,6 +68,7 @@ internal fun JmHosts(controller: MediaController?, playerQueue: List<Song>, view
     JmQueueSwitcherHost(controller, playerQueue)
     JmFilesHost(controller, viewModel)
     JmQueueTargetHost(controller, playerQueue)
+    JmPlaylistRemoveHost()
     JmToolsHost(controller, viewModel)
 }
 

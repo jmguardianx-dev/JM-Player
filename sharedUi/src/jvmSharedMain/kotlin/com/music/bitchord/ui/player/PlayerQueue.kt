@@ -384,6 +384,7 @@ internal fun InlineQueue(
         enabled = collapsePlayerOnScroll,
         onReveal = onRevealPlayer,
         onHide = onHidePlayer,
+        jmScrolledOnly = true, // JM: no jump when pulling at the queue's end
     )
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()

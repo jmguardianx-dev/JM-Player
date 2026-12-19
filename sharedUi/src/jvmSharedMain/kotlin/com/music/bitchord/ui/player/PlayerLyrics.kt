@@ -1752,15 +1752,29 @@ internal fun rememberPlayerControlsOnScroll(
     enabled: Boolean = true,
     onReveal: () -> Unit,
     onHide: () -> Unit,
+    // JM: count only what the list really scrolled (the queue), so pulling at its end
+    // can't hide or show the controls and shift the list under the finger.
+    jmScrolledOnly: Boolean = false,
 ): NestedScrollConnection {
     val controlsSlopPx = with(LocalDensity.current) { CONTROLS_SCROLL_SLOP.toPx() }
     val revealControls by rememberUpdatedState(onReveal)
     val hideControls by rememberUpdatedState(onHide)
-    return remember(enabled, controlsSlopPx) {
+    return remember(enabled, controlsSlopPx, jmScrolledOnly) {
         object : NestedScrollConnection {
             private var travel = 0f
 
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (jmScrolledOnly) count(consumed.y, source) // JM
+                return Offset.Zero
+            }
+
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (!jmScrolledOnly) count(available.y, source) // JM: the counting moved to count()
+                return Offset.Zero
+            }
+
+            private fun count(y: Float, source: NestedScrollSource) {
+                val available = Offset(0f, y)
                 if (enabled && source == NestedScrollSource.UserInput && available.y != 0f) {
                     if (travel != 0f && (travel > 0f) != (available.y > 0f)) travel = 0f
                     travel += available.y
@@ -1773,7 +1787,6 @@ internal fun rememberPlayerControlsOnScroll(
                         revealControls()
                     }
                 }
-                return Offset.Zero
             }
         }
     }

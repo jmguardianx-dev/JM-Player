@@ -668,6 +668,14 @@
     <string name="jm_motion_why_no_isrc">The file has no ISRC tag, so other releases were matched by title and artist.</string>
     <string name="jm_motion_other_version">This release is a live album, remix or compilation, so its clip may not match your recording.</string>
     <string name="jm_motion_preview_note">Previews play from Apple Music and use data. Nothing is saved until you tap Use this clip.</string>
+    <string name="jm_remove_from_a_playlist">Remove from a playlist</string>
+    <string name="jm_remove_from_none">This song isn\'t in any of your playlists now.</string>
+    <string name="jm_removed_from_playlist">Removed from %1$s</string>
+    <string name="jm_playlist_arrange">Arrange playlists</string>
+    <string name="jm_playlist_arrange_head">Playlists tab order</string>
+    <string name="jm_playlist_arrange_foot">Liked songs stays at the top. Each move is saved straight away.</string>
+    <string name="jm_playlist_move_up">Move up</string>
+    <string name="jm_playlist_move_down">Move down</string>
     <string name="jm_motion_mode_albums">Albums</string>
     <string name="jm_motion_mode_songs">Songs</string>
     <string name="jm_motion_src_apple">Apple Music</string>
