@@ -151,7 +151,10 @@ android {
     // The phone <-> watch protocol, one file shared with the watch app so the
     // two cannot drift. See wearos/protocol/.../WearProtocol.kt.
     sourceSets {
-        getByName("main") { java.srcDir("../wearos/protocol") }
+        getByName("main") {
+            java.srcDir("../wearos/protocol")
+            assets.srcDir(layout.buildDirectory.dir("generated/jmassets").get().asFile) // JM: bundled CHANGELOG.md
+        }
     }
 
     externalNativeBuild {
@@ -518,3 +521,11 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
 tasks.matching { it.name == "installDevDebug" }.configureEach { finalizedBy(verifyDevInstall) }
 
 // JM: the Wear OS app and its bundling into the phone APK (BundleWearApk) are deleted.
+
+// JM: bundles CHANGELOG.md as assets/jm/CHANGELOG.md for Settings > About >
+// Version history and What's new (jmplayer/JmChangelog.kt).
+val jmChangelogAsset by tasks.registering(Copy::class) {
+    from(rootProject.file("CHANGELOG.md"))
+    into(layout.buildDirectory.dir("generated/jmassets/jm"))
+}
+tasks.named("preBuild") { dependsOn(jmChangelogAsset) }

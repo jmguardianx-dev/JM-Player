@@ -55,6 +55,17 @@ internal fun JmCheckForUpdatesRow() {
     )
 }
 
+/** About > Version history: every release's changes (see JmChangelogScreen.kt). */
+@Composable
+internal fun JmChangelogRow() {
+    SettingsRow(
+        icon = SfIcons.Notes,
+        title = stringResource(R.string.jm_changelog_title),
+        subtitle = stringResource(R.string.jm_changelog_subtitle),
+        onClick = { JmTools.show(JmTools.Tool.Changelog(null)) },
+    )
+}
+
 /** About > Performance: RAM, processor and battery while JM Player runs (see JmPerf.kt). */
 @Composable
 internal fun JmPerformanceRow() {

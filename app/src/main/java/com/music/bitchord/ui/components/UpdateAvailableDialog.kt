@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,7 +58,7 @@ internal val SCRIM_COLOR = Color.Black.copy(alpha = 0.28f)
 private val DOWNLOAD_ROW_HEIGHT = 4.dp
 
 /** How much of the card's height the release notes are allowed to fill before scrolling. */
-private val NOTES_MAX_HEIGHT = 220.dp
+private val NOTES_MAX_HEIGHT = 380.dp // JM: was 220
 
 /**
  * Once-per-launch nudge that a newer build is on GitHub Releases — the top
@@ -93,6 +94,8 @@ fun UpdateAvailableDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
+    // JM: release notes without the workflow's build, install and commit lines.
+    val notes = remember(notes) { com.music.bitchord.jmplayer.JmChangelog.clean(notes) }
     val shape = RoundedCornerShape(ALERT_CORNER)
 
     Box(
@@ -112,7 +115,9 @@ fun UpdateAvailableDialog(
     ) {
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                // JM: wider than BitChord's 270 dp alert, so release notes read comfortably.
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 460.dp)
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {

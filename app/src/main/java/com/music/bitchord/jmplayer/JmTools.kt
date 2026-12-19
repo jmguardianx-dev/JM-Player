@@ -73,6 +73,8 @@ object JmTools {
         data class DeleteMany(val songs: List<Song>) : Tool
         data class AddToPlaylist(val songs: List<Song>) : Tool
         data object DeletePlaylists : Tool
+        /** The version history, or What's new when [releases] is given. */
+        data class Changelog(val releases: List<JmChangelog.Release>?) : Tool
     }
 
     /** The player, set by the host, for actions started outside it (Play next on a selection). */
@@ -156,6 +158,11 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
         JmTagWriter.onTrack(context, c?.currentMediaItem)
         onDispose { c?.removeListener(listener) }
     }
+    // What's new, once, on the first open after an update (any way it was installed).
+    LaunchedEffect(Unit) {
+        val news = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { JmChangelog.whatsNew(context.applicationContext) }
+        if (news != null) JmTools.show(JmTools.Tool.Changelog(news))
+    }
     val notice by JmTagWriter.notices.collectAsStateWithLifecycle()
     LaunchedEffect(notice) {
         val text = notice ?: return@LaunchedEffect
@@ -179,6 +186,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
             is JmTools.Tool.DeleteMany -> JmDeleteManyDialog(tool.songs, controller, onDone = done)
             is JmTools.Tool.AddToPlaylist -> JmAddToPlaylistDialog(tool.songs, onDone = done)
             JmTools.Tool.DeletePlaylists -> JmDeletePlaylistsDialog(onDone = done)
+            is JmTools.Tool.Changelog -> JmChangelogScreen(tool.releases, onDone = done)
         }
     }
 }

@@ -999,4 +999,21 @@
         <item quantity="one">Save tags for %1$d album</item>
         <item quantity="other">Save tags for %1$d albums</item>
     </plurals>
+    <!-- Version history and What's new (JmChangelog.kt, JmChangelogScreen.kt) -->
+    <string name="jm_changelog_title">Version history</string>
+    <string name="jm_changelog_subtitle">What changed in each release</string>
+    <string name="jm_changelog_intro">You have version %1$s. Newest first.</string>
+    <string name="jm_changelog_none">The version history isn\'t in this build.</string>
+    <string name="jm_changelog_version">Version %1$s</string>
+    <string name="jm_changelog_more">more</string>
+    <string name="jm_changelog_less">less</string>
+    <string name="jm_changelog_see_all">Version history</string>
+    <string name="jm_whats_new_title">What\'s new</string>
+    <string name="jm_whats_new_intro">JM Player is now on version %1$s. Here\'s what changed.</string>
+    <!-- Update download in the background (JmUpdateService.kt) -->
+    <string name="jm_update_notif_channel">App updates</string>
+    <string name="jm_update_notif_title">JM Player %1$s</string>
+    <string name="jm_update_notif_progress">Downloading the update, %1$d%%</string>
+    <string name="jm_update_notif_ready">Downloaded. Tap to install.</string>
+    <string name="jm_update_notif_failed">The download failed: %1$s</string>
 </resources>

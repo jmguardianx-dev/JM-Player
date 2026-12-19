@@ -565,6 +565,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- JM: downloads an update in the background (jmplayer/JmUpdateService.kt). -->
+        <service
+            android:name="com.music.bitchord.jmplayer.JmUpdateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- JM: keeps Download for offline going when the screen or app is left. -->
         <service
             android:name="com.music.bitchord.jmplayer.JmArtworkService"

@@ -16,6 +16,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../jmplayer/JmSpectrogramScreen.kt` | Spectrogram page from the song menu, axes and colour key (2.0) |
 | `sharedUi/.../jmplayer/JmAutomixButton.kt` | Automix on/off disc beside the star and the three dots (2.0) |
 | `app/.../jmplayer/JmArtistInfo.kt` | Artist About, subscribers and monthly audience from YouTube Music, fetched only by Download extras (2.0) |
+| `app/.../jmplayer/JmChangelog.kt` | Parses the bundled CHANGELOG.md, cleans release notes, What's new after an update (2.0) |
+| `app/.../jmplayer/JmChangelogScreen.kt` | Version history page (Settings > About) and What's new (2.0) |
+| `app/.../jmplayer/JmUpdateService.kt` | Update download in the background with a notification; sweeps installed APKs (2.0) |
 | `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0) |
 | `TEST_CHECKLIST.md` | Phone checks every build must pass |
 | `jmplayer.properties` | Version base, app ID and update repo |
@@ -116,6 +119,12 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../playback/CrossfadeController.kt` | `planTransition(mixWindow = JmOffline.ENABLED)`: Automix mixes only in the last and first 30 s | 2.0 |
 | `app/.../ui/icons/SfIcons.kt` | `LibraryHealth` icon (heart on a clipboard) for the Library health row | 2.0 |
 | `app/.../ui/MainViewModel.kt` | `openLocalGroup` passes the page through `JmArtistInfo.decorate` | 2.0 |
+| `app/.../ui/MainViewModel.kt` | Start-up `AppUpdateChecker.clearCache` replaced by `JmUpdateService.sweep` | 2.0 |
+| `app/.../MainActivity.kt` | Update sheet's Download calls `JmUpdateService.start` | 2.0 |
+| `app/.../ui/components/UpdateAvailableDialog.kt` | Wider card (90%, up to 460 dp), notes up to 380 dp, notes cleaned by `JmChangelog.clean` | 2.0 |
+| `app/.../ui/screens/SettingsSheet.kt` | About: Version history row (`JmChangelogRow`) | 2.0 |
+| `app/build.gradle.kts` | `jmChangelogAsset` copies CHANGELOG.md to generated assets (`jm/CHANGELOG.md`) | 2.0 |
+| `app/src/main/AndroidManifest.xml` | `JmUpdateService` (dataSync) | 2.0 |
 | `app/.../ui/screens/DetailScreen.kt` | `jmArtist`: a Library artist page shows the About section and counts like a YouTube artist page | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
@@ -478,3 +487,5 @@ Player: `JmAutomixHooks.toggle` set in `JmReplayGain.init` (calls `AppSettings.s
 Library health: row icon `SfIcons.LibraryHealth`. Tags page All tab (`IssueTab.all`, `allView`). `JmLrc.instrumentalOnly` (lyrics that only say Instrumental), `Item.instrumentalText` set in `JmLibraryScan.read`, counted by `JmNoLyrics.tagged`; `JmNoLyrics.convertPlaceholders` runs once (pref `placeholders_converted_v1`) from `JmHealthScreen` and writes the Instrumental switch's tags. Test `JmInstrumentalTextTest`. Fetched lyrics review: `JmLyricsCompareScreen(onNext)`; the review keeps the list order it was opened with and moves to the next waiting song after Keep or Embed.
 
 Artist info: `JmArtistInfo` (`files/jm_artist_info.json`, refreshed after 7 days, `due`, `fetch`, `decorate`); stage at the end of `JmArtwork.run`; `JmArtistInfo.init` in `JmArtwork.init`. Download for offline renamed Download extras (strings only).
+
+Updates: `JmChangelog` (parse, clean, compare, between, whatsNew; pref `jm_whats_new`/`seen`; a fresh install only records the version) with `JmChangelogTest`. `JmTools.Tool.Changelog(releases)`; `JmToolsHost` shows What's new once per new version. `JmUpdateService` runs `AppUpdateChecker.downloadApk` in an app scope, notification with Cancel, then Tap to install (opens the installer, or the unknown apps switch first). The release section must be named after the full version (`## 2.0.0 (...)`) for What's new and the release notes to find it.

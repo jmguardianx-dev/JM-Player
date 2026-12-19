@@ -23,6 +23,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Songs whose lyrics only say "(Instrumental)" (or "[Instrumental]", timed or not) count as instrumental, as if the Instrumental switch were on. The first time Library health opens after the update, those files also get the switch's tags (INSTRUMENTAL=1 and language zxx), once.
 - Fetched lyrics review: after you embed or keep a song's lyrics, the next song in the list opens straight away. Back takes you to the list.
 - Download for offline is now Download extras, and also fetches each artist's About text, YouTube subscribers and monthly listeners from YouTube Music. A Library artist page shows them in an About section at the foot. They're fetched only when you tap Download extras (refreshed after a week), never in the background, and they show offline after that. Monthly plays per artist aren't published anywhere the app can read, so they aren't shown.
+- Settings > About has Version history: every release's changes, newest first, each with its version and date. The newest is open; tap more on any other to read it all.
+- The first time you open the app after an update, What's new shows what changed since the version you had, however you installed it (in the app or from GitHub).
+- The update sheet is wider, its notes have more room, and they no longer list the build line, which APK to install or the commit.
+- An update keeps downloading when you leave the app or lock the phone. A notification shows its progress with Cancel, then says Tap to install when it's done. Downloaded update files are deleted once that version is installed.
 
 ## 1.4.7 (14 December 2026)
 

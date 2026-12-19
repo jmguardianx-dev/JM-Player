@@ -1721,7 +1721,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
-            AppUpdateChecker.clearCache(getApplication())
+            // JM: keeps an APK for a newer version (Tap to install still works), deletes installed ones.
+            com.music.bitchord.jmplayer.JmUpdateService.sweep(getApplication())
             // JM: no automatic update check. JM Player checks its own releases
             // only when Check for updates is tapped (jmplayer/JmUpdateCheck.kt).
             // AppUpdateChecker.check()
