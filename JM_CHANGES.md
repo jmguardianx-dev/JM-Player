@@ -125,6 +125,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../ui/screens/SettingsSheet.kt` | About: Version history row (`JmChangelogRow`) | 2.0 |
 | `app/build.gradle.kts` | `jmChangelogAsset` copies CHANGELOG.md to generated assets (`jm/CHANGELOG.md`) | 2.0 |
 | `app/src/main/AndroidManifest.xml` | `JmUpdateService` (dataSync) | 2.0 |
+| `app/src/main/AndroidManifest.xml` | `MediaWidgetLarge` receiver (`xml/widget_media_large.xml`, 4×4, resizable both ways) | 2.0 |
+| `app/.../widget/MediaWidget.kt` | `MediaWidgetLarge` provider (same widget as 4×2, at 4 cells high), added to `PROVIDERS` | 2.0 |
 | `app/.../ui/screens/DetailScreen.kt` | `jmArtist`: a Library artist page shows the About section and counts like a YouTube artist page | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |

@@ -30,6 +30,8 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - From BitChord 1.11.1: background vocals written as [bg:] lines in .lrc files show as backing vocals under their line, duet singer tags (v1:, v2:) are no longer shown as words, escaped punctuation in synced lyrics shows correctly, and joined scripts such as Malayalam and Hindi keep their letters together in word-by-word lyrics.
 - From BitChord 1.11.1: the lyric line under the cover on Now Playing scrolls sideways in time with the song when it's too long to fit, and the space for it closes when there's no line to show.
 - From BitChord 1.11.1: the audio pipeline readout suggests LDAC when your Bluetooth headphones offer it but the phone picked AAC.
+- A 4×4 home-screen widget, Now playing 4×4: a large cover with the song, artist and controls at its foot, in the same style as the 2×2, 4×2 and 4×1 widgets. It can be resized either way. Widgets show the cover still; home-screen widgets can't play video, so motion art isn't possible there.
+- The play/pause Quick Settings tile was already there: edit your Quick Settings panel and drag JM Player in. It plays or pauses your last queue and shows the song under its name.
 - The logo on the opening screen is sharp now. It was a small picture stretched to fit; it's now drawn at full detail for the screen.
 - Examples in the app's text and this changelog use general names (Rock, Pop, Kygo) instead of Indian-language ones.
 

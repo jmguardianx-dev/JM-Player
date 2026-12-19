@@ -1016,4 +1016,7 @@
     <string name="jm_update_notif_progress">Downloading the update, %1$d%%</string>
     <string name="jm_update_notif_ready">Downloaded. Tap to install.</string>
     <string name="jm_update_notif_failed">The download failed: %1$s</string>
+    <!-- 4×4 widget (MediaWidgetLarge) -->
+    <string name="jm_widget_large_label">Now playing 4×4</string>
+    <string name="jm_widget_large_description">The cover of what\'s playing, large, with the song and controls at its foot</string>
 </resources>

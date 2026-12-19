@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  JM: the 4×4 widget. The same widget as the 4×2 (MediaWidget), arriving at
+  four cells high: the cover fills it, with the title, artist and transport in
+  the band at its foot. It can be resized both ways, down to 2×2.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/jm_widget_large_description"
+    android:initialLayout="@layout/widget_media_wide"
+    android:maxResizeWidth="288dp"
+    android:maxResizeHeight="400dp"
+    android:minHeight="250dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview_wide"
+    android:previewLayout="@layout/widget_media_wide_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="4"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

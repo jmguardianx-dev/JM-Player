@@ -417,6 +417,7 @@ abstract class MediaWidget : AppWidgetProvider() {
         private val PROVIDERS = listOf(
             MediaWidgetSquare::class.java to SQUARE_WIDTH_DP,
             MediaWidgetWide::class.java to WIDE_WIDTH_DP,
+            MediaWidgetLarge::class.java to WIDE_WIDTH_DP, // JM: the 4×4
         )
 
         private val TRANSPORT =
@@ -476,5 +477,10 @@ class MediaWidgetSquare : MediaWidget() {
 
 /** The 4×2 entry in the picker. See `res/xml/widget_media_wide.xml`. */
 class MediaWidgetWide : MediaWidget() {
+    override val fallbackWidthDp = WIDE_WIDTH_DP
+}
+
+/** JM: the 4×4 entry in the picker. See `res/xml/widget_media_large.xml`. */
+class MediaWidgetLarge : MediaWidget() {
     override val fallbackWidthDp = WIDE_WIDTH_DP
 }

@@ -639,6 +639,19 @@
                 android:resource="@xml/widget_media_wide" />
         </receiver>
 
+        <!-- JM: the 4×4, the same widget at four cells high; see MediaWidgetLarge. -->
+        <receiver
+            android:name=".widget.MediaWidgetLarge"
+            android:exported="false"
+            android:label="@string/jm_widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_large" />
+        </receiver>
+
         <!-- The 4×1 capsule. Its own provider and layout; see MediaWidgetPill. -->
         <receiver
             android:name=".widget.MediaWidgetPill"
