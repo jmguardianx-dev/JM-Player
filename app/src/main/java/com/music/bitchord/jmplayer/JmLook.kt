@@ -4,28 +4,23 @@ import androidx.compose.foundation.horizontalScroll
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -69,7 +64,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
@@ -152,14 +146,14 @@ internal fun JmPage(
                 }
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), state = state) {
                     item(key = "jm-large-title") {
+                        // Settings' own large title (SettingsPageTitle), so these pages read as part of it.
                         Text(
                             title,
-                            fontSize = 32.sp,
-                            lineHeight = 38.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, bottom = 4.dp)
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
                                 .graphicsLayer { alpha = 1f - barTitle * 0.9f },
                         )
                     }
@@ -199,7 +193,7 @@ internal fun JmHeader(text: String, modifier: Modifier = Modifier) {
         text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 24.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 26.dp, bottom = 8.dp),
     )
 }
 
@@ -207,17 +201,22 @@ internal fun JmHeader(text: String, modifier: Modifier = Modifier) {
 internal fun JmFooter(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET + 4.dp, top = 8.dp),
     )
 }
 
-/** A glyph in a coloured rounded square, as on iOS. */
+/**
+ * A row's glyph, drawn as Settings draws its rows' (SettingsRow): plain, in the
+ * text colour, 22 dp. [color] is kept for the callers but no longer tints a
+ * tile; the row's own text says whether something needs attention.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun JmIconTile(icon: ImageVector, color: Color, size: Dp = 30.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(color), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
+internal fun JmIconTile(icon: ImageVector, color: Color, size: Dp = 22.dp) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -271,30 +270,15 @@ internal fun JmPill(text: String, color: Color = MaterialTheme.colorScheme.onSur
     )
 }
 
-/** An iOS segmented control with a sliding thumb. */
+/** Settings' own sliding pill switcher (SegmentedControl), inset like a card. */
 @Composable
 internal fun JmSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier.fillMaxWidth().padding(horizontal = GROUP_INSET).height(34.dp).clip(RoundedCornerShape(9.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant).padding(2.dp),
-    ) {
-        val w = maxWidth / options.size
-        val x by animateDpAsState(w * selected, spring(dampingRatio = 0.8f, stiffness = 500f), label = "segment")
-        Box(Modifier.offset(x = x).width(w).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.background))
-        Row(Modifier.fillMaxSize()) {
-            options.forEachIndexed { i, label ->
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }, contentAlignment = Alignment.Center) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
+    com.music.bitchord.ui.screens.SegmentedControl(
+        options = options,
+        selectedIndex = selected,
+        onSelect = onSelect,
+        modifier = modifier.fillMaxWidth().padding(horizontal = GROUP_INSET),
+    )
 }
 
 /**

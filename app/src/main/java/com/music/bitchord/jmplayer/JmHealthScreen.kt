@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -181,27 +182,17 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
         item(key = "hero") {
             Box(Modifier.jmAppear(0).padding(top = 8.dp)) {
                 JmCard {
-                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // A plain Settings-style row (glyph, count, what needs a look, share healthy on
+                    // the right) rather than a score ring, as Settings itself would show it.
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         val fraction = if (list.isEmpty()) 0f else healthy / list.size.toFloat()
-                        val ringColor = when {
-                            fraction >= 0.85f -> JmTint.Green
-                            fraction >= 0.6f -> JmTint.Yellow
-                            else -> JmTint.Orange
-                        }
-                        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-                            JmRing(if (scanning != null) 0f else fraction, ringColor, Modifier.fillMaxSize())
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                JmCount((fraction * 100).toInt(), MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(stringResource(R.string.jm_health_healthy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Spacer(Modifier.width(18.dp))
+                        JmIconTile(SfIcons.LibraryHealth, JmTint.Gray)
+                        Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            val total by androidx.compose.animation.core.animateIntAsState(list.size, androidx.compose.animation.core.tween(900), label = "total")
                             Text(
-                                stringResource(R.string.jm_health_songs, "%,d".format(total)),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
+                                stringResource(R.string.jm_health_songs, "%,d".format(list.size)),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             val attention = list.size - healthy
                             Text(
@@ -209,6 +200,13 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (scanning == null && list.isNotEmpty()) {
+                                Text(
+                                    "${(fraction * 100).toInt()}% " + stringResource(R.string.jm_health_healthy),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             scanning?.let { (done, total2) ->
                                 Spacer(Modifier.height(8.dp))
                                 LinearProgressIndicator(
@@ -231,7 +229,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                 JmCard {
                     val found = JmHealth.QUALITY.filter { (counts[it] ?: 0) > 0 }
                     found.forEachIndexed { i, issue ->
-                        if (i > 0) JmDivider(58.dp)
+                        if (i > 0) JmDivider(52.dp)
                         IssueRow(issue, counts[issue] ?: 0) { open = issue }
                     }
                     if (found.isEmpty() && checked > 0 && checking == null) {
@@ -239,7 +237,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             stringResource(R.string.jm_quality_checked, checked, checkable.size))
                     }
                     val run = checking
-                    if (found.isNotEmpty() || (checked > 0 && checking == null)) JmDivider(58.dp)
+                    if (found.isNotEmpty() || (checked > 0 && checking == null)) JmDivider(52.dp)
                     if (run != null) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -292,7 +290,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             }
                             // Genre check: every album's genres against Apple Music's, not only songs with none.
                             if (header == R.string.jm_health_sec_tags) {
-                                JmDivider(58.dp)
+                                JmDivider(52.dp)
                                 JmRowShell(SfIcons.Label, JmTint.Purple, stringResource(R.string.jm_gc_row), stringResource(R.string.jm_gc_row_sub)) { genreCheck = true }
                             }
                         }
@@ -300,12 +298,12 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                     }
                     JmCard {
                         list2.forEachIndexed { i, issue ->
-                            if (i > 0) JmDivider(58.dp)
+                            if (i > 0) JmDivider(52.dp)
                             IssueRow(issue, counts[issue] ?: 0, coverMin.takeIf { issue == JmHealth.Issue.SMALL_COVER }) { open = issue }
                             if (issue == JmHealth.Issue.SMALL_COVER) {
                                 // The optional, stricter size: its own row, for looking only (never in the score).
                                 val big = coverSizes.last()
-                                JmDivider(58.dp)
+                                JmDivider(52.dp)
                                 JmRowShell(SfIcons.Album, if (under1000 == 0) JmTint.Gray else JmTint.Indigo,
                                     stringResource(R.string.jm_health_small_cover_n, big), stringResource(R.string.jm_health_cover_optional),
                                     value = under1000, onClick = if (under1000 > 0) ({ coverView = big; open = issue }) else null)
@@ -324,7 +322,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                     // One row for the songs: the list behind it has All, Measured, Tagged and Untagged.
                     JmRowShell(SfIcons.MusicNote, if (missing == 0) JmTint.Gray else JmTint.Green, stringResource(R.string.jm_health_no_rg),
                         stringResource(R.string.jm_rg_list_row_sub), value = missing) { rgList = true }
-                    JmDivider(58.dp)
+                    JmDivider(52.dp)
                     val saved by JmLoudness.lastSaved.collectAsStateWithLifecycle()
                     val run = rgRun
                     if (run != null) {
@@ -350,7 +348,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             SfIcons.VolumeUp, JmTint.Red, pluralStringResource(R.plurals.jm_rg_failed_row, pr.count, pr.count),
                             stringResource(R.string.jm_rg_failed_sub, pr.song, pr.reason),
                         )
-                        JmDivider(58.dp)
+                        JmDivider(52.dp)
                     }
                     if (rgReady > 0) {
                         JmRowShell(
@@ -358,7 +356,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                             null, accent = true,
                         ) { if (JmTools.canWrite()) scope.launch { JmLoudness.saveMeasured(context, list) } }
                         if (missing > 0) {
-                            JmDivider(58.dp)
+                            JmDivider(52.dp)
                             JmRowShell(
                                 SfIcons.VolumeUp, JmTint.Green, pluralStringResource(R.plurals.jm_rg_tag, missing, missing),
                                 stringResource(R.string.jm_rg_tag_sub, ((missing * 2.5) / 60).toInt().coerceAtLeast(1)),
@@ -470,20 +468,23 @@ internal fun JmRowShell(
     onClick: (() -> Unit)? = null,
 ) {
     Row(
+        // Laid out as Settings' SettingsRow: 16 dp sides, 52 dp tall at least, a 22 dp glyph.
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        JmIconTile(icon, tint)
+        JmIconTile(icon, tint, size = 22.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                 fontWeight = if (accent) FontWeight.Medium else FontWeight.Normal)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5)
         }
+        Spacer(Modifier.width(12.dp))
         if (value != null) {
             if (value == 0) {
-                Text(stringResource(R.string.jm_health_none), style = MaterialTheme.typography.bodyLarge, color = JmTint.Green)
+                Text(stringResource(R.string.jm_health_none), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 JmCount(value, MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

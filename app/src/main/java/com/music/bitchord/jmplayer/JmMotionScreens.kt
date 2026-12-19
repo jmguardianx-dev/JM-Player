@@ -98,7 +98,7 @@ internal fun JmMotionSection(items: List<JmLibraryScan.Item>) {
                 onClick = if (all.isNotEmpty()) ({ list = if (elsewhere > 0) TAB_ELSEWHERE else if (missing.isNotEmpty()) TAB_WITHOUT else TAB_WITH }) else null)
             val run = progress
             if (run != null) {
-                JmDivider(58.dp)
+                JmDivider(52.dp)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -560,7 +560,7 @@ private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, l
         )
     }
     lines.forEachIndexed { i, (icon, tint, text) ->
-        if (i > 0) JmDivider(58.dp)
+        if (i > 0) JmDivider(52.dp)
         WhyRow(icon, tint, text)
     }
 }
