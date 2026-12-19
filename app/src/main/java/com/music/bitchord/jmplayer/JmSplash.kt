@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -91,7 +90,8 @@ object JmSplash {
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(painterResource(R.drawable.jm_ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(240.dp))
+                // A vector, so the note stays sharp at this size (the launcher PNG was 432 px stretched to ~670).
+                Image(painterResource(R.drawable.jm_logo_note), contentDescription = null, modifier = Modifier.size(width = 81.dp, height = 108.dp))
             }
         }
     }
