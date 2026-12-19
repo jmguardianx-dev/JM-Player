@@ -41,9 +41,10 @@ internal fun JmSpectrogramScreen(song: Song, onDone: () -> Unit) {
     var gram by remember { mutableStateOf<JmQuality.Gram?>(null) }
     var bmp by remember { mutableStateOf<Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(song.localPath) {
         val path = song.localPath ?: run { failed = true; return@LaunchedEffect }
-        val g = JmQuality.gram(path, columns = 320)
+        val g = JmQuality.gram(path, columns = 320) { progress = it }
         if (g == null || g.columns.isEmpty()) { failed = true; return@LaunchedEffect }
         gram = g
         bmp = withContext(Dispatchers.Default) { spectrogramBitmap(g.columns, h = 400) }
@@ -80,7 +81,7 @@ internal fun JmSpectrogramScreen(song: Song, onDone: () -> Unit) {
                         ) {
                             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
                             Spacer(Modifier.height(10.dp))
-                            Text(stringResource(R.string.jm_gram_reading), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.jm_gram_reading) + if (progress > 0f) " ${(progress * 100).toInt()}%" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         else -> GramChart(g, b)
                     }

@@ -9,6 +9,8 @@
    because they hold the same credentials in cleartext.
 -->
 <full-backup-content>
+    <!-- JM: Tidal app keys the owner typed in (see JmTidalApi); never copied off the phone. -->
+    <exclude domain="sharedpref" path="tidal_keys.xml" />
     <exclude domain="sharedpref" path="bitchord_auth.xml" />
     <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
     <exclude domain="sharedpref" path="bitchord_sources.xml" />

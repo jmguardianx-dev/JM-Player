@@ -212,23 +212,56 @@ object JmQuality {
     /** A spectrogram with the song's length, for the song menu's Spectrogram page (2.0). */
     class Gram(val columns: List<FloatArray>, val rate: Int, val durationUs: Long)
 
-    suspend fun gram(path: String, columns: Int = 140): Gram? = withContext(Dispatchers.IO) {
-        runCatching {
-            JmPcmReader(path, wantBits = 0).use { r ->
-                val n = JmQualityMath.fftSize(r.rate)
-                val spec = JmQualityMath.Spectrum(n)
-                val out = ArrayList<FloatArray>(columns)
-                val dur = r.durationUs.coerceAtLeast(1L)
-                for (c in 0 until columns) {
-                    ensureActive()
-                    val at = (dur * (0.01 + c * 0.98 / columns)).toLong()
-                    val col = FloatArray(n / 2) { -160f }
-                    r.read(at, n)?.let { (s, count) -> if (count >= n) spec.frameDb(s, 0, col) }
-                    out += col
+    /**
+     * Decodes the song once from start to end and keeps [n] mono samples at each
+     * of [columns] points, rather than seeking 320 times: every seek resets the
+     * decoder, and on a phone that made the page sit on its spinner for minutes.
+     * [onProgress] gets 0..1. Falls back to plain 16-bit output if float fails.
+     */
+    suspend fun gram(path: String, columns: Int = 140, onProgress: (Float) -> Unit = {}): Gram? = withContext(Dispatchers.IO) {
+        for (askFloat in listOf(true, false)) {
+            val g = runCatching { gramOnce(path, columns, askFloat, onProgress) }.getOrNull()
+            if (g != null) return@withContext g
+            ensureActive()
+        }
+        null
+    }
+
+    private suspend fun gramOnce(path: String, columns: Int, askFloat: Boolean, onProgress: (Float) -> Unit): Gram? {
+        val job = kotlin.coroutines.coroutineContext[Job]
+        return JmPcmReader(path, wantBits = 0, askFloat = askFloat).use { r ->
+            val n = JmQualityMath.fftSize(r.rate)
+            val spec = JmQualityMath.Spectrum(n)
+            val total = (r.durationUs.coerceAtLeast(1L) * r.rate / 1_000_000L).coerceAtLeast(1L)
+            val targets = LongArray(columns) { c -> (total * (0.01 + c * 0.98 / columns)).toLong() }
+            val out = ArrayList<FloatArray>(columns)
+            val buf = FloatArray(n)
+            var filled = 0
+            var pos = 0L
+            var lastShown = -1
+            r.stream(stop = { job?.isActive == false || out.size >= columns }) { block, frames, ch ->
+                for (f in 0 until frames) {
+                    if (out.size < columns && pos >= targets[out.size]) {
+                        var m = 0f
+                        for (k in 0 until ch) m += block[f * ch + k]
+                        buf[filled++] = m / ch
+                        if (filled == n) {
+                            val col = FloatArray(n / 2)
+                            spec.frameDb(buf, 0, col)
+                            out += col
+                            filled = 0
+                        }
+                    }
+                    pos++
                 }
-                Gram(out, r.rate, r.durationUs)
+                val shown = (pos * 100 / total).toInt()
+                if (shown != lastShown) { lastShown = shown; onProgress((shown / 100f).coerceIn(0f, 1f)) }
             }
-        }.getOrNull()
+            // Most of the song read is enough; the rest stays silent.
+            if (out.size < columns * 9 / 10) return@use null
+            while (out.size < columns) out += FloatArray(n / 2) { -160f }
+            Gram(out, r.rate, r.durationUs)
+        }
     }
 }
 

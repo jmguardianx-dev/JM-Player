@@ -229,6 +229,7 @@ internal fun JmArtworkRows() {
             }
         },
     )
+    JmTidalKeysRow()
     SettingsRow(
         icon = SfIcons.Animation,
         title = stringResource(R.string.jm_motion_saved),

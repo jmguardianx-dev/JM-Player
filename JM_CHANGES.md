@@ -19,7 +19,9 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../jmplayer/JmChangelog.kt` | Parses the bundled CHANGELOG.md, cleans release notes, What's new after an update (2.0) |
 | `app/.../jmplayer/JmChangelogScreen.kt` | Version history page (Settings > About) and What's new (2.0) |
 | `app/.../jmplayer/JmUpdateService.kt` | Update download in the background with a notification; sweeps installed APKs (2.0) |
-| `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0) |
+| `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0); on `JmTidalApi` since 2.0.1 |
+| `app/.../jmplayer/JmTidalApi.kt` | Tidal's official API (openapi.tidal.com v2) with the owner's own app keys (client credentials): search, album with coverArt (VIDEO artwork = motion art); keys in `tidal_keys` prefs, excluded from backups |
+| `app/.../jmplayer/JmTidalKeys.kt` | Settings > Online and artwork > Tidal keys row and dialog (checks the keys on Save) |
 | `TEST_CHECKLIST.md` | Phone checks every build must pass |
 | `jmplayer.properties` | Version base, app ID and update repo |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmCrashLog.kt` | Saves crashes and logged errors on the phone; builds the Export crash logs file |
@@ -130,6 +132,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../widget/MediaWidget.kt` | `MediaWidgetLarge` provider (same widget as 4×2, at 4 cells high), added to `PROVIDERS` | 2.0 |
 | `app/.../ui/screens/DetailScreen.kt` | `jmArtist`: a Library artist page shows the About section and counts like a YouTube artist page | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
+| `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` call `JmTidalApi.motionForTrack`/`motionForAlbum` (the embed token is refused since December 2026); the old v1 lookups stay in the file unused | next |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
 | `app/build.gradle.kts` | `UPDATE_APK_PREFIX` = `JMPlayer-`; new BuildConfig fields `JM_UPDATE_REPO`, `JM_UPSTREAM_VERSION` | 1 |
@@ -500,3 +503,9 @@ Library health look: `JmLook` rebuilt on Settings' parts (`JmPage` title = `Sett
 Smoothness and battery: `JmQueuesScreen.PulsingPlayButton` creates its infinite transition only while pulsing (it used to request a frame every refresh on the Queues tab). Reviewed for idle drain: the only wake locks are ExoPlayer's (`WAKE_MODE_LOCAL`, held only while playing) and the download services' (released in `onDestroy`); Handler/coroutine timers don't wake a sleeping phone.
 
 Other: splash logo is `drawable/jm_logo_note.xml`, a vector traced from `docs/images/logo.png` (shaded fill), drawn 81 x 108 dp in `JmSplash`. `versionName=2.0` in `jmplayer.properties`. Indian-language examples replaced in KDoc (`JmFolderScope`, `JmMusicFolders`, `JmRulePlaylists`), CHANGELOG and TEST_CHECKLIST; SCOPE.md left as the owner wrote it.
+
+## Next release
+
+Tidal: the embed token (`vNVdglQOjFJJGG2U`) answers 401 "Invalid token" on every v1 endpoint (checked 19 December 2026; search had already gone to "A user is required" in November). `JmTidalApi` uses openapi.tidal.com v2 with a client-credentials token from auth.tidal.com and the owner's keys: `searchResults/{q}?include=albums` (or `tracks,tracks.albums,tracks.artists`), then `albums/{id}?include=coverArt,artists`; the VIDEO artwork's largest file up to 1280 px is the clip. `TidalCanvas.search`/`searchAlbum` hook into it; `JmTidalSearch.Result` has `fail`/`code`, shown on the Tidal tab. Keys row `JmTidalKeysRow` in `JmArtworkRows`; `JmOnline.init` calls `JmTidalApi.init`. `tidal_keys.xml` excluded in `backup_rules.xml` and `data_extraction_rules.xml` (and skipped by JmBackup, which copies `jm_*` only). Test `JmTidalApiTest`.
+
+Spectrogram: `JmQuality.gram` decodes once with `JmPcmReader.stream` and keeps an FFT frame at each column's point (was 320 seeks, each a decoder flush), retries with plain 16-bit output, reports progress; `JmSpectrogramScreen` shows the percentage.

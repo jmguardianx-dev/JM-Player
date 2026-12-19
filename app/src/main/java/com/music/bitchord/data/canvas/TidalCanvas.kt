@@ -41,11 +41,14 @@ object TidalCanvas {
     internal val jmCountries: List<String> get() = countries // JM: for the motion art tools' Tidal tab
     internal const val JM_TOKEN = EMBED_TOKEN // JM:
 
+    // JM: since December 2026 Tidal refuses the embed token on every endpoint, so these go
+    // through Tidal's official API with the owner's own app keys (nothing when none are set).
     fun search(title: String, artist: String, album: String?): CanvasArtwork? =
-        countries.firstNotNullOfOrNull { searchIn(title, artist, album, it) } // JM:
+        com.music.bitchord.jmplayer.JmTidalApi.motionForTrack(title, artist, album) // JM:
 
     fun searchAlbum(album: String, artist: String): CanvasArtwork? =
-        countries.firstNotNullOfOrNull { searchAlbumIn(album, artist, it) } // JM:
+        com.music.bitchord.jmplayer.JmTidalApi.motionForAlbum(album, artist) // JM:
+
 
     private fun searchIn(title: String, artist: String, album: String?, countryCode: String): CanvasArtwork? {
         val query = if (album.isNullOrBlank()) "$artist $title" else "$album $artist $title"

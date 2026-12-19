@@ -647,7 +647,15 @@ private fun tidalItems(
                         Text(stringResource(R.string.jm_motion_tidal_looking), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                !result.reached -> JmCard { WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_tidal_unreachable)) }
+                !result.reached -> JmCard {
+                    val code = result.code?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty()
+                    when (result.fail) {
+                        JmTidalApi.Fail.NO_KEYS -> WhyRow(SfIcons.Key, JmTint.Gray, stringResource(R.string.jm_tidal_keys_needed))
+                        JmTidalApi.Fail.BAD_KEYS -> WhyRow(SfIcons.Key, JmTint.Orange, stringResource(R.string.jm_tidal_keys_refused) + code)
+                        JmTidalApi.Fail.OFFLINE -> WhyRow(SfIcons.CloudOff, JmTint.Gray, stringResource(R.string.jm_motion_offline))
+                        else -> WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_tidal_unreachable) + code)
+                    }
+                }
                 result.hits.isEmpty() -> JmCard { WhyRow(SfIcons.MotionPhotosOff, JmTint.Gray, stringResource(R.string.jm_motion_tidal_none)) }
                 else -> {
                     val moving = result.hits.count { it.motion != null }

@@ -5,6 +5,8 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <!-- JM: Tidal app keys the owner typed in (see JmTidalApi); never copied off the phone. -->
+        <exclude domain="sharedpref" path="tidal_keys.xml" />
         <exclude domain="sharedpref" path="bitchord_auth.xml" />
         <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_sources.xml" />
@@ -30,6 +32,8 @@
         <exclude domain="file" path="listening-synced/" />
     </cloud-backup>
     <device-transfer>
+        <!-- JM: Tidal app keys the owner typed in (see JmTidalApi); never copied off the phone. -->
+        <exclude domain="sharedpref" path="tidal_keys.xml" />
         <exclude domain="sharedpref" path="bitchord_auth.xml" />
         <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_sources.xml" />

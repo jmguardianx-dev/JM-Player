@@ -23,6 +23,7 @@ object JmOnline {
 
     fun init(context: Context) {
         read(context)
+        JmTidalApi.init(context)
         // A clip that is already on the phone costs nothing to play on mobile data;
         // fetching is what Wi-Fi only governs (see allowed()).
         if (JmOffline.ENABLED) AppSettings.setCanvasOverCellular(true)
