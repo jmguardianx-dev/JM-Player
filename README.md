@@ -259,6 +259,7 @@ The app ID is `com.jmplayer.app`, so it installs next to BitChord without touchi
 
 | Version | Highlights |
 | --- | --- |
+| 2.0.0 | Motion art from Tidal with a picker, Musicolet shuffle, gentler Automix, Version history and What's new, background updates, 4×4 widget, Library health in Settings' design, smoother 120 Hz |
 | 1.4.7 | Symbol album names (+, ÷, ×, =, -) no longer mixed up |
 | 1.4.6 | Tidal in the Library health motion art tools |
 | 1.4.5 | No repeats in the queue, rule playlists with genre/artist pickers and BPM, Export library for AI |
