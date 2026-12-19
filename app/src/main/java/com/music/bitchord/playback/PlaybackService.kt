@@ -1236,6 +1236,7 @@ class PlaybackService : MediaLibraryService() {
                 // item transition to run the ordinary refill path, so give the
                 // still-enabled empty queue another chance here.
                 refreshAutoplayIfQueueEmpty()
+                com.music.bitchord.jmplayer.JmQueueCycle.onEnded(this@PlaybackService, scope, exoPlayer, mediaSession?.token) // JM: next queue
             }
         }
 
@@ -1436,6 +1437,7 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         com.music.bitchord.jmplayer.JmLoopDriver.attach(scope) { mediaSession?.player } // JM: A-B repeat and lyric line loop
         com.music.bitchord.jmplayer.JmSleep.attach(scope) { mediaSession?.player } // JM: sleep fade when crossfade is off
+        com.music.bitchord.jmplayer.JmQueueCycle.init(this) // JM: queue end, stop or next queue
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
             com.music.bitchord.data.innertube.Innertube.cookie = com.music.bitchord.auth.AuthStore(this).cookie

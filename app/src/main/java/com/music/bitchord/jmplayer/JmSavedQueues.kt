@@ -132,11 +132,13 @@ object JmSavedQueues {
         current: List<Song>,
         startIndex: Int? = null,
         play: Boolean? = null,
+        /** Where the queue being left is kept at; its place in the player when null. */
+        leaveAt: Pair<Int, Long>? = null,
     ) {
         if (!::dir.isInitialized || key == _active.value) return
         val oldKey = _active.value
-        val index = controller.currentMediaItemIndex
-        val position = controller.currentPosition
+        val index = leaveAt?.first ?: controller.currentMediaItemIndex
+        val position = leaveAt?.second ?: controller.currentPosition
         val wasPlaying = play ?: controller.isPlaying
         val stored = withContext(Dispatchers.IO) { read(key) } ?: return
         val target = if (startIndex != null && startIndex != stored.index) {

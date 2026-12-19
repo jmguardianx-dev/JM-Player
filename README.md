@@ -259,6 +259,7 @@ The app ID is `com.jmplayer.app`, so it installs next to BitChord without touchi
 
 | Version | Highlights |
 | --- | --- |
+| 2.0.2 | Queue end button beside shuffle and repeat (stop, or go on to the next saved queue), Songs tabs in the motion art list |
 | 2.0.1 | Tidal motion art works again with your own Tidal keys (Settings > Online and artwork), spectrogram finishes on hi-res files |
 | 2.0.0 | Motion art from Tidal with a picker, Musicolet shuffle, gentler Automix, Version history and What's new, background updates, 4×4 widget, Library health in Settings' design, smoother 120 Hz |
 | 1.4.7 | Symbol album names (+, ÷, ×, =, -) no longer mixed up |

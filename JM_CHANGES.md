@@ -510,6 +510,8 @@ Tidal: the embed token (`vNVdglQOjFJJGG2U`) answers 401 "Invalid token" on every
 
 Spectrogram: `JmQuality.gram` decodes once with `JmPcmReader.stream` and keeps an FFT frame at each column's point (was 320 seeks, each a decoder flush), retries with plain 16-bit output, reports progress; `JmSpectrogramScreen` shows the percentage.
 
-## Next release
+## 2.0.2
+
+Queue end (Musicolet's next queue): `JmQueueEnd` in sharedUi `jvmSharedMain/jmplayer` (the choice and its glyph); `PlayerControls.PlayerActionRow` draws a third `PillSegment` after repeat (`// JM:`, inside the pill's two-to-three width budget). `JmQueueCycle` (app) keeps the choice in `jm_queue_end`, and `onEnded` runs from `PlaybackService`'s STATE_ENDED handler (`// JM: next queue`; `init` in `onCreate`): with repeat off it builds a `MediaController` to the service's own session and calls `JmSavedQueues.switchTo(next, …, play = true, leaveAt = 0 to 0L)`; next = the saved queue updated longest ago (`nextKey`, round robin). `switchTo` takes `leaveAt`. Test `JmQueueCycleTest`.
 
 Motion art list Songs mode tabs (`JmMotionScreens.JmMotionList`): Without / Own clip / Album's clip (`SONG_WITHOUT`, `SONG_OWN`, `SONG_ALBUM`; own = a file in `index.songs` for the song key), counts on the tabs, search ignores the tab. Strings `jm_motion_tab_own`, `jm_motion_tab_album_clip`.

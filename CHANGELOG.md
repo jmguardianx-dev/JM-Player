@@ -1,8 +1,10 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 and 2.0.1 came out on 19 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 2.0.2 (19 December 2026)
+
+- Now Playing has a third button beside shuffle and repeat, like Musicolet's: what happens when the queue runs out. Off (dim), it stops at the end of this queue, as before. On (lit, with the dot), it goes on to your next saved queue and keeps playing. The next queue is the one you played longest ago, and it starts where you left it, so the turn passes round all your saved queues. The queue that finished is kept from its start, ready for its next turn. It works with the app closed. With repeat on, a queue never runs out, so this button has nothing to do then. With only one saved queue, it stops.
 
 - Motion art list, Songs mode: tabs like Albums mode has, each with its count. Without lists songs with no clip, Own clip lists songs with a clip picked for that song alone, and Album's clip lists songs playing their album's clip. Searching still looks through every song.
 

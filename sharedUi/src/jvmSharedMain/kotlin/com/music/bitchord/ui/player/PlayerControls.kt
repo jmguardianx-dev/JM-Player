@@ -878,6 +878,16 @@ internal fun PlayerActionRow(
                                 else -> Haptic.Select
                             },
                         )
+                        PillDivider() // JM: at the queue's end, stop or play the next queue
+                        val jmNextQueue by com.music.bitchord.jmplayer.JmQueueEnd.nextQueue.collectAsStateWithLifecycle() // JM:
+                        PillSegment( // JM:
+                            icon = com.music.bitchord.jmplayer.JmQueueEnd.icon,
+                            contentDescription = com.music.bitchord.jmplayer.JmQueueEnd.label(jmNextQueue),
+                            onClick = com.music.bitchord.jmplayer.JmQueueEnd::toggle,
+                            highlighted = jmNextQueue,
+                            haptic = if (jmNextQueue) Haptic.ToggleOff else Haptic.ToggleOn,
+                            jmMode = true,
+                        )
                         if (com.music.bitchord.jmplayer.JmAutoplay.SHOWN) PillDivider() // JM: AutoPlay is off for good, its button hidden
                         if (com.music.bitchord.jmplayer.JmAutoplay.SHOWN) PillSegment(
                             icon = BitChordIcons.Infinity,
