@@ -47,6 +47,7 @@ import com.composables.sfsymbols.monochrome.SFHandTap
 import com.composables.sfsymbols.monochrome.SFHeadphones
 import com.composables.sfsymbols.monochrome.SFHeart
 import com.composables.sfsymbols.monochrome.SFHeartFill
+import com.composables.sfsymbols.monochrome.SFHeartTextClipboard
 import com.composables.sfsymbols.monochrome.SFHifispeaker
 import com.composables.sfsymbols.monochrome.SFIcloud
 import com.composables.sfsymbols.monochrome.SFIcloudAndArrowUp
@@ -172,6 +173,7 @@ object SfIcons {
     val Key: ImageVector by lazy { bold(SfSymbols.Monochrome.SFKey) }
     val Label: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTag) }
     val Language: ImageVector by lazy { bold(SfSymbols.Monochrome.SFGlobe) }
+    val LibraryHealth: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHeartTextClipboard) } // JM: Library health
     val LibraryMusic: ImageVector by lazy { bold(SfSymbols.Monochrome.SFMusicNoteHouse) }
     val LocalOffer: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTag) }
     val Lock: ImageVector by lazy { bold(SfSymbols.Monochrome.SFLock) }

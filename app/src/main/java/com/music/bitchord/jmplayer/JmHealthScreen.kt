@@ -104,7 +104,7 @@ private val sections = listOf(
 )
 
 /** One tab of a grouped page: a check, and for covers the size it looks below. */
-private data class IssueTab(val issue: JmHealth.Issue, val coverMin: Int? = null)
+private data class IssueTab(val issue: JmHealth.Issue, val coverMin: Int? = null, val all: Boolean = false) // all: the Tags page's All tab (2.0)
 
 /** The Artwork page's All tab: every song, whatever its cover. Carried as a cover size no cover reaches. */
 private const val ALL_COVERS = Int.MAX_VALUE
@@ -145,6 +145,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     var rgList by remember { mutableStateOf(false) }
     val coverMin = HEALTH_COVER_MIN
     var coverView by remember { mutableStateOf(HEALTH_COVER_MIN) } // the Small covers list only, never the score
+    var allView by remember { mutableStateOf(false) } // the Tags page's All tab
     var open by remember { mutableStateOf<JmHealth.Issue?>(null) }
     var openTabs by remember { mutableStateOf<List<IssueTab>?>(null) } // a grouped section's page: its tabs
     var genreCheck by remember { mutableStateOf(false) }
@@ -152,6 +153,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     LaunchedEffect(Unit) { if (JmLibraryScan.items.value == null) JmLibraryScan.scan(context.applicationContext) }
 
     val list = items.orEmpty()
+    // 2.0, once: lyrics that only say "(Instrumental)" get the Instrumental switch's tags.
+    LaunchedEffect(items) { items?.let { JmNoLyrics.convertPlaceholders(context.applicationContext, it) } }
     val dupes = remember(list) {
         JmDupes.groups(list, { it.title }, { it.artist }, { it.durationS }, { it.name }).flatMap { g -> g.members.map { it.path } }.toSet()
     }
@@ -275,7 +278,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                         // One row; the page behind it has a tab per check, each with its count.
                         val tabs = if (header == R.string.jm_health_sec_art) {
                             listOf(IssueTab(JmHealth.Issue.NO_COVER), IssueTab(JmHealth.Issue.SMALL_COVER, coverMin), IssueTab(JmHealth.Issue.SMALL_COVER, coverSizes.last()), IssueTab(JmHealth.Issue.SMALL_COVER, ALL_COVERS))
-                        } else list2.map { IssueTab(it) }
+                        } else list2.map { IssueTab(it) } + IssueTab(list2.first(), all = true)
                         val scored = list.count { item -> issues[item.path].orEmpty().any { it in list2 } }
                         val look = jmIssueLooks.getValue(list2.first())
                         val parts = list2.mapNotNull { iss -> (counts[iss] ?: 0).takeIf { it > 0 }?.let { n -> "$n " + tabLabel(IssueTab(iss, coverMin.takeIf { iss == JmHealth.Issue.SMALL_COVER })).lowercase() } }
@@ -285,7 +288,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                                 parts.joinToString(" · ").ifEmpty { stringResource(R.string.jm_health_group_none) },
                                 value = scored) {
                                 val first = tabs.firstOrNull { t -> tabCount(t, list, counts, coverMin) > 0 } ?: tabs.first()
-                                openTabs = tabs; coverView = first.coverMin ?: coverMin; open = first.issue
+                                openTabs = tabs; coverView = first.coverMin ?: coverMin; allView = first.all; open = first.issue
                             }
                             // Genre check: every album's genres against Apple Music's, not only songs with none.
                             if (header == R.string.jm_health_sec_tags) {
@@ -403,7 +406,7 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     open?.let { issue ->
         JmIssueList(
             issue = issue,
-            items = if (issue == JmHealth.Issue.SMALL_COVER && coverView == ALL_COVERS) {
+            items = if (allView || (issue == JmHealth.Issue.SMALL_COVER && coverView == ALL_COVERS)) {
                 list
             } else if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
                 list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
@@ -416,10 +419,10 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
             issues = issues,
             coverMin = coverView,
             onCoverMin = { coverView = it },
-            onDone = { open = null; openTabs = null; coverView = coverMin },
+            onDone = { open = null; openTabs = null; coverView = coverMin; allView = false },
             tabs = openTabs?.map { t -> tabLabel(t) + " " + tabCount(t, list, counts, coverMin) },
-            tab = openTabs?.indexOfFirst { it.issue == issue && (it.coverMin == null || it.coverMin == coverView) } ?: 0,
-            onTab = { i -> openTabs?.getOrNull(i)?.let { t -> coverView = t.coverMin ?: coverMin; open = t.issue } },
+            tab = openTabs?.indexOfFirst { it.all == allView && it.issue == issue && (it.coverMin == null || it.coverMin == coverView) } ?: 0,
+            onTab = { i -> openTabs?.getOrNull(i)?.let { t -> coverView = t.coverMin ?: coverMin; allView = t.all; open = t.issue } },
         )
     }
     if (rgList) JmReplayGainList(list, onDone = { rgList = false })
@@ -438,12 +441,12 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
 /** A grouped page's tab label: the check's name, or "Under 1000 px" for a cover size. */
 @Composable
 private fun tabLabel(t: IssueTab): String =
-    if (t.coverMin == ALL_COVERS) stringResource(R.string.jm_health_all_covers)
+    if (t.all || t.coverMin == ALL_COVERS) stringResource(R.string.jm_health_all_covers)
     else if (t.coverMin != null) stringResource(R.string.jm_health_under_px, t.coverMin) else stringResource(jmIssueLooks.getValue(t.issue).label)
 
 /** How many songs a tab holds. */
 private fun tabCount(t: IssueTab, list: List<JmLibraryScan.Item>, counts: Map<JmHealth.Issue, Int>, scoreMin: Int): Int =
-    if (t.coverMin == ALL_COVERS) list.size
+    if (t.all || t.coverMin == ALL_COVERS) list.size
     else if (t.coverMin != null && t.coverMin != scoreMin) list.count { item -> item.info?.cover?.let { minOf(it.first, it.second) < t.coverMin } == true }
     else counts[t.issue] ?: 0
 

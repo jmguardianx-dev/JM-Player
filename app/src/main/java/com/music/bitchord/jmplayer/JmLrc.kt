@@ -21,6 +21,24 @@ object JmLrc {
         return sidecarFor(pathOf(context, uri))?.let(::readText) ?: embedded
     }
 
+    /**
+     * True when the lyrics only say the song is instrumental, as "(Instrumental)",
+     * "[Instrumental]" or "♪ Instrumental ♪", timed or not (2.0).
+     */
+    fun instrumentalOnly(text: String): Boolean {
+        val words = text.lineSequence()
+            .map { it.replace(LRC_STAMP, "").trim() }
+            .filter { it.isNotEmpty() && !LRC_META.matches(it) }
+            .joinToString(" ")
+            .lowercase()
+            .replace(NOT_LETTER, "")
+        return words == "instrumental"
+    }
+
+    private val LRC_STAMP = Regex("""\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?]|<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>""")
+    private val LRC_META = Regex("""\[[a-zA-Z#]+:.*]""")
+    private val NOT_LETTER = Regex("[^a-z]")
+
     fun timed(text: String): Boolean = LrcLib.parseLrc(text).any { it.timeMs > 0L && it.text.isNotBlank() }
 
     /** The `.lrc` beside the song at [path], whatever the case of its extension. */

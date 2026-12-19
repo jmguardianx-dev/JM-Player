@@ -18,6 +18,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Automix is gentler. It now mixes only in the last 30 seconds of a song and the first 30 seconds of the next, so it no longer cuts large parts of either song.
 - Stats for nerds says ReplayGain in plain words, for example "ReplayGain: volume -12.29 dB, from this song's gain" (or "the album's gain").
 - Song menus have Spectrogram for files on the phone. It draws the whole song with the kHz scale beside it, the time under it and a colour key, all in readable type.
+- Library health has a new icon (a heart on a clipboard) instead of the warning sign.
+- Library health > Tags has an All tab listing every song, beside the tabs for each missing tag.
+- Songs whose lyrics only say "(Instrumental)" (or "[Instrumental]", timed or not) count as instrumental, as if the Instrumental switch were on. The first time Library health opens after the update, those files also get the switch's tags (INSTRUMENTAL=1 and language zxx), once.
+- Fetched lyrics review: after you embed or keep a song's lyrics, the next song in the list opens straight away. Back takes you to the list.
 
 ## 1.4.7 (14 December 2026)
 

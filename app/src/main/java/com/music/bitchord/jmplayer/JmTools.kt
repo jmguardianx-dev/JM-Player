@@ -213,7 +213,7 @@ internal fun JmToolRows(menu: JmFileMenu, accent: Color) {
 internal fun JmLibraryToolsRows() {
     val pending by JmLyricsStore.pending.collectAsStateWithLifecycle()
     SettingsRow(
-        icon = SfIcons.Warning,
+        icon = SfIcons.LibraryHealth,
         title = stringResource(R.string.jm_health),
         subtitle = stringResource(R.string.jm_health_subtitle),
         onClick = { JmTools.show(JmTools.Tool.Health) },

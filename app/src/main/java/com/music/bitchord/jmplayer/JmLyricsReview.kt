@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,9 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
     var sync by remember { mutableStateOf<Map<String, JmLyricsCompare.Timing>>(emptyMap()) } // fetched timing vs the song's own
     var filter by remember { mutableStateOf(JmFetchedKind.ALL) }
     var confirmReject by remember { mutableStateOf(false) }
+    // 2.0: a song opened from the list, then the next one after each decision, until Back.
+    var comparing by remember { mutableStateOf<JmLyricsStore.Entry?>(null) }
+    var order by remember { mutableStateOf<List<String>>(emptyList()) }
     // Drops what the songs themselves have caught up with (only a tier up is kept).
     LaunchedEffect(Unit) { JmLyricsStore.prune() }
     val kinds = remember(pending) { pending.associate { it.uri to it.kind() } }
@@ -173,7 +177,7 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
         itemsIndexed(shown, key = { _, it -> it.uri }) { index, entry ->
             Column(Modifier.animateItem().jmAppear(index)) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { JmTools.show(JmTools.Tool.EmbedOne(entry)) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable { order = shown.map { it.uri }; comparing = entry }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     JmArt(art[entry.uri])
@@ -259,6 +263,16 @@ internal fun JmLyricsReview(onDone: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmAll = null }) { Text(stringResource(R.string.jm_cancel)) } },
         )
+    }
+    comparing?.let { e ->
+        key(e.uri) {
+            JmLyricsCompareScreen(e, onDone = { comparing = null }, onNext = {
+                // The next song of the list as it was opened that still waits.
+                val waiting = JmLyricsStore.pending.value.associateBy { it.uri }
+                val at = order.indexOf(e.uri)
+                comparing = order.drop(at + 1).firstNotNullOfOrNull { waiting[it] }
+            })
+        }
     }
 }
 

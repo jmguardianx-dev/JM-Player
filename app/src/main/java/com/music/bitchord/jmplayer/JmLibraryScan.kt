@@ -29,6 +29,8 @@ object JmLibraryScan {
         val lyrics: Lyrics,
         /** The file's date, so a kept sound quality result can be matched to it. */
         val modified: Long = 0L,
+        /** Its lyrics only say "(Instrumental)" (2.0): counted as an instrumental. */
+        val instrumentalText: Boolean = false,
     ) {
         val name: String get() = path.substringAfterLast('/')
         val folder: String get() = path.substringBeforeLast('/', "").substringAfterLast('/')
@@ -136,7 +138,8 @@ object JmLibraryScan {
             own != null || side != null -> Lyrics.UNTIMED
             else -> Lyrics.NONE
         }
-        return Item(song, path, size, seconds(song.durationText), info, lyrics, modified)
+        val placeholder = own?.let(JmLrc::instrumentalOnly) == true || side?.let(JmLrc::instrumentalOnly) == true
+        return Item(song, path, size, seconds(song.durationText), info, lyrics, modified, placeholder)
     }
 
     internal fun unknown(s: String?): Boolean = s.isNullOrBlank() || s.equals("<unknown>", true) || s.equals("unknown artist", true)

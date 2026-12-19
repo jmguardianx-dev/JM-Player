@@ -40,7 +40,22 @@ object JmNoLyrics {
      * LANGUAGE zxx ("no linguistic content", what MusicBrainz Picard writes).
      */
     fun tagged(item: JmLibraryScan.Item): Boolean =
-        item.tag("INSTRUMENTAL") == "1" || item.tag("LANGUAGE").equals("zxx", ignoreCase = true)
+        item.tag("INSTRUMENTAL") == "1" || item.tag("LANGUAGE").equals("zxx", ignoreCase = true) ||
+            item.instrumentalText // 2.0: lyrics that only say "(Instrumental)"
+
+    /**
+     * Once (2.0): songs whose lyrics only say "(Instrumental)" are given the
+     * Instrumental switch's tags (INSTRUMENTAL=1, LANGUAGE zxx) and the app's mark.
+     */
+    fun convertPlaceholders(context: Context, items: List<JmLibraryScan.Item>) {
+        val prefs = context.getSharedPreferences("jm_no_lyrics_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_CONVERTED, false) || items.isEmpty()) return
+        prefs.edit().putBoolean(KEY_CONVERTED, true).apply()
+        val todo = items.filter { it.instrumentalText && !(it.tag("INSTRUMENTAL") == "1" && it.tag("LANGUAGE").equals("zxx", true)) }
+        if (todo.isNotEmpty()) set(context, todo, on = true)
+    }
+
+    private const val KEY_CONVERTED = "placeholders_converted_v1"
 
     /** Marked in the app or in the file. */
     fun isMarked(item: JmLibraryScan.Item): Boolean = has(item.path) || tagged(item)

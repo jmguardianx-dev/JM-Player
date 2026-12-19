@@ -113,6 +113,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `sharedUi/.../player/PlayerControls.kt` | `PillSegment(jmMode)`: brighter fill, dimmer off icon and an on dot for shuffle and repeat; repeat one keeps its icon with a 1 | 2.0 |
 | `sharedUi/.../player/NowPlayingScreen.kt` | `JmAutomixGlyph()` first in the star / three-dots pair | 2.0 |
 | `app/.../playback/CrossfadeController.kt` | `planTransition(mixWindow = JmOffline.ENABLED)`: Automix mixes only in the last and first 30 s | 2.0 |
+| `app/.../ui/icons/SfIcons.kt` | `LibraryHealth` icon (heart on a clipboard) for the Library health row | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
@@ -470,3 +471,5 @@ Motion art: Tidal lookups fall back to the US catalogue (`TidalCanvas`, `// JM:`
 Playlists and queue: `JmMenuActions.removeFromPlaylist` (set when `JmPlaylistRemove.holding(song)` is not empty; auto, genre and rule playlists left out), row in `JmQueueMenuRows`, `JmPlaylistRemoveHost` in `JmHosts`. Arrange playlists row in `JmPlaylistRows` opens `JmPlaylistOrderPage` (`OfflinePlaylists.jmMove`). Shuffle and queue-end hooks as listed above.
 
 Player: `JmAutomixHooks.toggle` set in `JmReplayGain.init` (calls `AppSettings.setSmartFadeEnabled`). Nerd stats ReplayGain strings in plain words (`jm_nerd_rg*`). Spectrogram: `JmQuality.gram` (with length), `spectrogramBitmap(columns, h)` and `GRAM_STOPS` now internal; `JmTools.Tool.Spectrogram`, row in `JmToolRows` for any file with a path.
+
+Library health: row icon `SfIcons.LibraryHealth`. Tags page All tab (`IssueTab.all`, `allView`). `JmLrc.instrumentalOnly` (lyrics that only say Instrumental), `Item.instrumentalText` set in `JmLibraryScan.read`, counted by `JmNoLyrics.tagged`; `JmNoLyrics.convertPlaceholders` runs once (pref `placeholders_converted_v1`) from `JmHealthScreen` and writes the Instrumental switch's tags. Test `JmInstrumentalTextTest`. Fetched lyrics review: `JmLyricsCompareScreen(onNext)`; the review keeps the list order it was opened with and moves to the next waiting song after Keep or Embed.

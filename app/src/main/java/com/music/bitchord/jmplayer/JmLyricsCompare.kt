@@ -233,7 +233,9 @@ private fun stamp(ms: Long) = if (ms <= 0) "" else "%d:%02d".format(ms / 60_000,
  * With nothing in the file, it's Add to file or Discard.
  */
 @Composable
-internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Unit) {
+internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Unit, onNext: (() -> Unit)? = null) {
+    // 2.0: from the review list, a decision moves on to the next song; Back leaves.
+    val decided = onNext ?: onDone
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf<List<LyricLine>?>(null) }
@@ -266,7 +268,7 @@ internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Uni
                         onClick = {
                             JmLyricsStore.discard(entry)
                             if (has) android.widget.Toast.makeText(context, R.string.jm_compare_kept, android.widget.Toast.LENGTH_SHORT).show()
-                            onDone()
+                            decided()
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).height(50.dp),
@@ -280,7 +282,7 @@ internal fun JmLyricsCompareScreen(entry: JmLyricsStore.Entry, onDone: () -> Uni
                                 val outcome = JmLyricsStore.embed(context.applicationContext, entry)
                                 busy = false
                                 JmTools.toast(context, outcome)
-                                if (outcome != JmTagWriter.Outcome.FAILED) onDone()
+                                if (outcome != JmTagWriter.Outcome.FAILED) decided()
                             }
                         },
                         shape = RoundedCornerShape(14.dp),
