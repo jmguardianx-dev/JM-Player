@@ -2,6 +2,14 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Motion art (Library health): Tidal now works. Tidal isn't sold in every country, so when it has nothing for your region the app asks Tidal's US catalogue instead. This applies to the player too.
+- An album's motion art page has two tabs, Apple Music and Tidal, each listing the matching releases with a preview of every clip. Tap Use this clip on the one you like: it's downloaded, replaces the clip you had for the whole album (the album keeps one file, the old one is deleted), and the weekly check leaves your pick alone.
+- Saved clips show where they came from (Apple Music, Tidal or Community) on the list and on the album page; a clip you picked by hand is marked Picked.
+- The motion art list has Albums and Songs modes. In Songs mode each song has its own page, and a clip picked there is for that song only.
+- Search on the motion art list finds albums by album name, artist or any song title, and searches every tab at once, including albums that already have motion art.
+
 ## 1.4.7 (14 December 2026)
 
 - Albums named with symbols, like Ed Sheeran's "+", "÷", "×", "=" and "-", are no longer read as one album. When the app compared album names it dropped everything but letters and digits, so these names came out empty (and "÷ (Deluxe)" became just "deluxe"). That mixed them up in the Tag fetcher, motion art and online matching (Apple Music, Tidal). A name made only of symbols now keeps them. Albums the Tag fetcher or motion art had already checked under the mixed-up name are looked up again.

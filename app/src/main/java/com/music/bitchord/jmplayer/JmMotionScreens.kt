@@ -22,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,6 +148,9 @@ private fun JmMotionList(
     val running by JmMotionFinder.progress.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(startTab) }
     var query by remember { mutableStateOf("") }
+    // 2.0: Albums mode (one clip per album) or Songs mode (a clip for one song).
+    var songMode by rememberSaveable { mutableStateOf(false) }
+    val index by JmMotionArt.index.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<String?>(null) }
     fun others(a: JmMotionAlbums.Album) = JmMotionFinder.others(a, found[a.key])
     val online by JmOnline.enabled.collectAsStateWithLifecycle()
@@ -156,15 +161,21 @@ private fun JmMotionList(
     val elsewhereCount = albums.count { others(it).isNotEmpty() }
     // Looked through already: left out of the next look, which Refresh or an album's page updates.
     val toLook = albums.filter { !has(it) && it.key !in found }
-    val shown = remember(albums, found, tab, query) {
+    val songs = remember(albums, index, songMode) { if (songMode) songEntries(albums, index) else emptyList() }
+    val shown = remember(albums, songs, found, tab, query, songMode) {
+        if (songMode) return@remember songs.filter { e ->
+            query.isBlank() || e.title.contains(query, true) || e.artist.contains(query, true) || e.songs.first().song.albumName.orEmpty().contains(query, true)
+        }
         albums.filter {
+            if (query.isNotBlank()) return@filter true
             when (tab) {
                 TAB_WITHOUT -> !has(it)
                 TAB_ELSEWHERE -> others(it).isNotEmpty()
                 else -> has(it)
             }
         }
-            .filter { query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) }
+            // Album, artist or any of its songs' titles; a search looks at every tab's albums.
+            .filter { query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) || it.songs.any { s -> s.title.contains(query, true) } }
             // Albums with motion art on another release come first.
             .sortedByDescending { others(it).isNotEmpty() }
     }
@@ -184,6 +195,10 @@ private fun JmMotionList(
         item(key = "seg") {
             Column(Modifier.padding(top = 4.dp)) {
                 JmSegmented(
+                    listOf(stringResource(R.string.jm_motion_mode_albums), stringResource(R.string.jm_motion_mode_songs)),
+                    if (songMode) 1 else 0, { songMode = it == 1 }, Modifier.padding(bottom = 8.dp),
+                )
+                if (!songMode) JmSegmented(
                     listOf(
                         stringResource(R.string.jm_motion_tab_without) + " $withoutCount",
                         stringResource(R.string.jm_motion_tab_elsewhere) + " $elsewhereCount",
@@ -253,6 +268,7 @@ private fun JmMotionList(
                         val look = if (JmMotionFinder.ownWaiting(a, found[a.key])) StateLook(R.string.jm_motion_state_own, JmTint.Blue) else lookOf(a.state)
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             JmPill(stringResource(look.label), look.tint)
+                            if (a.hasClip) SourcePill(a.clip)
                             if (others(a).isNotEmpty()) JmPill(stringResource(R.string.jm_motion_pill_elsewhere), JmTint.Teal, strong = true)
                             if (!a.isrc.isNullOrBlank()) JmPill(stringResource(R.string.jm_motion_pill_isrc), JmTint.Gray)
                         }
@@ -265,7 +281,7 @@ private fun JmMotionList(
     }
     open?.let { key ->
         // Follows the store, so a clip picked on the finder shows here at once.
-        albums.firstOrNull { it.key == key }?.let { JmMotionFinderPage(it, onDone = { open = null }) }
+        (albums.firstOrNull { it.key == key } ?: songs.firstOrNull { it.key == key })?.let { JmMotionFinderPage(it, onDone = { open = null }) }
     }
 }
 
@@ -284,12 +300,40 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
     val index by JmMotionArt.index.collectAsStateWithLifecycle()
     val first = album.songs.first().song
     val saved = remember(index, album.key) {
-        album.album?.let { JmMotionArt.localAlbum(it, album.artist) } ?: JmMotionArt.local(first)
+        if (album.album != null) JmMotionArt.localAlbum(album.album, album.artist) ?: JmMotionArt.local(first) else JmMotionArt.local(first)
     }
     val clip = remember(index, album.key) {
-        if (album.album != null) index.albums[album.key] else index.songs[JmMotionArt.songKey(first.title, first.artist, null)]
+        if (album.album != null) index.albums[album.key]
+        else index.songs[JmMotionArt.songKey(first.title, first.artist, first.albumName?.takeUnless { JmLibraryScan.unknown(it) })]
     }
     val state = JmMotionAlbums.stateOf(clip)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // 2.0: Apple Music or Tidal, each with its own releases and previews.
+    var source by rememberSaveable { mutableStateOf(0) }
+    var tidal by remember { mutableStateOf<JmTidalSearch.Result?>(null) }
+    var using by remember { mutableStateOf<String?>(null) }
+    // Track mode: a song with an album tag, opened from the Songs list.
+    val songAlbum = if (album.album == null) first.albumName?.takeUnless { JmLibraryScan.unknown(it) } else null
+    fun use(id: String, art: com.music.bitchord.data.canvas.CanvasArtwork) {
+        if (using != null) return
+        using = id
+        scope.launch {
+            val keys = album.songs.map { JmMotionArt.songKey(it.song.title, it.song.artist, it.song.albumName) }
+            val ok = JmMotionArt.useClip(album.album, album.artist, first.title, art, keys, songAlbum)
+            using = null
+            expanded = null
+            Toast.makeText(context, if (ok) R.string.jm_motion_used else R.string.jm_motion_use_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(album.key, online, source) {
+        if (source != 1 || !online || !JmOnline.allowed() || tidal != null) return@LaunchedEffect
+        tidal = withContext(Dispatchers.IO) {
+            runCatching {
+                if (album.album != null) JmTidalSearch.albums(album.album, album.artist) else JmTidalSearch.tracks(first.title, album.artist)
+            }.getOrElse { JmTidalSearch.Result(emptyList(), false) }
+        }
+    }
 
     // Looked up when the page opens (and only then), if JM Player may go online.
     LaunchedEffect(album.key, online) {
@@ -317,6 +361,8 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                             val look = lookOf(state)
                             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 JmPill(stringResource(look.label), look.tint, strong = saved != null)
+                                if (saved != null) SourcePill(clip)
+                                if (clip?.chosen == true && saved != null) JmPill(stringResource(R.string.jm_motion_pill_chosen), JmTint.Blue)
                             }
                         }
                     }
@@ -353,6 +399,16 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                     }
                 }
             }
+        }
+
+        item(key = "source") {
+            Box(Modifier.jmAppear(2).padding(top = 12.dp)) {
+                JmSegmented(listOf(stringResource(R.string.jm_motion_src_apple), stringResource(R.string.jm_motion_src_tidal)), source, { source = it; expanded = null })
+            }
+        }
+        if (source == 1) {
+            tidalItems(this, album, online, tidal, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
+            return@JmPage
         }
 
         item(key = "why") {
@@ -437,6 +493,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                                     Text(stringResource(R.string.jm_motion_other_version), style = MaterialTheme.typography.bodySmall,
                                         color = JmTint.Orange, modifier = Modifier.padding(top = 8.dp))
                                 }
+                                r.motion?.let { m -> UseButton(using == r.storefront + r.id) { use(r.storefront + r.id, m) } }
                                 if (!r.tagged) {
                                     TextButton(
                                         onClick = { expanded = null; JmMotionFinder.unlink(album.key, r) },
@@ -482,7 +539,7 @@ private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, l
     val others = l.withMotion.filter { it !== tagged }
     val lines = buildList {
         when {
-            album.album == null -> add(Triple(SfIcons.LocalOffer, JmTint.Gray, stringResource(R.string.jm_motion_why_no_tag)))
+            album.album == null && !album.key.startsWith("track:") -> add(Triple(SfIcons.LocalOffer, JmTint.Gray, stringResource(R.string.jm_motion_why_no_tag)))
             // JM 1.4.6: a clip on the phone that Apple Music doesn't have came from Tidal (or the player's other source).
             state == JmMotionAlbums.State.HAS && tagged?.motion == null -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(
                 if (found[album.key]?.tidal == true) R.string.jm_motion_why_tidal else R.string.jm_motion_why_other_source, album.album)))
@@ -525,4 +582,141 @@ private fun kindLabel(k: JmMotionFinder.Kind) = when (k) {
     JmMotionFinder.Kind.LIVE -> R.string.jm_motion_kind_live
     JmMotionFinder.Kind.REMIX -> R.string.jm_motion_kind_remix
     JmMotionFinder.Kind.COMPILATION -> R.string.jm_motion_kind_compilation
+}
+
+/** Songs mode: one entry per song, its own clip (or the album's) as its state. */
+private fun songEntries(albums: List<JmMotionAlbums.Album>, index: JmMotionArt.Index): List<JmMotionAlbums.Album> =
+    albums.flatMap { a ->
+        a.songs.map { item ->
+            val s = item.song
+            val tag = s.albumName?.takeUnless { JmLibraryScan.unknown(it) }
+            val key = JmMotionArt.songKey(s.title, s.artist, tag)
+            val own = index.songs[key]?.takeIf(JmMotionArt::hasFile)
+            val clip = own ?: a.clip
+            JmMotionAlbums.Album(
+                key = "track:$key", album = null, artist = s.artist, title = s.title, searchTitle = s.title,
+                isrc = item.tag("ISRC")?.trim()?.takeIf { it.isNotBlank() }, songs = listOf(item),
+                artUrl = s.thumbnailUrl ?: a.artUrl, state = JmMotionAlbums.stateOf(clip), clip = clip,
+            )
+        }
+    }.distinctBy { it.key }.sortedBy { it.title.lowercase() }
+
+/** Where a saved clip came from: Apple Music, Tidal or the community source. */
+@Composable
+private fun SourcePill(clip: JmMotionArt.Clip?) {
+    val (label, tint) = when (JmMotionArt.sourceOf(clip)) {
+        JmMotionArt.Source.APPLE -> R.string.jm_motion_src_apple to JmTint.Red
+        JmMotionArt.Source.TIDAL -> R.string.jm_motion_src_tidal to JmTint.Teal
+        JmMotionArt.Source.COMMUNITY -> R.string.jm_motion_src_community to JmTint.Gray
+        JmMotionArt.Source.UNKNOWN -> return
+    }
+    JmPill(stringResource(label), tint)
+}
+
+/** Makes this clip the one saved: replaces the old one for the whole album (or the song). */
+@Composable
+private fun UseButton(busy: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(stringResource(if (busy) R.string.jm_motion_using else R.string.jm_motion_use))
+    }
+}
+
+/** The Tidal tab: matching releases (or tracks), each with its video cover's preview. */
+private fun tidalItems(
+    scope: androidx.compose.foundation.lazy.LazyListScope,
+    album: JmMotionAlbums.Album,
+    online: Boolean,
+    result: JmTidalSearch.Result?,
+    expanded: String?,
+    using: String?,
+    onToggle: (String) -> Unit,
+    onUse: (String, com.music.bitchord.data.canvas.CanvasArtwork) -> Unit,
+) = with(scope) {
+    item(key = "tidal-state") {
+        Column(Modifier.padding(top = 12.dp)) {
+            when {
+                !online -> JmCard { WhyRow(SfIcons.CloudOff, JmTint.Gray, stringResource(R.string.jm_motion_offline)) }
+                result == null -> JmCard {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.jm_motion_tidal_looking), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                !result.reached -> JmCard { WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_tidal_unreachable)) }
+                result.hits.isEmpty() -> JmCard { WhyRow(SfIcons.MotionPhotosOff, JmTint.Gray, stringResource(R.string.jm_motion_tidal_none)) }
+                else -> {
+                    val moving = result.hits.count { it.motion != null }
+                    JmHeader(
+                        if (moving > 0) pluralStringResource(R.plurals.jm_motion_releases_with, moving, moving)
+                        else stringResource(R.string.jm_motion_tidal_still_only),
+                    )
+                }
+            }
+        }
+    }
+    val hits = result?.hits.orEmpty().sortedByDescending { it.motion != null }
+    itemsIndexed(hits, key = { _, h -> "tidal-" + h.id }) { i, h ->
+        val id = "tidal-" + h.id
+        Column(Modifier.jmAppear(i + 3).padding(bottom = 10.dp)) {
+            JmCard {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .then(if (h.motion != null) Modifier.clickable { onToggle(id) } else Modifier)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    JmArt(h.artUrl, size = 56.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(h.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOfNotNull(
+                                h.artists.joinToString(", ").takeIf { it.isNotBlank() },
+                                h.album?.let { stringResource(R.string.jm_motion_tidal_on_album, it) },
+                                h.year,
+                                h.tracks.takeIf { it > 0 && h.album == null }?.let { pluralStringResource(R.plurals.jm_motion_songs, it, it) },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (h.motion != null) JmPill(stringResource(R.string.jm_motion_pill_motion), JmTint.Green, strong = true)
+                            else JmPill(stringResource(R.string.jm_motion_pill_still), JmTint.Gray)
+                        }
+                    }
+                    if (h.motion != null) {
+                        val turn by animateFloatAsState(if (expanded == id) 90f else 0f, label = "chev")
+                        Icon(SfIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp).rotate(turn))
+                    }
+                }
+                AnimatedVisibility(
+                    visible = expanded == id && h.motion != null,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            h.motion?.let { AndroidCanvasArtworkPlayer(canvas = it, isPlaying = true, modifier = Modifier.fillMaxSize()) }
+                        }
+                        h.motion?.let { m -> UseButton(using == id) { onUse(id, m) } }
+                    }
+                }
+            }
+        }
+    }
+    item(key = "tidal-foot") {
+        Box(Modifier.padding(bottom = 24.dp)) {
+            JmFooter(stringResource(if (album.album != null) R.string.jm_motion_use_note_album else R.string.jm_motion_use_note_song))
+        }
+    }
 }

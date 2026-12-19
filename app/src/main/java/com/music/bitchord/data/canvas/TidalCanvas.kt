@@ -35,7 +35,19 @@ object TidalCanvas {
         Locale.getDefault().country.takeIf { it.length == 2 }?.uppercase(Locale.ROOT) ?: "US"
     }
 
-    fun search(title: String, artist: String, album: String?): CanvasArtwork? {
+    // JM: Tidal isn't sold in every country (India, for one), and asking with such a
+    // country code finds nothing; the US catalogue is tried after the phone's own.
+    private val countries: List<String> by lazy { listOf(countryCode, "US").distinct() }
+    internal val jmCountries: List<String> get() = countries // JM: for the motion art tools' Tidal tab
+    internal const val JM_TOKEN = EMBED_TOKEN // JM:
+
+    fun search(title: String, artist: String, album: String?): CanvasArtwork? =
+        countries.firstNotNullOfOrNull { searchIn(title, artist, album, it) } // JM:
+
+    fun searchAlbum(album: String, artist: String): CanvasArtwork? =
+        countries.firstNotNullOfOrNull { searchAlbumIn(album, artist, it) } // JM:
+
+    private fun searchIn(title: String, artist: String, album: String?, countryCode: String): CanvasArtwork? {
         val query = if (album.isNullOrBlank()) "$artist $title" else "$album $artist $title"
         val url = SEARCH.toHttpUrl().newBuilder()
             .addQueryParameter("query", query)
@@ -94,7 +106,7 @@ object TidalCanvas {
      * the album in Tidal's model, so this asks for it directly instead of
      * finding a song that happens to sit on the right record.
      */
-    fun searchAlbum(album: String, artist: String): CanvasArtwork? {
+    private fun searchAlbumIn(album: String, artist: String, countryCode: String): CanvasArtwork? {
         val url = SEARCH.toHttpUrl().newBuilder()
             .addQueryParameter("query", "$album $artist")
             .addQueryParameter("limit", "10")

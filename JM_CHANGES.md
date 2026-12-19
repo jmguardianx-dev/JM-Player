@@ -10,6 +10,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | --- | --- |
 | `SCOPE.md`, `CLAUDE.md` | Scope and working rules |
 | `JM_CHANGES.md` | This log |
+| `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0) |
 | `TEST_CHECKLIST.md` | Phone checks every build must pass |
 | `jmplayer.properties` | Version base, app ID and update repo |
 | `app/src/main/java/com/music/bitchord/jmplayer/JmCrashLog.kt` | Saves crashes and logged errors on the phone; builds the Export crash logs file |
@@ -100,6 +101,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 
 | File | Change | Phase |
 | --- | --- | --- |
+| `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
 | `app/build.gradle.kts` | `UPDATE_APK_PREFIX` = `JMPlayer-`; new BuildConfig fields `JM_UPDATE_REPO`, `JM_UPSTREAM_VERSION` | 1 |
@@ -448,3 +450,7 @@ Motion art tools ask Tidal: `JmMotionFinder.saveTidal` (`TidalCanvas.searchAlbum
 ### 1.4.7
 
 Symbol album names: `normalizeForMatch` in `shared/.../canvas/CanvasArtwork.kt` (BitChord file, `// JM:`) keeps symbols and dashes when a name has no letter or digit outside brackets (`symbolName`, `SYMBOL_KEEP`), so "+", "÷", "×", "=", "-" stay distinct. Other names fold as before. Test `JmSymbolNamesTest`.
+
+### 2.0
+
+Motion art: Tidal lookups fall back to the US catalogue (`TidalCanvas`, `// JM:`), so Tidal works where it isn't sold. `JmTidalSearch` (albums or tracks, 25 hits, video cover per hit). `JmMotionArt.Clip.chosen` (a hand pick; `refresh` skips it), `useClip` (fresh download, replaces the album clip and blanks its songs' own clips, deletes unused files; or sets one song's clip), `Source`/`sourceOf`. `JmMotionScreens`: Albums / Songs mode (`songEntries`, keys `track:`), search by album, artist or song title across tabs, source pill, Apple Music / Tidal tabs on the album page (`tidalItems`), Use this clip on both (`UseButton`), Picked pill.

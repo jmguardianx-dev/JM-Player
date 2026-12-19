@@ -68,6 +68,8 @@ object JmMotionArt {
         val picked: Boolean = false,
         // Set by 1.3.0's Motion art tools; no longer used.
         val lookedOthers: Long = 0,
+        /** Picked by hand in the motion art tools (2.0): the weekly check leaves it alone. */
+        val chosen: Boolean = false,
     )
 
     @Serializable
@@ -375,6 +377,52 @@ object JmMotionArt {
         }
     }
 
+    /**
+     * Makes [found] the clip for an album ([album] set) or one song, chosen by
+     * hand: downloaded in full, then it replaces what was saved, the old file is
+     * deleted when nothing else uses it, and for an album the clips its songs
+     * had of their own go too, so the album plays one clip and keeps one file.
+     * [songKeys] are the album's songs; [songAlbum] is a single song's album tag. True when the new clip is on the phone.
+     */
+    suspend fun useClip(album: String?, artist: String, title: String, found: CanvasArtwork, songKeys: List<String>, songAlbum: String? = null): Boolean =
+        withContext(Dispatchers.IO) {
+            val c = app ?: return@withContext false
+            lock.withLock {
+                val aKey = album?.let { albumKey(it, artist) }
+                val sKey = songKey(title, artist, songAlbum)
+                val prior = if (aKey != null) _index.value.albums[aKey] else _index.value.songs[sKey]
+                // A fresh download even when the url matches: a hand pick always ends with this clip.
+                val clip = store(c, prior?.copy(url = null), found, listOfNotNull(album, artist, title.takeIf { album == null }).joinToString(" - "))
+                    .copy(chosen = true)
+                if (!hasFile(clip)) return@withLock false
+                if (aKey != null) {
+                    put(albums = mapOf(aKey to clip))
+                    val idx = _index.value
+                    val gone = songKeys.mapNotNull { k -> idx.songs[k]?.file }
+                    _index.value = idx.copy(songs = idx.songs.mapValues { (k, v) -> if (k in songKeys) Clip(checked = v.checked, chosen = true) else v })
+                    gone.forEach(::dropIfUnused)
+                } else {
+                    put(songs = mapOf(sKey to clip))
+                }
+                if (prior?.file != clip.file) dropIfUnused(prior?.file)
+                save(c)
+                true
+            }
+        }
+
+    enum class Source { APPLE, TIDAL, COMMUNITY, UNKNOWN }
+
+    /** Where a saved clip came from, read from the address it was downloaded from. */
+    fun sourceOf(clip: Clip?): Source {
+        val url = clip?.url ?: return Source.UNKNOWN
+        return when {
+            clip.source == CanvasSource.APPLE.name || "mzstatic.com" in url || "apple.com" in url -> Source.APPLE
+            "tidal.com" in url -> Source.TIDAL
+            "workers.dev" in url -> Source.COMMUNITY
+            else -> Source.UNKNOWN
+        }
+    }
+
     /** Checks [song]'s album and the song itself when due (or always with [force]). */
     suspend fun refresh(song: Song, force: Boolean = false) = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext
@@ -386,7 +434,7 @@ object JmMotionArt {
             val album = song.albumName?.takeUnless { JmLibraryScan.unknown(it) }
             val aKey = albumKey(album, artist)
             var albumClip = aKey?.let { _index.value.albums[it] }
-            if (aKey != null && album != null && (force || old(albumClip, now))) {
+            if (aKey != null && album != null && albumClip?.chosen != true && (force || old(albumClip, now))) {
                 val prior = albumClip
                 albumClip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist")
                 put(albums = mapOf(aKey to albumClip))
@@ -394,7 +442,7 @@ object JmMotionArt {
             }
             val sKey = songKey(title, artist, album)
             val priorSong = _index.value.songs[sKey]
-            if (force || old(priorSong, now)) {
+            if (priorSong?.chosen != true && (force || old(priorSong, now))) {
                 val found = searchSong(title, artist, album, force)
                 val sameAsAlbum = found != null && albumClip?.url != null &&
                     (found.url == albumClip.url || found.fallbackUrl == albumClip.url)
