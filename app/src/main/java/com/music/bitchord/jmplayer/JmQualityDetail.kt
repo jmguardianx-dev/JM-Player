@@ -288,12 +288,11 @@ private fun GramLines(rate: Int, cutoff: Int?, modifier: Modifier) {
 }
 
 /** Columns of dB into a picture: dark for quiet, through purple and orange to yellow for loud. */
-private fun spectrogramBitmap(columns: List<FloatArray>): Bitmap? {
+internal fun spectrogramBitmap(columns: List<FloatArray>, h: Int = 220): Bitmap? {
     if (columns.isEmpty()) return null
     val bins = columns.first().size
-    val h = 220
     val w = columns.size
-    val stops = intArrayOf(0xFF05030A.toInt(), 0xFF2A0B4F.toInt(), 0xFF7B1C8C.toInt(), 0xFFD4405A.toInt(), 0xFFF98C2A.toInt(), 0xFFFCE38A.toInt())
+    val stops = GRAM_STOPS
     fun colour(t: Float): Int {
         val p = t.coerceIn(0f, 1f) * (stops.size - 1)
         val i = p.toInt().coerceAtMost(stops.size - 2)
@@ -315,3 +314,6 @@ private fun spectrogramBitmap(columns: List<FloatArray>): Bitmap? {
     }
     return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
 }
+
+/** The spectrogram's colours, quiet to loud (also the Spectrogram page's key). */
+internal val GRAM_STOPS = intArrayOf(0xFF05030A.toInt(), 0xFF2A0B4F.toInt(), 0xFF7B1C8C.toInt(), 0xFFD4405A.toInt(), 0xFFF98C2A.toInt(), 0xFFFCE38A.toInt())

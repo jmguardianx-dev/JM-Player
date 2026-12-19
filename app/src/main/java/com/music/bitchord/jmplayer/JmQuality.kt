@@ -206,7 +206,13 @@ object JmQuality {
      * A spectrogram of [path] for the detail page: [columns] moments across the
      * song, each a column of dB values from 0 Hz up to half the sample rate.
      */
-    suspend fun spectrogram(path: String, columns: Int = 140): Pair<List<FloatArray>, Int>? = withContext(Dispatchers.IO) {
+    suspend fun spectrogram(path: String, columns: Int = 140): Pair<List<FloatArray>, Int>? =
+        gram(path, columns)?.let { it.columns to it.rate }
+
+    /** A spectrogram with the song's length, for the song menu's Spectrogram page (2.0). */
+    class Gram(val columns: List<FloatArray>, val rate: Int, val durationUs: Long)
+
+    suspend fun gram(path: String, columns: Int = 140): Gram? = withContext(Dispatchers.IO) {
         runCatching {
             JmPcmReader(path, wantBits = 0).use { r ->
                 val n = JmQualityMath.fftSize(r.rate)
@@ -220,7 +226,7 @@ object JmQuality {
                     r.read(at, n)?.let { (s, count) -> if (count >= n) spec.frameDb(s, 0, col) }
                     out += col
                 }
-                out to r.rate
+                Gram(out, r.rate, r.durationUs)
             }
         }.getOrNull()
     }

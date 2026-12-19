@@ -668,6 +668,12 @@
     <string name="jm_motion_why_no_isrc">The file has no ISRC tag, so other releases were matched by title and artist.</string>
     <string name="jm_motion_other_version">This release is a live album, remix or compilation, so its clip may not match your recording.</string>
     <string name="jm_motion_preview_note">Previews play from Apple Music and use data. Nothing is saved until you tap Use this clip.</string>
+    <string name="jm_gram_title">Spectrogram</string>
+    <string name="jm_gram_reading">Reading the whole song…</string>
+    <string name="jm_gram_failed">This file couldn\'t be read for a spectrogram.</string>
+    <string name="jm_gram_foot">Left to right is the song from start to end; up is pitch, in kHz. Brighter means louder. A flat dark band across the top, well below the scale\'s end, usually means the file was made from a lossy copy.</string>
+    <string name="jm_gram_quiet">Quiet</string>
+    <string name="jm_gram_loud">Loud</string>
     <string name="jm_remove_from_a_playlist">Remove from a playlist</string>
     <string name="jm_remove_from_none">This song isn\'t in any of your playlists now.</string>
     <string name="jm_removed_from_playlist">Removed from %1$s</string>
@@ -941,10 +947,10 @@
     <string name="jm_lyrics_found_words">Word by word</string>
     <string name="jm_lyrics_found_lines">Line by line</string>
     <string name="jm_lyrics_found_untimed">Untimed</string>
-    <string name="jm_nerd_rg">ReplayGain %1$s · %2$s</string>
-    <string name="jm_nerd_rg_limited">ReplayGain %1$s · %2$s (tag %3$s, held back so it doesn\'t clip)</string>
-    <string name="jm_nerd_rg_track">track</string>
-    <string name="jm_nerd_rg_album">album</string>
+    <string name="jm_nerd_rg">ReplayGain: volume %1$s, from %2$s</string>
+    <string name="jm_nerd_rg_limited">ReplayGain: volume %1$s, from %2$s (the tag says %3$s, held back so it doesn\'t clip)</string>
+    <string name="jm_nerd_rg_track">this song\'s gain</string>
+    <string name="jm_nerd_rg_album">the album\'s gain</string>
     <string name="jm_nerd_rg_off">ReplayGain off</string>
     <string name="jm_nerd_rg_none">No ReplayGain tags</string>
     <string name="jm_lyrics_reject_all">Reject all</string>

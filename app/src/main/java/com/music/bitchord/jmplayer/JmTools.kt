@@ -62,6 +62,7 @@ object JmTools {
     sealed interface Tool {
         data class Tags(val songs: List<Song>) : Tool
         data class EditLyrics(val song: Song) : Tool
+        data class Spectrogram(val song: Song) : Tool
         data class EmbedOne(val entry: JmLyricsStore.Entry) : Tool
         data object Review : Tool
         data object EmbedLrc : Tool
@@ -167,6 +168,7 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
         when (tool) {
             is JmTools.Tool.Tags -> JmTagEditor(tool.songs, onDone = done)
             is JmTools.Tool.EditLyrics -> JmLyricsEditor(tool.song, controller, viewModel, onDone = done)
+            is JmTools.Tool.Spectrogram -> JmSpectrogramScreen(tool.song, onDone = done)
             is JmTools.Tool.EmbedOne -> JmLyricsCompareScreen(tool.entry, onDone = done)
             JmTools.Tool.Review -> JmLyricsReview(onDone = done)
             JmTools.Tool.EmbedLrc -> JmEmbedLrcScreen(onDone = done)
@@ -185,6 +187,11 @@ internal fun JmToolsHost(controller: MediaController?, viewModel: MainViewModel)
 @Composable
 internal fun JmToolRows(menu: JmFileMenu, accent: Color) {
     val song = menu.song
+    if (!song.localPath.isNullOrBlank()) {
+        ActionRow(icon = SfIcons.GraphicEq, label = stringResource(R.string.jm_gram_title), accent = accent) {
+            menu.close(); JmTools.show(JmTools.Tool.Spectrogram(song))
+        }
+    }
     if (song.localPath?.let(JmFlacTags::taggable) != true) return // FLAC or MP3
     val entries by JmLyricsStore.entries.collectAsStateWithLifecycle()
     val fetched = song.localUri?.let { entries[it] }?.takeIf { !it.embedded }

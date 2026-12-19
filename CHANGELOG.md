@@ -13,6 +13,11 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Library > Playlists has Arrange playlists: move each playlist up or down to set the tab's order. Liked songs stays at the top.
 - Shuffle works like Musicolet: the song playing moves to the top of the queue and every other song, including the ones that played before it, is shuffled after it. The Now Playing queue and the Queues tab show the same order. Turning shuffle off puts the queue back in its own order.
 - The Now Playing queue no longer jumps when you keep pulling at its end. The controls now hide or come back only when the list really scrolls.
+- Shuffle and repeat are easier to read: when on, the button is filled brighter and has a dot under it; when off, the icon is dimmer. Repeat one shows the repeat icon with a 1.
+- Now Playing has an Automix button next to the star and the three dots. It turns Automix on or off, the same switch as in Settings.
+- Automix is gentler. It now mixes only in the last 30 seconds of a song and the first 30 seconds of the next, so it no longer cuts large parts of either song.
+- Stats for nerds says ReplayGain in plain words, for example "ReplayGain: volume -12.29 dB, from this song's gain" (or "the album's gain").
+- Song menus have Spectrogram for files on the phone. It draws the whole song with the kHz scale beside it, the time under it and a colour key, all in readable type.
 
 ## 1.4.7 (14 December 2026)
 

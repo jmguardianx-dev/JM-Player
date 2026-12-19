@@ -853,11 +853,14 @@ internal fun PlayerActionRow(
                             highlighted = shuffleEnabled,
                             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+                            jmMode = true, // JM
                         )
                         PillDivider()
                         PillSegment(
-                            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                            // JM: repeat one keeps the repeat icon, with a 1 beside it.
+                            icon = BitChordIcons.Repeat,
+                            trailingLabel = if (repeatMode == RepeatModes.ONE) "1" else null,
+                            jmMode = true,
                             contentDescription = when (repeatMode) {
                                 RepeatModes.ONE -> stringResource(Res.string.repeat_one)
                                 RepeatModes.ALL -> stringResource(Res.string.repeat_all)
@@ -1487,6 +1490,8 @@ private fun PillSegment(
     width: Dp = PILL_SEGMENT_WIDTH,
     /** See [BottomGlyph], where the same flag means the same thing. */
     vibrant: Boolean = false,
+    // JM: an on/off mode (shuffle, repeat): brighter fill and a dot when on, dimmer when off.
+    jmMode: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
@@ -1497,7 +1502,7 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (highlighted) Color.White.copy(alpha = if (jmMode) 0.30f else 0.14f) else Color.Transparent) // JM: jmMode
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1515,7 +1520,7 @@ private fun PillSegment(
     ) {
         val tint = when {
             vibrant && chrome -> brightRowInk()
-            !highlighted -> chromeWhite(0.75f)
+            !highlighted -> chromeWhite(if (jmMode) 0.45f else 0.75f) // JM: jmMode
             chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
             else -> Color.White
         }
@@ -1566,6 +1571,11 @@ private fun PillSegment(
                 )
             }
         }
+        // JM: the "on" dot under a mode's icon.
+        if (jmMode && highlighted) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp)
+                .background(Color.White, androidx.compose.foundation.shape.CircleShape),
+        )
     }
 }
 

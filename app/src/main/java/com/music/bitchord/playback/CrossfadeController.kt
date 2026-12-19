@@ -1193,6 +1193,9 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
+            // JM: mix only in the last 30 s of a song and the first 30 s of the next (the
+            // desktop's window), so Automix no longer cuts big parts of either song.
+            mixWindow = com.music.bitchord.jmplayer.JmOffline.ENABLED,
         )
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.

@@ -4260,6 +4260,7 @@ fun NowPlayingScreen(
                                 hazeState = playerHaze,
                                 overlayOpen = { overlayOpen.value },
                             ) {
+                                com.music.bitchord.jmplayer.JmAutomixGlyph() // JM: Automix on/off
                                 if (signedIn || song.localUri != null) {
                                     val liked = likeStatus == LikeStatus.LIKE
                                     CircleGlyph(

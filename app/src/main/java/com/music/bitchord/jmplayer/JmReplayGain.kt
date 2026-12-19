@@ -62,6 +62,8 @@ object JmReplayGain {
     fun init(context: Context) {
         val app = context.applicationContext
         JmNerdHooks.describe = { song -> describe(app, song) }
+        // 2.0: the Automix button on Now Playing turns the same setting as Settings does.
+        JmAutomixHooks.toggle = { on -> com.music.bitchord.data.settings.AppSettings.setSmartFadeEnabled(on) }
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODE, null)
         _mode.value = stored?.let { runCatching { Mode.valueOf(it) }.getOrNull() } ?: Mode.TRACK
     }
