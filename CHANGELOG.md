@@ -27,6 +27,9 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - The first time you open the app after an update, What's new shows what changed since the version you had, however you installed it (in the app or from GitHub).
 - The update sheet is wider, its notes have more room, and they no longer list the build line, which APK to install or the commit.
 - An update keeps downloading when you leave the app or lock the phone. A notification shows its progress with Cancel, then says Tap to install when it's done. Downloaded update files are deleted once that version is installed.
+- From BitChord 1.11.1: background vocals written as [bg:] lines in .lrc files show as backing vocals under their line, duet singer tags (v1:, v2:) are no longer shown as words, escaped punctuation in synced lyrics shows correctly, and joined scripts such as Malayalam and Hindi keep their letters together in word-by-word lyrics.
+- From BitChord 1.11.1: the lyric line under the cover on Now Playing scrolls sideways in time with the song when it's too long to fit, and the space for it closes when there's no line to show.
+- From BitChord 1.11.1: the audio pipeline readout suggests LDAC when your Bluetooth headphones offer it but the phone picked AAC.
 - The logo on the opening screen is sharp now. It was a small picture stretched to fit; it's now drawn at full detail for the screen.
 - Examples in the app's text and this changelog use general names (Rock, Pop, Kygo) instead of Indian-language ones.
 
