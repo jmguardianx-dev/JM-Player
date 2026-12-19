@@ -55,6 +55,7 @@ object JmArtwork {
     fun init(context: Context) {
         JmOnline.init(context)
         JmMotionArt.init(context)
+        JmArtistInfo.init(context)
     }
 
     fun running(): Boolean = job?.isActive == true
@@ -76,7 +77,8 @@ object JmArtwork {
         progress.value = Progress(0, 0)
         val items = JmLibraryScan.items.value ?: JmLibraryScan.scan(context)
         val albums = items.groupBy { it.folderPath + "|" + it.album.lowercase() }
-        val total = albums.size + items.size
+        val artists = JmArtistInfo.due(items.map { it.song })
+        val total = albums.size + items.size + artists.size
         var done = 0
         var clips = 0
         var covers = 0
@@ -141,6 +143,12 @@ object JmArtwork {
                     lyrics++
                 }
             }
+            progress.value = Progress(++done, total)
+        }
+        // 2.0: each artist's About, subscribers and monthly audience from YouTube Music (only here).
+        for (name in artists) {
+            if (!ok()) break
+            runCatching { JmArtistInfo.fetch(name) }
             progress.value = Progress(++done, total)
         }
         val cancelled = job?.isCancelled == true

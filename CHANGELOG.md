@@ -22,6 +22,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Library health > Tags has an All tab listing every song, beside the tabs for each missing tag.
 - Songs whose lyrics only say "(Instrumental)" (or "[Instrumental]", timed or not) count as instrumental, as if the Instrumental switch were on. The first time Library health opens after the update, those files also get the switch's tags (INSTRUMENTAL=1 and language zxx), once.
 - Fetched lyrics review: after you embed or keep a song's lyrics, the next song in the list opens straight away. Back takes you to the list.
+- Download for offline is now Download extras, and also fetches each artist's About text, YouTube subscribers and monthly listeners from YouTube Music. A Library artist page shows them in an About section at the foot. They're fetched only when you tap Download extras (refreshed after a week), never in the background, and they show offline after that. Monthly plays per artist aren't published anywhere the app can read, so they aren't shown.
 
 ## 1.4.7 (14 December 2026)
 

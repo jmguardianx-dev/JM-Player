@@ -434,14 +434,14 @@
     <string name="jm_online_on">Lyrics, motion art, covers and YouTube may go online. Network activity shows every server contacted.</string>
     <string name="jm_online_off">Off: nothing leaves the phone (no YouTube, lyrics, motion art or covers), except Check for updates when you tap it. What was saved before still shows.</string>
     <string name="jm_online_wifi_only">Only on Wi-Fi</string>
-    <string name="jm_offline_download">Download for offline</string>
-    <string name="jm_offline_download_subtitle">Fetches missing motion art, folder covers and lyrics for the whole library on Wi-Fi, skipping what\'s already saved</string>
+    <string name="jm_offline_download">Download extras</string>
+    <string name="jm_offline_download_subtitle">Fetches missing motion art, folder covers, lyrics and artist info (About, subscribers, monthly listeners) for the whole library on Wi-Fi, skipping what\'s already saved. Artist info is only fetched here.</string>
     <string name="jm_offline_reading">Reading the library…</string>
     <string name="jm_offline_progress">%1$d of %2$d done. Keeps going if you leave the app or lock the phone. Tap to stop.</string>
     <string name="jm_offline_stop">Stop</string>
     <string name="jm_offline_notif_progress">%1$d of %2$d done</string>
     <string name="jm_offline_notif_waiting">%1$d of %2$d done. Waiting for Wi-Fi…</string>
-    <string name="jm_offline_notif_channel">Download for offline</string>
+    <string name="jm_offline_notif_channel">Download extras</string>
     <string name="jm_offline_waiting">%1$d of %2$d done. Waiting for Wi-Fi to come back. Tap to stop.</string>
     <string name="jm_offline_needs_online">Switch on Use the internet first</string>
     <string name="jm_offline_wifi_needed">Connect to Wi-Fi to download for offline</string>

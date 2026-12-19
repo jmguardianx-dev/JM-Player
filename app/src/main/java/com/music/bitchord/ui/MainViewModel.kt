@@ -3228,14 +3228,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun openLocalGroup(group: LocalGroup) {
         if (_detailStack.value.lastOrNull()?.browseId == group.browseId) return
-        _detailStack.value += DetailPage(
+        _detailStack.value += com.music.bitchord.jmplayer.JmArtistInfo.decorate(DetailPage( // JM: an artist's saved About and counts
             browseId = group.browseId,
             title = group.title,
             subtitle = group.subtitle,
             thumbnailUrl = group.thumbnailUrl,
             songs = if (group.songs.isEmpty()) UiState.Error(text(R.string.no_tracks_here)) else UiState.Success(group.songs),
             type = group.type,
-        )
+        ))
     }
 
     /** Renames an open page in place — a device playlist, whose title is the store's. */

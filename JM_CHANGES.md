@@ -15,6 +15,7 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `app/.../jmplayer/JmShuffle.kt` | Musicolet shuffle: playing song first, whole queue shuffled (2.0) |
 | `app/.../jmplayer/JmSpectrogramScreen.kt` | Spectrogram page from the song menu, axes and colour key (2.0) |
 | `sharedUi/.../jmplayer/JmAutomixButton.kt` | Automix on/off disc beside the star and the three dots (2.0) |
+| `app/.../jmplayer/JmArtistInfo.kt` | Artist About, subscribers and monthly audience from YouTube Music, fetched only by Download extras (2.0) |
 | `app/.../jmplayer/JmTidalSearch.kt` | Tidal tab of the motion art tools: album and track search with video covers (2.0) |
 | `TEST_CHECKLIST.md` | Phone checks every build must pass |
 | `jmplayer.properties` | Version base, app ID and update repo |
@@ -114,6 +115,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 | `sharedUi/.../player/NowPlayingScreen.kt` | `JmAutomixGlyph()` first in the star / three-dots pair | 2.0 |
 | `app/.../playback/CrossfadeController.kt` | `planTransition(mixWindow = JmOffline.ENABLED)`: Automix mixes only in the last and first 30 s | 2.0 |
 | `app/.../ui/icons/SfIcons.kt` | `LibraryHealth` icon (heart on a clipboard) for the Library health row | 2.0 |
+| `app/.../ui/MainViewModel.kt` | `openLocalGroup` passes the page through `JmArtistInfo.decorate` | 2.0 |
+| `app/.../ui/screens/DetailScreen.kt` | `jmArtist`: a Library artist page shows the About section and counts like a YouTube artist page | 2.0 |
 | `app/.../data/canvas/TidalCanvas.kt` | `search`/`searchAlbum` try the phone's country then US (Tidal isn't sold everywhere); `jmCountries`, `JM_TOKEN` exposed for `JmTidalSearch` | 2.0 |
 | `app/build.gradle.kts` | `betaSuffix` forced to `""` (JM has no betas) | 1 |
 | `app/build.gradle.kts` | Reads `jmplayer.properties`; `applicationId`, `versionCode`, `versionName` are JM Player's own (build number = GitHub Actions run number) | 1 |
@@ -473,3 +476,5 @@ Playlists and queue: `JmMenuActions.removeFromPlaylist` (set when `JmPlaylistRem
 Player: `JmAutomixHooks.toggle` set in `JmReplayGain.init` (calls `AppSettings.setSmartFadeEnabled`). Nerd stats ReplayGain strings in plain words (`jm_nerd_rg*`). Spectrogram: `JmQuality.gram` (with length), `spectrogramBitmap(columns, h)` and `GRAM_STOPS` now internal; `JmTools.Tool.Spectrogram`, row in `JmToolRows` for any file with a path.
 
 Library health: row icon `SfIcons.LibraryHealth`. Tags page All tab (`IssueTab.all`, `allView`). `JmLrc.instrumentalOnly` (lyrics that only say Instrumental), `Item.instrumentalText` set in `JmLibraryScan.read`, counted by `JmNoLyrics.tagged`; `JmNoLyrics.convertPlaceholders` runs once (pref `placeholders_converted_v1`) from `JmHealthScreen` and writes the Instrumental switch's tags. Test `JmInstrumentalTextTest`. Fetched lyrics review: `JmLyricsCompareScreen(onNext)`; the review keeps the list order it was opened with and moves to the next waiting song after Keep or Embed.
+
+Artist info: `JmArtistInfo` (`files/jm_artist_info.json`, refreshed after 7 days, `due`, `fetch`, `decorate`); stage at the end of `JmArtwork.run`; `JmArtistInfo.init` in `JmArtwork.init`. Download for offline renamed Download extras (strings only).
