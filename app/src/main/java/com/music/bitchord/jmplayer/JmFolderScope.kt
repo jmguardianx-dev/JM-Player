@@ -7,7 +7,7 @@ import com.music.bitchord.data.model.Song
 /**
  * Artists and Albums inside one folder on the device.
  *
- * A folder page (Music/Tamil) has the same Songs / Artists / Albums tabs as the
+ * A folder page (Music/Pop) has the same Songs / Artists / Albums tabs as the
  * Library page, but its artists and albums cover only that folder's songs. Such
  * a page's id is BitChord's own artist or album id with the folder's path in
  * front of the name: `local:group:artist:all:<path><SEP><artist>`. Everything

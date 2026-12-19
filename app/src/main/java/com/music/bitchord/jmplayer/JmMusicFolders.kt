@@ -54,7 +54,7 @@ object JmMusicFolders {
         return folders.any { candidate == it || candidate.startsWith("$it/") }
     }
 
-    /** "Music/Malayalam" style label for a folder row. */
+    /** "Music/Rock" style label for a folder row. */
     fun label(treeUri: String): String = folderOf(treeUri)?.second ?: treeUri
 
     /** The folder's absolute path, for a row's subtitle. */

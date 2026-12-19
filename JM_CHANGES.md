@@ -489,3 +489,5 @@ Library health: row icon `SfIcons.LibraryHealth`. Tags page All tab (`IssueTab.a
 Artist info: `JmArtistInfo` (`files/jm_artist_info.json`, refreshed after 7 days, `due`, `fetch`, `decorate`); stage at the end of `JmArtwork.run`; `JmArtistInfo.init` in `JmArtwork.init`. Download for offline renamed Download extras (strings only).
 
 Updates: `JmChangelog` (parse, clean, compare, between, whatsNew; pref `jm_whats_new`/`seen`; a fresh install only records the version) with `JmChangelogTest`. `JmTools.Tool.Changelog(releases)`; `JmToolsHost` shows What's new once per new version. `JmUpdateService` runs `AppUpdateChecker.downloadApk` in an app scope, notification with Cancel, then Tap to install (opens the installer, or the unknown apps switch first). The release section must be named after the full version (`## 2.0.0 (...)`) for What's new and the release notes to find it.
+
+Other: `versionName=2.0` in `jmplayer.properties`. Indian-language examples replaced in KDoc (`JmFolderScope`, `JmMusicFolders`, `JmRulePlaylists`), CHANGELOG and TEST_CHECKLIST; SCOPE.md left as the owner wrote it.

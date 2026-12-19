@@ -20,7 +20,7 @@ import java.util.Locale
 
 /**
  * Rule playlists (SCOPE.md, Auto-mapping playlists): a playlist made from
- * rules over tags, such as genre Malayalam by K. J. Yesudas, or anything
+ * rules over tags, such as genre Jazz by Miles Davis, or anything
  * under 100 BPM. Folder and year rules from before 1.4.5 still work but
  * can't be set any more. Every rule given must hold; blank ones are
  * ignored. The playlist is rebuilt when the app starts and on every Library

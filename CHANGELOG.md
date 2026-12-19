@@ -27,6 +27,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - The first time you open the app after an update, What's new shows what changed since the version you had, however you installed it (in the app or from GitHub).
 - The update sheet is wider, its notes have more room, and they no longer list the build line, which APK to install or the commit.
 - An update keeps downloading when you leave the app or lock the phone. A notification shows its progress with Cancel, then says Tap to install when it's done. Downloaded update files are deleted once that version is installed.
+- Examples in the app's text and this changelog use general names (Rock, Pop, Kygo) instead of Indian-language ones.
 
 ## 1.4.7 (14 December 2026)
 
@@ -39,7 +40,7 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 ## 1.4.5 (14 December 2026)
 
 - No repeats in the queue. Adding a song that's already queued (Play next, Add to queue, a search tap, Add to a queue from a song menu or a selection) moves it to the new place instead of adding a second copy. The song playing now isn't added again. Adding to a saved queue that already has the song leaves it as it is.
-- Rule playlists: Genre and Artist now drop down the genres and artists in your library as you type; pick one or several (a song joins if it has any of them), and tap a pick to remove it. Artists include joint credits, so Anirudh catches "Anirudh, Vijay" too. Folder and the year boxes are gone. Every rule is optional; a song joins when it matches all the ones you fill. New BPM rule: Below, Between or Above a number, read from each file's BPM tag (songs without one are left out). An older playlist with a folder or year rule keeps working, and the edit page says saving will take those out.
+- Rule playlists: Genre and Artist now drop down the genres and artists in your library as you type; pick one or several (a song joins if it has any of them), and tap a pick to remove it. Artists include joint credits, so Kygo catches "Kygo & Imagine Dragons" too. Folder and the year boxes are gone. Every rule is optional; a song joins when it matches all the ones you fill. New BPM rule: Below, Between or Above a number, read from each file's BPM tag (songs without one are left out). An older playlist with a folder or year rule keeps working, and the edit page says saving will take those out.
 - Library > Playlists: your playlists now come first, and New playlist, Import, Export, Rule playlists and Re-link moved songs sit under the list. With no playlists yet, they stay at the top.
 - Library > Playlists: Export library for AI. It lists every song on the phone in one text file (path, title, artist, album, album artist, year, genre, length, BPM and language, as far as the tags have them) with instructions for an AI app at the top, and opens the share sheet so you can send it straight to the app. Describe the playlist you want; the AI picks only from your songs, looks things up online where your tags fall short, and answers with an .m3u8 file. Save that file and bring it in with Import, which matches each song by its path (or by title and artist if a path was copied wrong) and lists anything it can't find.
 
@@ -371,7 +372,7 @@ Edit lyrics, in the menu of any FLAC, is a lyrics editor. Paste or type the word
 
 Edit tags, also in the song menu, changes title, artist, album artist, album, genre, year, track number and the cover. The cover can come from an image on the phone or be found online. Selecting several songs in the health check edits them together: fields that differ between the songs are left alone unless you type in them, and you see a summary of the change before it's written.
 
-The Library health check (Settings > Local music) reads every song and lists what needs fixing. Each check is a chip you switch on: no lyrics, lyrics without timing, no cover, a cover under 300, 500 or 1000 px, no artist, album, genre, year or track number, no ReplayGain, and possible duplicates. Several checks can match any or all, and the list can be narrowed to a folder, artist, album or genre (for example Malayalam folder plus no lyrics). Tap a song to edit its tags, or select many and edit them together, fetch their lyrics (they go to Fetched lyrics for checking) or fetch their covers (you tick the right ones before they're saved).
+The Library health check (Settings > Local music) reads every song and lists what needs fixing. Each check is a chip you switch on: no lyrics, lyrics without timing, no cover, a cover under 300, 500 or 1000 px, no artist, album, genre, year or track number, no ReplayGain, and possible duplicates. Several checks can match any or all, and the list can be narrowed to a folder, artist, album or genre (for example the Rock folder plus no lyrics). Tap a song to edit its tags, or select many and edit them together, fetch their lyrics (they go to Fetched lyrics for checking) or fetch their covers (you tick the right ones before they're saved).
 
 The Duplicate finder lists songs saved more than once: the same title and artist with lengths within three seconds, with a note when the file names match too. Each group shows every copy's format, bit depth, sample rate, size, length and folder, marks the best copy (lossless first, then the highest bit depth), and deletes a copy only after you confirm.
 
@@ -389,7 +390,7 @@ Long-press a folder, artist or album in Library and Make a playlist from this tu
 
 Four kinds of playlist now look after themselves: Recently added (the newest 100), Most played (the top 100), Never played, and one per genre with at least three songs. They're rebuilt when the app starts and when you refresh the Library. Delete one and it stays deleted. Play counts start from this version, since Musicolet's can't be read.
 
-Rule playlists, also under Library > Playlists, are built from a folder, a genre, an artist or a range of years, or any mix of them. Everything in `Music/Phonk` and its subfolders is one rule; Malayalam songs from before 2000 is another. New songs that fit join when you refresh.
+Rule playlists, also under Library > Playlists, are built from a folder, a genre, an artist or a range of years, or any mix of them. Everything in `Music/Phonk` and its subfolders is one rule; Rock songs from before 2000 is another. New songs that fit join when you refresh.
 
 If you move or rename songs with a file manager or from a PC, refreshing the Library now finds them in their new place and fixes every playlist they were in, keeping their play counts. Re-link moved songs in the Playlists tab does the same on its own and tells you how many it fixed. It only changes songs it's sure about.
 

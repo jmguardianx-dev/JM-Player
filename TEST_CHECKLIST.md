@@ -123,7 +123,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Recently added, Most played and Never played appear (no Genre playlists since 1.2.1); play a song to the end and Most played picks it up after Refresh
 - [ ] Delete an auto playlist: it doesn't come back after Refresh or a restart
 - [ ] Rule playlists > New rule playlist: Folder `Music/Phonk` holds every song in that folder and its subfolders
-- [ ] A rule with genre Malayalam and To year 1999 holds only older Malayalam songs; add a matching song, Refresh, and it joins
+- [ ] A rule with genre Rock and To year 1999 holds only older Rock songs; add a matching song, Refresh, and it joins
 - [ ] Edit a rule and save: the playlist changes; delete the rule: the playlist goes
 - [ ] Move a song to another folder with a file manager, then Refresh (or Re-link moved songs): its playlists play it from the new place and its play count stays
 - [ ] Settings > Back up everything: the `.zip` opens on a PC and holds playlists as `.m3u8` plus readable `.json` files
@@ -146,7 +146,7 @@ backup, motion art cache) are skipped until their phase lands.
 - [ ] Edit lyrics on the song that is playing: playback carries on without a skip or glitch
 - [ ] Edit tags of one song: change genre and year, Save; Refresh the Library and the song shows them; the song stays in its playlists and queues
 - [ ] Edit tags, Choose image and Find online both show a new cover; Save puts it in the file
-- [ ] Health check: switch on No lyrics and narrow by Folder "Malayalam": only Malayalam songs without lyrics show
+- [ ] Health check: switch on No lyrics and narrow by Folder "Rock": only Rock songs without lyrics show
 - [ ] Health check: select several, Edit tags: the summary lists only the fields typed in; fields that differ between songs stay as they were
 - [ ] Health check: Fetch covers shows the covers found with ticks; only ticked ones are saved
 - [ ] Duplicate finder: two copies of a song show side by side with format, bit depth, size and folder; Delete asks first and removes only that file
