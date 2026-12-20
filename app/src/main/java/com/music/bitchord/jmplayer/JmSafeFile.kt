@@ -46,14 +46,21 @@ object JmSafeFile {
         val temp = File(dir, TEMP_PREFIX + dest.name + TEMP_SUFFIX)
         try {
             temp.delete()
+            val srcMd = MessageDigest.getInstance("SHA-256")
             FileInputStream(src).use { input ->
                 FileOutputStream(temp).use { output ->
-                    input.copyTo(output, 256 * 1024)
+                    val buf = ByteArray(256 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        srcMd.update(buf, 0, n)
+                        output.write(buf, 0, n)
+                    }
                     output.flush()
                     output.fd.sync()
                 }
             }
-            if (temp.length() != src.length() || !digest(temp).contentEquals(digest(src))) throw Failure("verify failed")
+            if (temp.length() != src.length() || !digest(temp).contentEquals(srcMd.digest())) throw Failure("verify failed")
             if (!temp.renameTo(dest)) throw Failure("swap failed")
             return dest
         } finally {

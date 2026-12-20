@@ -480,6 +480,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
+            if (localUri != null && (com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalUri(getApplication(), localUri) ||
+                    (jmOwn != null && com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalText(jmOwn)))
+            ) { // JM: no auto online lookup for instrumental songs (Search all again still works)
+                _lyrics.value = jmOwn
+                _lyricsSource.value = null
+                _lyricsChecked.value = true
+                return@launch
+            }
             if (com.music.bitchord.jmplayer.JmOnline.blocked()) { // JM: online lyrics only when switched on (see jmplayer/JmOnline.kt)
                 _lyrics.value = embeddedPlain
                 _lyricsSource.value = null

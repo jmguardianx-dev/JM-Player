@@ -189,15 +189,17 @@ object JmFlacTags {
     private const val IMAGE_HEAD = 256 * 1024
 
     /** Width and height from the start of a PNG or JPEG file, or null. */
-    internal fun imageSize(d: ByteArray): Pair<Int, Int>? {
-        fun u8(i: Int) = d[i].toInt() and 0xFF
+    internal fun imageSize(d: ByteArray, offset: Int = 0, length: Int = d.size - offset): Pair<Int, Int>? {
+        val end = (offset + length).coerceAtMost(d.size)
+        val size = end - offset
+        fun u8(i: Int) = d[offset + i].toInt() and 0xFF
         fun u16(i: Int) = (u8(i) shl 8) or u8(i + 1)
-        if (d.size >= 24 && u8(0) == 0x89 && d[1] == 'P'.code.toByte() && d[2] == 'N'.code.toByte() && d[3] == 'G'.code.toByte()) {
-            return (be(d, 16) to be(d, 20)).takeIf { it.first > 0 && it.second > 0 }
+        if (size >= 24 && u8(0) == 0x89 && d[offset + 1] == 'P'.code.toByte() && d[offset + 2] == 'N'.code.toByte() && d[offset + 3] == 'G'.code.toByte()) {
+            return (be(d, offset + 16) to be(d, offset + 20)).takeIf { it.first > 0 && it.second > 0 }
         }
-        if (d.size < 4 || u8(0) != 0xFF || u8(1) != 0xD8) return null
+        if (size < 4 || u8(0) != 0xFF || u8(1) != 0xD8) return null
         var i = 2
-        while (i + 9 < d.size) {
+        while (i + 9 < size) {
             if (u8(i) != 0xFF) { i++; continue }
             val marker = u8(i + 1)
             when {
@@ -223,7 +225,7 @@ object JmFlacTags {
         read(file)?.let { metadata(it, edit, it.audioStart).size.toLong() == it.audioStart } ?: false
     }.getOrDefault(false)
 
-    fun read(file: File): Meta? = runCatching { FileInputStream(file).use { parse(it) } }.getOrNull() ?: readMp3(file)
+    fun read(file: File): Meta? = runCatching { FileInputStream(file).buffered(64 * 1024).use { parse(it) } }.getOrNull() ?: readMp3(file)
 
     /** An MP3's tag in the FLAC shape: its pictures as picture blocks, its frames as fields. */
     private fun readMp3(file: File): Meta? = runCatching {
@@ -361,7 +363,8 @@ object JmFlacTags {
         val audioLength = file.length() - meta.audioStart
         swap(file, head, meta.audioStart,
             isNew = { f, digest -> matches(f, expected, audioLength, digest) },
-            isOld = { f, digest -> matches(f, meta.comments, audioLength, digest) })
+            isOld = { f, digest -> matches(f, meta.comments, audioLength, digest) },
+            isHeadNew = { h -> parse(java.io.ByteArrayInputStream(h))?.comments == expected })
     }
 
     /**
@@ -377,45 +380,70 @@ object JmFlacTags {
             f.length() - h.size == audioLength && head(f, h.size.toLong()).contentEquals(h) && audioDigest(f, h.size.toLong()).contentEquals(digest)
         swap(file, head, tag.audioStart,
             isNew = { f, digest -> same(f, head, digest) && JmId3Tags.read(f) != null },
-            isOld = { f, digest -> same(f, oldHead, digest) })
+            isOld = { f, digest -> same(f, oldHead, digest) },
+            isHeadNew = { h -> h.contentEquals(head) && JmId3Tags.parse(java.io.ByteArrayInputStream(h), h.size.toLong()) != null })
     }
 
     /**
      * Puts [head] in place of the first [audioStart] bytes of [file]: written
-     * to a temporary copy and checked with [isNew], then swapped in with a
-     * backup, checked again, and put back (checked with [isOld]) on failure.
+     * to a temporary copy and checked with [isNew] (or [isHeadNew] when only
+     * the tag header changes), then swapped in with a backup, checked again,
+     * and put back (checked with [isOld]) on failure.
      */
-    private fun swap(file: File, head: ByteArray, audioStart: Long, isNew: (File, ByteArray) -> Boolean, isOld: (File, ByteArray) -> Boolean) {
+    private fun swap(
+        file: File,
+        head: ByteArray,
+        audioStart: Long,
+        isNew: (File, ByteArray) -> Boolean,
+        isOld: (File, ByteArray) -> Boolean,
+        isHeadNew: (ByteArray) -> Boolean,
+    ) {
         val dir = file.parentFile ?: throw Failure("no folder")
         val temp = File(dir, ".jm-" + file.name + ".tmp")
         val backup = File(dir, ".jm-" + file.name + ".bak")
         // A backup still here means an earlier write could not put the original back: leave both alone.
         if (backup.exists()) throw Failure("an earlier backup is still beside the song")
+        val headOnly = head.size.toLong() == audioStart
         var keepBackup = false
         try {
             temp.delete()
-            FileOutputStream(temp).use { out ->
-                out.write(head)
-                FileInputStream(file).use { input ->
-                    input.skipFully(audioStart)
-                    input.copyTo(out, 256 * 1024)
+            val digest: ByteArray
+            if (headOnly) {
+                // Only the tag area changes: stage and verify just the header bytes instead of copying the whole audio payload.
+                FileOutputStream(temp).use { out ->
+                    out.write(head)
+                    out.flush()
+                    out.fd.sync()
                 }
-                out.flush()
-                out.fd.sync()
+                if (!head(temp, head.size.toLong()).contentEquals(head) || !isHeadNew(head)) throw Failure("verify failed")
+                digest = audioDigest(file, audioStart)
+                // Save the old header bytes aside first.
+                FileOutputStream(backup).use { out -> out.write(head(file, audioStart)); out.flush(); out.fd.sync() }
+            } else {
+                // Audio shifts: hash the original audio stream inline while building the temp copy.
+                val md = MessageDigest.getInstance("SHA-256")
+                FileOutputStream(temp).use { out ->
+                    out.write(head)
+                    FileInputStream(file).use { input ->
+                        input.skipFully(audioStart)
+                        val buf = ByteArray(256 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            md.update(buf, 0, n)
+                            out.write(buf, 0, n)
+                        }
+                    }
+                    out.flush()
+                    out.fd.sync()
+                }
+                digest = md.digest()
+                if (!isNew(temp, digest)) throw Failure("verify failed")
+                copy(file, backup)
             }
-            // Check: the tags read back are the ones asked for, and the audio is identical.
-            val digest = audioDigest(file, audioStart)
-            if (!isNew(temp, digest)) throw Failure("verify failed")
             // Swap. The checked copy goes into the song's own file rather than
             // being renamed over it, so MediaStore keeps the song's entry and
             // every queue, playlist and the player keep pointing at it.
-            val headOnly = head.size.toLong() == audioStart
-            if (headOnly) {
-                // Only the tag area changes: its old bytes are kept aside first.
-                FileOutputStream(backup).use { out -> out.write(head(file, audioStart)); out.fd.sync() }
-            } else {
-                copy(file, backup)
-            }
             keepBackup = true
             runCatching {
                 if (headOnly) {

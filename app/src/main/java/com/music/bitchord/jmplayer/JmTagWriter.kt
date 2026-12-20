@@ -83,7 +83,7 @@ object JmTagWriter {
     suspend fun write(context: Context, song: Song, edit: JmFlacTags.Edit): Outcome =
         pathOf(song)?.let { write(context, it, edit) } ?: Outcome.NOT_FLAC
 
-    suspend fun write(context: Context, path: String, edit: JmFlacTags.Edit): Outcome = withContext(Dispatchers.IO) {
+    suspend fun write(context: Context, path: String, edit: JmFlacTags.Edit, rescanNow: Boolean = true): Outcome = withContext(Dispatchers.IO) {
         lock.withLock {
             val file = File(path)
             if (!JmFlacTags.canWrite(file)) return@withLock Outcome.NOT_FLAC // FLAC or MP3
@@ -101,7 +101,7 @@ object JmTagWriter {
                 JmLoudness.restamp(path)
                 if (edit.set.keys.any { it.startsWith("REPLAYGAIN_", ignoreCase = true) }) JmReplayGain.forgetAll()
                 JmLyricsSaved.forget() // the lyrics read for the player may have just changed
-                rescan(context, listOf(path))
+                if (rescanNow) rescan(context, listOf(path))
                 JmMotionFinder.afterTagWrite(path) // motion art follows a fixed album tag at once
             }
             if (ok) Outcome.SAVED else Outcome.FAILED

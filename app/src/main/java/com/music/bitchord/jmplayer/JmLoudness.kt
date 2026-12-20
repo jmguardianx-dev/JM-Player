@@ -87,9 +87,10 @@ object JmLoudness {
     suspend fun rows(context: Context, items: List<JmLibraryScan.Item>): List<Row> = withContext(Dispatchers.IO) {
         load(context.applicationContext)
         val failed = _failures.value
+        val snap = cache
         items.filter { it.info != null }.map { item ->
             val tag = item.tag("REPLAYGAIN_TRACK_GAIN")
-            val m = cache[item.path]?.takeIf { it.stamp == stampOf(item.path) }
+            val m = snap[item.path]?.takeIf { it.stamp == itemStamp(item) }
             val pending = m != null && (tag == null || item.path in redo)
             when {
                 pending -> Row(item, State.MEASURED, db(JmLoudnessMath.gainDb(m!!.lufs)), null)
@@ -107,7 +108,7 @@ object JmLoudness {
     }
 
     private fun wanted(item: JmLibraryScan.Item): Boolean {
-        val stamp = stampOf(item.path)
+        val stamp = itemStamp(item)
         return cache[item.path]?.stamp != stamp && failedPaths[item.path] != stamp
     }
 
@@ -118,12 +119,16 @@ object JmLoudness {
     private fun keepBatch(context: Context, n: Int) =
         context.getSharedPreferences("jm_loudness", Context.MODE_PRIVATE).edit().putInt("batch", n).apply()
 
+    private val loadLock = Any()
 
     private fun load(context: Context) {
         if (file != null) return
-        val f = File(context.filesDir, "jm_loudness.json")
-        file = f
-        cache = runCatching { json.decodeFromString<Map<String, Measure>>(f.readText()) }.getOrDefault(emptyMap())
+        synchronized(loadLock) {
+            if (file != null) return
+            val f = File(context.filesDir, "jm_loudness.json")
+            cache = runCatching { json.decodeFromString<Map<String, Measure>>(f.readText()) }.getOrDefault(emptyMap())
+            file = f
+        }
     }
 
     /** Whether [item] is a FLAC without ReplayGain tags. */
@@ -147,6 +152,8 @@ object JmLoudness {
         load(context.applicationContext)
         items.count(::needsAlbumGain)
     }
+
+    private fun itemStamp(item: JmLibraryScan.Item): String = "${item.size}-${item.modified}"
 
     private fun stampOf(path: String) = File(path).let { "${it.length()}-${it.lastModified()}" }
 
@@ -193,7 +200,7 @@ object JmLoudness {
         for ((key, songs) in flacs.groupBy(::albumKey)) {
             val need = songs.filter { needsTags(it) || needsAlbumGain(it) || it.path in redo }
             if (need.isEmpty()) continue
-            fun measured(i: JmLibraryScan.Item) = cache[i.path]?.takeIf { it.stamp == stampOf(i.path) }
+            fun measured(i: JmLibraryScan.Item) = cache[i.path]?.takeIf { it.stamp == itemStamp(i) }
             val tagged = songs.firstOrNull { it.tag("REPLAYGAIN_TRACK_GAIN") != null && it.tag("REPLAYGAIN_ALBUM_GAIN") != null }
             val whole = need.filter(::needsTags).all { measured(it) != null }
             val album: Pair<String, String>? = when {
@@ -262,44 +269,64 @@ object JmLoudness {
             val flacs = items.filter { it.info != null }
             fun target(i: JmLibraryScan.Item) = if (only != null) i.path in only else needsTags(i)
             val targets = flacs.filter(::target)
+            val targetStamps = targets.associate { it.path to itemStamp(it) }
             val albums = flacs.groupBy(::albumKey).filter { (_, songs) -> songs.any(::target) }
-            val waiting = withContext(Dispatchers.IO) { targets.count(::wanted) }
+            val waiting = targets.count(::wanted)
             val total = if (batch > 0) minOf(batch, waiting) else waiting
             var done = 0
             var failed = 0
-            fun ready() = targets.count { cache[it.path]?.stamp == stampOf(it.path) }
-            _progress.value = Progress(0, total, ready())
+            var readyCount = targets.count { cache[it.path]?.stamp == targetStamps[it.path] }
+            val working = HashMap(cache)
+            var dirty = false
+            var albumsSinceSave = 0
+            var lastSaveMs = android.os.SystemClock.elapsedRealtime()
+            _progress.value = Progress(0, total, readyCount)
             JmLoudnessService.start(app)
             try {
                 outer@ for ((_, songs) in albums) {
                     if (!isActive || done >= total) break
-                    val fresh = withContext(Dispatchers.IO) { songs.filter { target(it) && wanted(it) } }
+                    val fresh = songs.filter { target(it) && wanted(it) }
                     // Two at a time; each result is kept as soon as it's in.
                     for (pair in fresh.chunked(2)) {
                         if (!isActive || done >= total) break@outer
                         val take = pair.take(total - done)
                         _measuring.value = take.map { it.path }.toSet()
+                        var changed = false
                         take.map { item -> async(Dispatchers.IO) { item to measure(item.path) { !isActive } } }
                             .awaitAll()
                             .forEach { (item, out) ->
                                 val (m, why) = out
-                                if (m != null) cache = cache + (item.path to m)
-                                else if (why != STOPPED) {
+                                if (m != null) {
+                                    val prev = working.put(item.path, m)
+                                    val st = targetStamps[item.path]
+                                    if (st != null && prev?.stamp != st && m.stamp == st) readyCount++
+                                    changed = true
+                                    dirty = true
+                                } else if (why != STOPPED) {
                                     failed++
-                                    failedPaths[item.path] = stampOf(item.path)
+                                    failedPaths[item.path] = itemStamp(item)
                                     _failures.value = _failures.value + (item.path to why.orEmpty())
                                     val first = _problem.value
                                     _problem.value = Problem(failed, first?.song ?: item.title, first?.reason ?: why.orEmpty())
                                     if (failed <= 5) JmCrashLog.recordError("JmLoudness", "Couldn't measure ${item.path}: $why")
                                 }
                             }
+                        if (changed) cache = HashMap(working)
                         done += take.size
-                        _progress.value = Progress(done, total, ready(), failed)
+                        _progress.value = Progress(done, total, readyCount, failed)
                     }
-                    save()
+                    albumsSinceSave++
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (dirty && (albumsSinceSave >= 10 || now - lastSaveMs >= 30_000L)) {
+                        save()
+                        dirty = false
+                        albumsSinceSave = 0
+                        lastSaveMs = now
+                    }
                 }
             } finally {
                 withContext(NonCancellable) {
+                    if (dirty) cache = HashMap(working)
                     save()
                     // The kept list as it is now: songs saved from a review during the run are no longer offered.
                     val list = withContext(Dispatchers.IO) { proposals(JmLibraryScan.items.value ?: items) }
@@ -316,11 +343,17 @@ object JmLoudness {
     suspend fun write(context: Context, chosen: List<Proposal>, onStep: (Int, Int) -> Unit): IntArray {
         val app = context.applicationContext
         val tally = IntArray(JmTagWriter.Outcome.entries.size)
+        val savedPaths = ArrayList<String>()
         chosen.forEachIndexed { i, p ->
             onStep(i, chosen.size)
             val tags = p.tags
-            if (tags.isNotEmpty()) tally[JmTagWriter.write(app, p.item.path, JmFlacTags.Edit(set = tags)).ordinal]++
+            if (tags.isNotEmpty()) {
+                val out = JmTagWriter.write(app, p.item.path, JmFlacTags.Edit(set = tags), rescanNow = false)
+                tally[out.ordinal]++
+                if (out == JmTagWriter.Outcome.SAVED) savedPaths += p.item.path
+            }
         }
+        if (savedPaths.isNotEmpty()) JmTagWriter.rescan(app, savedPaths)
         save()
         chosen.forEach { redo -= it.item.path }
         JmLibraryScan.reread(chosen.map { it.item.path }.toSet())
@@ -406,7 +439,10 @@ object JmLoudness {
             runCatching {
                 val tmp = File(f.parentFile, f.name + ".tmp")
                 tmp.writeText(json.encodeToString(cache))
-                tmp.renameTo(f)
+                if (!tmp.renameTo(f)) {
+                    f.delete()
+                    tmp.renameTo(f)
+                }
             }
         }
     }

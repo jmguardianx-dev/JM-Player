@@ -72,17 +72,22 @@ object JmSleep {
                         val ownFade = AppSettings.sleepTimerFadeOut.value &&
                             AppSettings.crossfadeSeconds.value <= 0 &&
                             !AppSettings.smartFadeEnabled.value
+                        var waitMs = 1_000L
                         if (p != null && ownFade) {
                             val duration = p.duration
                             if (duration != C.TIME_UNSET && duration > 0) {
-                                val volume = fadeVolume(duration - p.currentPosition)
+                                val remaining = duration - p.currentPosition
+                                val volume = fadeVolume(remaining)
                                 if (volume < 1f || faded != null) {
                                     p.volume = volume
                                     faded = p
+                                    waitMs = 100L
+                                } else if (p.isPlaying) {
+                                    waitMs = (remaining - FADE_MS).coerceIn(100L, 5_000L)
                                 }
                             }
                         }
-                        delay(100L)
+                        delay(waitMs)
                     }
                 } finally {
                     faded?.volume = 1f

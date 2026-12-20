@@ -36,7 +36,7 @@ object JmLibraryScan {
         val folder: String get() = path.substringBeforeLast('/', "").substringAfterLast('/')
         val folderPath: String get() = path.substringBeforeLast('/', "")
         val format: String get() = path.substringAfterLast('.', "").uppercase(Locale.ROOT)
-        val lossless: Boolean get() = format in setOf("FLAC", "WAV", "ALAC", "AIFF", "AIF", "APE", "WV")
+        val lossless: Boolean get() = format in LOSSLESS_FORMATS
 
         fun tag(key: String): String? = info?.get(key)
         val artist: String get() = tag("ARTIST") ?: song.artist.takeUnless(::unknown).orEmpty()
@@ -44,6 +44,8 @@ object JmLibraryScan {
         val genre: String get() = tag("GENRE").orEmpty()
         val title: String get() = tag("TITLE") ?: song.title
     }
+
+    private val LOSSLESS_FORMATS = setOf("FLAC", "WAV", "ALAC", "AIFF", "AIF", "APE", "WV")
 
     val items = MutableStateFlow<List<Item>?>(null)
     val progress = MutableStateFlow<Pair<Int, Int>?>(null)

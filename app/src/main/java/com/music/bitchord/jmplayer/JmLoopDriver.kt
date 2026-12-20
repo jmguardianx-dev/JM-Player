@@ -31,7 +31,7 @@ object JmLoopDriver {
                         break
                     }
                     JmLoop.seekTarget(p.currentPosition)?.let { p.seekTo(it) }
-                    delay(TICK_MS)
+                    delay(if (p.isPlaying) TICK_MS else IDLE_TICK_MS)
                 }
             }
         }
@@ -44,4 +44,5 @@ object JmLoopDriver {
     }
 
     private const val TICK_MS = 20L
+    private const val IDLE_TICK_MS = 250L
 }

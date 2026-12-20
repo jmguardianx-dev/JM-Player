@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
 import com.music.bitchord.ui.icons.SfIcons
@@ -106,6 +107,8 @@ object JmPerf {
         })
     }
 
+    private val ioScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
     /** Ends the stretch that was on screen ([wasForeground]) or in the background, and starts the other. */
     @Synchronized
     private fun closeStretch(wasForeground: Boolean, sampleMemory: Boolean = wasForeground) {
@@ -127,7 +130,7 @@ object JmPerf {
         stretchCpu = cpu
         stretchBattery = level?.first
         // Off the main thread: reading memory and writing the day log can take a few milliseconds.
-        if (context != null) kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+        if (context != null) ioScope.launch {
             JmPerfLog.init(context)
             JmPerfLog.add(wallEnd - ms, wallEnd, wasForeground, cpuUsed, drop.toFloat())
             if (sampleMemory) samplePss()
@@ -169,42 +172,44 @@ object JmPerf {
         (level * 100 / scale) to (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }.getOrNull()
 
-    @Synchronized
     fun snapshot(context: Context): Snapshot {
+        // Sample PSS outside the lock so activity start/stop callbacks never block behind Debug.getMemoryInfo.
         val pss = samplePss()
+        val level = battery(context)
+        val mem = ActivityManager.MemoryInfo()
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mem)
         val rt = Runtime.getRuntime()
         val now = SystemClock.elapsedRealtime()
         val cpu = Process.getElapsedCpuTime()
-        val foreground = started > 0
-        val level = battery(context)
-        val openDrop = batteryDrop(level)
-        val openMs = now - stretchStart
-        val openCpu = cpu - stretchCpu
-        val mem = ActivityManager.MemoryInfo()
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mem)
-        val fgMs = foregroundMs + if (foreground) openMs else 0
-        val bgMs = backgroundMs + if (foreground) 0 else openMs
-        val fgBattery = batteryForeground + if (foreground) openDrop else 0
-        val bgBattery = batteryBackground + if (foreground) 0 else openDrop
-        return Snapshot(
-            pssKb = pss,
-            peakPssKb = peakPssKb,
-            javaKb = (rt.totalMemory() - rt.freeMemory()) / 1024,
-            nativeKb = Debug.getNativeHeapAllocatedSize() / 1024,
-            deviceKb = mem.totalMem / 1024,
-            runMs = now - Process.getStartElapsedRealtime(),
-            foregroundMs = fgMs,
-            backgroundMs = bgMs,
-            cpuMs = cpu,
-            cpuForegroundMs = cpuForegroundMs + if (foreground) openCpu else 0,
-            cpuBackgroundMs = cpuBackgroundMs + if (foreground) 0 else openCpu,
-            batteryNow = level?.first,
-            batteryUsed = fgBattery + bgBattery,
-            batteryForeground = fgBattery,
-            batteryBackground = bgBattery,
-            charged = charged || level?.second == true,
-            cores = Runtime.getRuntime().availableProcessors(),
-        )
+        return synchronized(this) {
+            val foreground = started > 0
+            val openDrop = batteryDrop(level)
+            val openMs = now - stretchStart
+            val openCpu = cpu - stretchCpu
+            val fgMs = foregroundMs + if (foreground) openMs else 0
+            val bgMs = backgroundMs + if (foreground) 0 else openMs
+            val fgBattery = batteryForeground + if (foreground) openDrop else 0
+            val bgBattery = batteryBackground + if (foreground) 0 else openDrop
+            Snapshot(
+                pssKb = pss,
+                peakPssKb = peakPssKb,
+                javaKb = (rt.totalMemory() - rt.freeMemory()) / 1024,
+                nativeKb = Debug.getNativeHeapAllocatedSize() / 1024,
+                deviceKb = mem.totalMem / 1024,
+                runMs = now - Process.getStartElapsedRealtime(),
+                foregroundMs = fgMs,
+                backgroundMs = bgMs,
+                cpuMs = cpu,
+                cpuForegroundMs = cpuForegroundMs + if (foreground) openCpu else 0,
+                cpuBackgroundMs = cpuBackgroundMs + if (foreground) 0 else openCpu,
+                batteryNow = level?.first,
+                batteryUsed = fgBattery + bgBattery,
+                batteryForeground = fgBattery,
+                batteryBackground = bgBattery,
+                charged = charged || level?.second == true,
+                cores = rt.availableProcessors(),
+            )
+        }
     }
 
     fun mb(kb: Long): String = if (kb >= 1024 * 1024) "%.1f GB".format(Locale.ROOT, kb / 1048576f) else "%d MB".format(kb / 1024)
@@ -227,14 +232,17 @@ object JmPerf {
 @Composable
 internal fun JmPerformanceScreen(onDone: () -> Unit) {
     val context = LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var snap by remember { mutableStateOf<JmPerf.Snapshot?>(null) }
-    LaunchedEffect(Unit) {
-        // Refreshed only while this page is open; the day log gets the time so far every half minute.
-        var tick = 0
-        while (true) {
-            if (tick++ % 15 == 0) JmPerf.checkpoint()
-            snap = withContext(Dispatchers.Default) { JmPerf.snapshot(context.applicationContext) }
-            delay(2000)
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            // Refreshed only while this page is visible; the day log gets the time so far every half minute.
+            var tick = 0
+            while (true) {
+                if (tick++ % 15 == 0) JmPerf.checkpoint()
+                snap = withContext(Dispatchers.Default) { JmPerf.snapshot(context.applicationContext) }
+                delay(2000)
+            }
         }
     }
     JmPage(stringResource(R.string.jm_perf_title), onDone) {

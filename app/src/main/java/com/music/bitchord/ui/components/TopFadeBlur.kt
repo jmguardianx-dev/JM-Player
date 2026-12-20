@@ -100,13 +100,33 @@ fun TopFadeBlur(
                 tints = emptyList()
                 blurRadius = BLUR_MAX
                 noiseFactor = 0f
-                inputScale = HazeInputScale.Fixed(0.33f)
+                inputScale = HazeInputScale.Fixed(0.20f)
                 progressive = HazeProgressive.verticalGradient(
                     easing = EaseInOut,
                     startIntensity = 1f,
                     endIntensity = 0f,
                 )
             },
+    )
+}
+
+/**
+ * JM: mounts [TopFadeBlur] only while [alpha] is visible, keeping BitChordApp
+ * small (under the JVM 64 KB method limit) and avoiding offscreen blur passes
+ * when scrolled to the top.
+ */
+@Composable
+fun TopFadeOverlay(
+    hazeState: HazeState,
+    pageColor: Color,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    if (alpha <= 0.001f) return
+    TopFadeBlur(
+        hazeState = hazeState,
+        pageColor = pageColor,
+        modifier = modifier.graphicsLayer { this.alpha = alpha },
     )
 }
 

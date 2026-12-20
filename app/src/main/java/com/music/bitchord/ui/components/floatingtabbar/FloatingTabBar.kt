@@ -851,8 +851,9 @@ private fun SharedTransitionScope.ExpandedTabs(
                 zIndexInOverlay = 1f
             )
     ) {
+        val recordGlass = glassPill && !pill.isFlat
         // The bar's glass is exported for the lens to refract.
-        CompositionLocalProvider(LocalGlassExport provides barGlass) {
+        CompositionLocalProvider(LocalGlassExport provides (if (recordGlass) barGlass else null)) {
             Box(
                 modifier = Modifier
                     .shadow(
@@ -885,7 +886,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onSizeChanged { rowSize = it }
-                        .layerBackdrop(tabRow)
+                        .then(if (recordGlass) Modifier.layerBackdrop(tabRow) else Modifier)
                         .pointerInput(Unit) {
                             var totalDrag = 0f
                             var dragStartIndex = currentSelectedTabIndex

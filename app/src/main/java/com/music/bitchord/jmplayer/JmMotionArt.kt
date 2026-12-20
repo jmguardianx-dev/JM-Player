@@ -185,15 +185,17 @@ object JmMotionArt {
         File(context.getExternalFilesDir(null) ?: context.filesDir, "Motion art"),
     )
 
-    /** Clip files already found on this run, so painting a saved clip doesn't ask the storage again each time. */
+    /** Clip files already checked on this run (MISSING marks a miss), so painting doesn't repeatedly stat storage. */
+    private val MISSING = File("")
     private val known = java.util.concurrent.ConcurrentHashMap<String, File>()
 
     private fun fileOf(name: String?): File? {
         val c = app ?: return null
         name ?: return null
-        known[name]?.let { return it }
-        return folders(c).map { File(it, name) }.firstOrNull { runCatching { it.isFile }.getOrDefault(false) }
-            ?.also { known[name] = it }
+        known[name]?.let { return if (it === MISSING) null else it }
+        val found = folders(c).map { File(it, name) }.firstOrNull { runCatching { it.isFile }.getOrDefault(false) }
+        known[name] = found ?: MISSING
+        return found
     }
 
     /** How many clip files the index points at, and their size in bytes. */

@@ -49,7 +49,15 @@ object JmMotionRemux {
                 val body = ByteArray(minOf(size, 1L shl 20).toInt())
                 f.seek(pos)
                 f.readFully(body, 0, body.size)
-                return@use String(body, Charsets.ISO_8859_1).contains("mvex")
+                var i = 0
+                val last = body.size - 4
+                while (i <= last) {
+                    if (body[i] == 'm'.code.toByte() && body[i + 1] == 'v'.code.toByte() &&
+                        body[i + 2] == 'e'.code.toByte() && body[i + 3] == 'x'.code.toByte()
+                    ) return@use true
+                    i++
+                }
+                return@use false
             }
             if (size < 8) return@use false
             pos += size
@@ -73,7 +81,7 @@ object JmMotionRemux {
             muxer = m
             val out = m.addTrack(format)
             m.start()
-            val size = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1 shl 20) else 8 shl 20
+            val size = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1 shl 20) else 2 shl 20
             val buffer = ByteBuffer.allocate(size)
             val info = MediaCodec.BufferInfo()
             var samples = 0

@@ -729,7 +729,7 @@ private suspend fun TextureView.copyStill(
     // No bigger than the view shows it: across its width when contained, and
     // covering it when cropped.
     val contained = contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect > 0f && clipAspect < 1f
-    val scale = minOf(
+    val viewScale = minOf(
         1f,
         if (contained) {
             width.toFloat() / videoWidth
@@ -737,6 +737,9 @@ private suspend fun TextureView.copyStill(
             maxOf(width.toFloat() / videoWidth, height.toFloat() / videoHeight)
         },
     )
+    // JM: cap still capture resolution so swipe-down never allocates/copies a full-screen bitmap (upstream #2505).
+    val maxEdge = maxOf(videoWidth, videoHeight).toFloat()
+    val scale = minOf(viewScale, STILL_CAPTURE_MAX_PX / maxEdge)
     val bitmap = Bitmap.createBitmap(
         (videoWidth * scale).roundToInt().coerceAtLeast(1),
         (videoHeight * scale).roundToInt().coerceAtLeast(1),
@@ -763,7 +766,7 @@ private suspend fun TextureView.copyStill(
     if (result == PixelCopy.SUCCESS) return bitmap
     Log.w(TAG, "still copy failed ($result), reading the view instead")
     bitmap.recycle()
-    val fallback = captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop) ?: return null
+    val fallback = captureAt(STILL_FALLBACK_MAX_PX, clipAspect, contentMode, alignPortraitTop) ?: return null
     // getBitmap can return an unchanged, transparent bitmap on copy failure.
     if (fallback.getPixel(fallback.width / 2, fallback.height / 2) ushr 24 == 0) {
         fallback.recycle()
@@ -777,6 +780,8 @@ private suspend fun TextureView.copyStill(
  * the GPU is not an event. Every consumer reduces this to a handful of colours.
  */
 private const val FRAME_CAPTURE_PX = 128
+private const val STILL_CAPTURE_MAX_PX = 540f
+private const val STILL_FALLBACK_MAX_PX = 320
 
 /**
  * A TextureView stretches its content to its own bounds. Compensate with a
@@ -1017,11 +1022,13 @@ private class FadingBottomFrame(context: Context) : FrameLayout(context) {
         outgoingEffectApplied = false
     }
 
+    private val layerPaint = Paint()
+
     fun setTextureOpacity(view: TextureView, opacity: Float) {
         val alpha = (opacity.coerceIn(0f, 1f) * 255).roundToInt()
         if (alpha == textureOpacity) return
         textureOpacity = alpha
-        view.setLayerPaint(if (alpha == 255) null else Paint().apply { this.alpha = alpha })
+        view.setLayerPaint(if (alpha == 255) null else layerPaint.also { it.alpha = alpha })
     }
 
     /** Share of the height, from the bottom, over which the child dissolves. */
@@ -1102,7 +1109,19 @@ internal fun mimeTypeOf(url: String): String? {
 
 /** Shared by the displayed clip and the AutoMix standby; silent and no audio focus. */
 internal fun newCanvasDecoder(context: Context): ExoPlayer {
+    // JM: lean buffer for short silent looping motion-art clips (reduces RAM vs ExoPlayer's 50s default).
+    val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        .setBufferDurationsMs(
+            /* minBufferMs = */ 2_000,
+            /* maxBufferMs = */ 5_000,
+            /* bufferForPlaybackMs = */ 250,
+            /* bufferForPlaybackAfterRebufferMs = */ 500,
+        )
+        .setBackBuffer(0, false)
+        .setPrioritizeTimeOverSizeThresholds(false)
+        .build()
     val player = ExoPlayer.Builder(context)
+        .setLoadControl(loadControl)
         .setMediaSourceFactory(
             // JM: DefaultDataSource so saved clips (file://, JM Player's motion art store) play too.
             DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context, CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client)))),

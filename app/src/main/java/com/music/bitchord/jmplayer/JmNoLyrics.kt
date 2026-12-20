@@ -60,6 +60,19 @@ object JmNoLyrics {
     /** Marked in the app or in the file. */
     fun isMarked(item: JmLibraryScan.Item): Boolean = has(item.path) || tagged(item)
 
+    /** True when [uri] points to a local song marked instrumental (app mark, file tags, or cached scan). */
+    fun isInstrumentalUri(context: Context, uri: String?): Boolean {
+        if (uri == null) return false
+        init(context)
+        val path = runCatching { JmLrc.pathOf(context, android.net.Uri.parse(uri)) }.getOrNull() ?: return false
+        if (has(path)) return true
+        return JmLibraryScan.items.value?.firstOrNull { it.path == path }?.let(::isMarked) == true
+    }
+
+    /** True when [lines] only say the song is instrumental. */
+    fun isInstrumentalText(lines: List<com.music.bitchord.data.lyrics.LyricLine>): Boolean =
+        lines.isNotEmpty() && JmLrc.instrumentalOnly(lines.joinToString("\n") { it.text })
+
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     /**

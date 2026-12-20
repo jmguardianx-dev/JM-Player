@@ -12,6 +12,7 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.request.allowHardware
+import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
@@ -182,15 +183,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // Before anything resolves a track: an addon with `checkValidLossless`
         // is gated on this, and the gate reads "no" until it has looked.
         com.music.bitchord.playback.audio.LosslessOutput.init(this)
-        // Restores a party this device is still a member of, so a process death
-        // mid-session is something the rest of the party never sees. The socket
-        // and the clock offset are not restored — both are re-established on
-        // the next connect, which is the only way to be sure they are current.
-        ListenTogether.init(this)
+        // JM: ListenTogether, PartyPersonalQueueStash, LastFM, ScrobbleRetry and AndroidPresence are permanently disabled — skip startup work and NetworkCallback.
         SearchHistory.init(this)
         LastPlayed.init(this)
         BoundedContextPersistence.init(this)
-        com.music.bitchord.playback.PartyPersonalQueueStash.init(this)
         // Which tracks the listener has reverted to YouTube's own upload. Read
         // by [Song.toMediaItem], so it has to be open before the restart
         // snapshot below is turned back into queue items.
@@ -223,20 +219,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // suspend call chain that reaches it (a track's canvas lookup) has
         // one to hand — see SpotifyToken's doc for why.
         SpotifyToken.init(this)
-        // A sideloaded update is just a new APK over the old one, so app data —
-        // including whatever the old build left in the image cache — survives
-        // it untouched. Wipe that on the first launch of a higher versionCode so
-        // a format change between builds can't serve stale bytes.
-        //
-        // The song cache is deliberately *not* wiped here any more. It is the
-        // Cached songs folder and what plays offline, and clearing it on every
-        // update is what made the whole folder disappear overnight whenever a
-        // new build was installed. A build that really does change its keys or
-        // its bytes says so through AudioCache's own cache format instead.
+        // JM: clear Coil's image cache off the main thread on upgrade instead of blocking startup.
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+            CoroutineScope(Dispatchers.IO).launch {
+                SingletonImageLoader.get(this@BitChordApplication).let { loader ->
+                    loader.memoryCache?.clear()
+                    loader.diskCache?.clear()
+                }
             }
         }
         recordInit.join()
@@ -245,11 +234,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // what lets it read a record that is already loaded rather than racing
         // the decode.
         PlaylistSync.init(this)
-        // JM: Google Drive backup deleted (DriveBackup.init was here).
-        // Initialize LastFM with saved settings if available
-        initLastfm()
-        // The public "apps open right now" count; see Presence.
-        com.music.bitchord.data.presence.AndroidPresence.install(this)
+        // JM: Google Drive backup, LastFM, and Presence telemetry are disabled/deleted.
         backgroundInit.join()
         // Offline packages no record points at are reclaimed away from the
         // startup path: a save interrupted by process death, or a re-download
@@ -262,22 +247,32 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             Downloads.reclaimOrphanedPackages(this@BitChordApplication)
             Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
         }
-        // Listens queued before the app was killed go out now rather than
-        // waiting for the next play to trigger a flush. Off the joined thread:
-        // a service that is slow to answer must not delay the first frame.
-        ScrobbleRetry.flushAsync()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // JM: release idle native ONNX sessions and trim Coil's memory cache under memory pressure.
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            runCatching { com.music.bitchord.playback.smart.BeatTracker.releaseAll() }
+            runCatching { com.music.bitchord.playback.smart.VocalTracker.releaseAll() }
+        }
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
+        }
     }
 
     /**
-     * Coil's own transport, separate from [Http][com.music.bitchord.data.Http]'s
-     * playback-tuned client.
-     *
-     * Wikimedia (which serves signature art) answers generic clients with
-     * HTTP 403 under its User-Agent policy, so every image request carries an
-     * identifying agent. Anything else falls through to Coil's own fetchers.
+     * JM: Coil's transport shares [Http.transportClient]'s thread/connection pool
+     * and TLS session cache instead of spinning up a separate OkHttpClient.
      */
     private val coilHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        com.music.bitchord.data.Http.transportClient.newBuilder()
             .addInterceptor(com.music.bitchord.data.Http.jmGateInterceptor) // JM: through JmNet's gate
             .addInterceptor { chain ->
                 chain.proceed(
@@ -322,13 +317,25 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 add(OkHttpNetworkFetcherFactory(callFactory = { coilHttpClient }))
             }
             .memoryCache {
+                // JM: scale memory cache to device class (Mochy pattern).
+                val am = getSystemService(android.app.ActivityManager::class.java)
+                val percent = when {
+                    am?.isLowRamDevice == true -> 0.08
+                    (am?.memoryClass ?: 256) <= 256 -> 0.12
+                    else -> 0.15
+                }
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(context, percent)
                     .build()
             }
             .diskCache {
+                // JM: keep image cache out of Android backup quota (Mochy pattern).
+                val coverDir = noBackupFilesDir.resolve("image_cache")
+                cacheDir.resolve("image_cache").let { old ->
+                    if (old.exists() && !coverDir.exists()) old.renameTo(coverDir)
+                }
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
+                    .directory(coverDir)
                     .maxSizeBytes(100L * 1024 * 1024)
                     .build()
             }
@@ -336,6 +343,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // it scrolls; a short fade reads as them developing.
             .crossfade(200)
             .allowHardware(!emulatedGpu)
+            .allowRgb565(true) // JM: halve RAM for opaque covers on software paths (Mochy pattern)
             .build()
 
     /**

@@ -214,9 +214,16 @@ private fun seedOf(bitmap: ImageBitmap): Seed? {
     // otherwise be reduced to whatever warm face or tiny coloured detail
     // survived the filter, and a monochrome sleeve to an anti-aliased fringe.
     // Both cases used to turn into the same maroon page.
+    // JM: quantize once and filter in memory (matches Palette's default filter: drops near-black, near-white, and red-I-line).
     val all = swatches(clearFilters = true)
     if (all.isEmpty()) return null
-    val accentCandidates = swatches(clearFilters = false).ifEmpty { all }
+    val accentCandidates = all.filter { swatch ->
+        val hsl = FloatArray(3).also { ColorUtils.colorToHSL(swatch.rgb, it) }
+        val isBlack = hsl[2] <= 0.05f
+        val isWhite = hsl[2] >= 0.95f
+        val isNearRedILine = hsl[0] in 10f..37f && hsl[1] <= 0.82f
+        !isBlack && !isWhite && !isNearRedILine
+    }.ifEmpty { all }
 
     val dominant = all.maxBy { it.population }
     // The accent has to earn its place twice over: a colour nobody sees enough

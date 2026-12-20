@@ -70,7 +70,7 @@ internal object JmId3Tags {
     private fun sync(h: ByteArray) = (h[0].toInt() and 0xFF) == 0xFF && (h[1].toInt() and 0xE0) == 0xE0
 
     /** The tag of [file] (an empty 2.3 one when it has none), or null when it isn't an MP3 this can edit. */
-    fun read(file: File): Tag? = runCatching { FileInputStream(file).use { parse(it, file.length()) } }.getOrNull()
+    fun read(file: File): Tag? = runCatching { FileInputStream(file).buffered(64 * 1024).use { parse(it, file.length()) } }.getOrNull()
 
     /** Where the audio starts in [file], or null when it can't be told. */
     fun audioStart(file: File): Long? = read(file)?.audioStart
@@ -147,12 +147,34 @@ internal object JmId3Tags {
         return out
     }
 
+    private val GENRE_PAREN = Regex("""^\((\d+)\)(.*)$""")
+
     /** "(17)", "17" or "(17)Rock" as a name. */
     internal fun genre(v: String): String {
-        val m = Regex("""^\((\d+)\)(.*)$""").matchEntire(v.trim())
+        val m = GENRE_PAREN.matchEntire(v.trim())
         if (m != null) return m.groupValues[2].ifBlank { GENRES.getOrNull(m.groupValues[1].toInt()) ?: v }
         return v.trim().toIntOrNull()?.let { GENRES.getOrNull(it) } ?: v
     }
+
+    /** APIC picture type only, without copying the embedded image bytes. */
+    private fun pictureType(tag: Tag, f: Frame): Int? = runCatching {
+        val d = readable(tag, f) ?: return null
+        var p = 1
+        while (d[p].toInt() != 0) p++
+        d[p + 1].toInt() and 0xFF
+    }.getOrNull()
+
+    /** APIC (type, width x height) without copying the embedded image bytes. */
+    private fun pictureSize(tag: Tag, f: Frame): Pair<Int, Pair<Int, Int>>? = runCatching {
+        val d = readable(tag, f) ?: return null
+        val enc = d[0].toInt()
+        var p = 1
+        while (d[p].toInt() != 0) p++
+        val type = d[p + 1].toInt() and 0xFF
+        val (_, at) = term(d, p + 2, enc)
+        val size = JmFlacTags.imageSize(d, at, minOf(d.size - at, 256 * 1024))
+        type to (size ?: (0 to 0))
+    }.getOrNull()
 
     /** The front cover (or first picture) of the tag. */
     fun pictures(tag: Tag): List<JmFlacTags.Picture> = tag.frames.filter { it.id == "APIC" }.mapNotNull { f ->
@@ -164,8 +186,8 @@ internal object JmId3Tags {
             val mime = String(d, 1, p - 1, Charsets.ISO_8859_1).ifBlank { "image/jpeg" }
             val type = d[p + 1].toInt() and 0xFF
             val (desc, at) = term(d, p + 2, enc)
+            val size = JmFlacTags.imageSize(d, at, minOf(d.size - at, 256 * 1024))
             val data = d.copyOfRange(at, d.size)
-            val size = JmFlacTags.imageSize(data.copyOfRange(0, minOf(data.size, 256 * 1024)))
             JmFlacTags.Picture(type, if (mime.contains('/')) mime else "image/" + mime.lowercase(Locale.ROOT), desc,
                 size?.first ?: 0, size?.second ?: 0, 24, 0, data)
         }.getOrNull()
@@ -175,8 +197,9 @@ internal object JmId3Tags {
     fun info(file: File): JmFlacTags.Info? = runCatching {
         if (!isMp3Name(file.name)) return null
         val tag = read(file) ?: return null
-        val cover = pictures(tag).let { list -> list.firstOrNull { it.type == 3 } ?: list.firstOrNull() }
-        JmFlacTags.Info(comments(tag), cover?.let { it.width to it.height }, sampleRate(file, tag.audioStart), 0)
+        val pics = tag.frames.filter { it.id == "APIC" }.mapNotNull { pictureSize(tag, it) }
+        val cover = pics.firstOrNull { it.first == 3 }?.second ?: pics.firstOrNull()?.second
+        JmFlacTags.Info(comments(tag), cover, sampleRate(file, tag.audioStart), 0)
     }.getOrNull()
 
     /** The sample rate from the first MPEG frame header, or 0. */
@@ -242,7 +265,7 @@ internal object JmId3Tags {
             if (!number.isNullOrBlank()) frames += text(id, set[totalKey]?.takeIf { it.isNotBlank() }?.let { "$number/$it" } ?: number, major)
         }
         if (edit.removeCover || edit.cover != null) {
-            drop { f -> f.id == "APIC" && (pictures(Tag(major, listOf(f), 0)).firstOrNull()?.type ?: 3) == 3 }
+            drop { f -> f.id == "APIC" && (pictureType(tag, f) ?: 3) == 3 }
         }
         edit.cover?.let { frames += apic(it) }
 

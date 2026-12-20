@@ -92,8 +92,10 @@ object JmLoudnessMath {
 
     fun gainDb(lufs: Double): Double = REFERENCE_LUFS - lufs
 
+    private val ENERGY_LUT = DoubleArray(BINS) { i -> 10.0.pow((centre(i) + 0.691) / 10.0) }
+
     private fun centre(i: Int) = FLOOR + (i + 0.5) * BIN_LU
-    private fun energy(i: Int) = 10.0.pow((centre(i) + 0.691) / 10.0)
+    private fun energy(i: Int) = ENERGY_LUT[i]
 
     /** BS.1770 channel weights: surrounds count 1.41, the LFE nothing. */
     private fun weightsFor(ch: Int): DoubleArray = when (ch) {
@@ -109,21 +111,43 @@ object JmLoudnessMath {
 
     fun unpack(s: String): IntArray {
         val out = IntArray(BINS)
-        if (s.isBlank()) return out
-        s.split(',').forEach { p ->
-            val i = p.substringBefore(':').toIntOrNull() ?: return@forEach
-            val c = p.substringAfter(':').toIntOrNull() ?: return@forEach
-            if (i in 0 until BINS) out[i] += c
+        val n = s.length
+        var pos = 0
+        while (pos < n) {
+            while (pos < n && (s[pos] == ',' || s[pos] == ' ')) pos++
+            if (pos >= n) break
+            var bin = 0
+            var hasBin = false
+            while (pos < n && s[pos] in '0'..'9') {
+                bin = bin * 10 + (s[pos] - '0')
+                hasBin = true
+                pos++
+            }
+            if (pos < n && s[pos] == ':') {
+                pos++
+                var count = 0
+                var hasCount = false
+                while (pos < n && s[pos] in '0'..'9') {
+                    count = count * 10 + (s[pos] - '0')
+                    hasCount = true
+                    pos++
+                }
+                if (hasBin && hasCount && bin in 0 until BINS) out[bin] += count
+            }
+            while (pos < n && s[pos] != ',') pos++
         }
         return out
     }
 
     /** The K-weighting filter: the head's high shelf, then the RLB high-pass (coefficients for any rate, as libebur128 works them out). */
     private class KFilter(rate: Int) {
-        private val b = DoubleArray(3)
-        private val a = DoubleArray(3)
-        private val b2 = doubleArrayOf(1.0, -2.0, 1.0)
-        private val a2 = DoubleArray(3)
+        private val b0: Double
+        private val b1: Double
+        private val b2: Double
+        private val a1: Double
+        private val a2: Double
+        private val a21: Double
+        private val a22: Double
         private var x1 = 0.0; private var x2 = 0.0; private var y1 = 0.0; private var y2 = 0.0
         private var u1 = 0.0; private var u2 = 0.0; private var v1 = 0.0; private var v2 = 0.0
 
@@ -135,22 +159,23 @@ object JmLoudnessMath {
             val vh = 10.0.pow(g / 20.0)
             val vb = vh.pow(0.4996667741545416)
             val a0 = 1.0 + k / q + k * k
-            b[0] = (vh + vb * k / q + k * k) / a0
-            b[1] = 2.0 * (k * k - vh) / a0
-            b[2] = (vh - vb * k / q + k * k) / a0
-            a[1] = 2.0 * (k * k - 1.0) / a0
-            a[2] = (1.0 - k / q + k * k) / a0
+            b0 = (vh + vb * k / q + k * k) / a0
+            b1 = 2.0 * (k * k - vh) / a0
+            b2 = (vh - vb * k / q + k * k) / a0
+            a1 = 2.0 * (k * k - 1.0) / a0
+            a2 = (1.0 - k / q + k * k) / a0
             f0 = 38.13547087602444
             q = 0.5003270373238773
             k = tan(PI * f0 / rate)
-            a2[1] = 2.0 * (k * k - 1.0) / (1.0 + k / q + k * k)
-            a2[2] = (1.0 - k / q + k * k) / (1.0 + k / q + k * k)
+            val a20 = 1.0 + k / q + k * k
+            a21 = 2.0 * (k * k - 1.0) / a20
+            a22 = (1.0 - k / q + k * k) / a20
         }
 
         fun run(x: Double): Double {
-            val y = b[0] * x + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2
+            val y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
             x2 = x1; x1 = x; y2 = y1; y1 = y
-            val v = b2[0] * y + b2[1] * u1 + b2[2] * u2 - a2[1] * v1 - a2[2] * v2
+            val v = y - 2.0 * u1 + u2 - a21 * v1 - a22 * v2
             u2 = u1; u1 = y; v2 = v1; v1 = v
             return v
         }

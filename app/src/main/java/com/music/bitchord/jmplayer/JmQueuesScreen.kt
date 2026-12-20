@@ -318,6 +318,20 @@ private fun QueueReview(
     LaunchedEffect(key, songs.isNotEmpty()) { if (current in songs.indices) listState.scrollToItem((current - 2).coerceAtLeast(0)) }
     var dragFrom by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    var dragStartCenter by remember { mutableFloatStateOf(0f) }
+    var dragTarget by remember { mutableIntStateOf(-1) }
+    fun computeDragTarget(): Int {
+        if (dragFrom !in songs.indices) return -1
+        val visible = listState.layoutInfo.visibleItemsInfo
+        if (visible.isEmpty()) return dragFrom
+        val center = dragStartCenter + dragOffset
+        val raw = when {
+            center <= visible.first().offset -> visible.first().index
+            center >= visible.last().offset + visible.last().size -> visible.last().index
+            else -> visible.firstOrNull { center < it.offset + it.size }?.index ?: dragFrom
+        }
+        return raw.coerceIn(songs.indices)
+    }
 
     // The header sits in the app bar's own row, beside the account button,
     // instead of under it: that row is otherwise empty on this tab.
@@ -370,6 +384,8 @@ private fun QueueReview(
             ) {
                 itemsIndexed(songs, key = { i, s -> s.queueEntryId ?: "$i:${s.videoId}" }) { i, song ->
                     val dragging = i == dragFrom
+                    val dropAbove = dragFrom >= 0 && i == dragTarget && dragTarget < dragFrom
+                    val dropBelow = dragFrom >= 0 && i == dragTarget && dragTarget > dragFrom
                     Box(
                         Modifier
                             .zIndex(if (dragging) 1f else 0f)
@@ -382,6 +398,16 @@ private fun QueueReview(
                                 },
                             ),
                     ) {
+                        if (dropAbove) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 22.dp)
+                                    .height(2.dp)
+                                    .background(Color.White, RoundedCornerShape(1.dp)),
+                            )
+                        }
                         SongRow(
                             song = song,
                             rowBackground = Color.Transparent,
@@ -401,21 +427,51 @@ private fun QueueReview(
                                         .padding(6.dp)
                                         .pointerInput(key, i, songs.size) {
                                             detectDragGestures(
-                                                onDragStart = { dragFrom = i; dragOffset = 0f },
-                                                onDrag = { change, amount -> change.consume(); dragOffset += amount.y },
-                                                onDragEnd = {
-                                                    val rowPx = listState.layoutInfo.visibleItemsInfo
-                                                        .firstOrNull { it.index == dragFrom }?.size?.toFloat() ?: 1f
-                                                    val to = (dragFrom + (dragOffset / rowPx).roundToInt()).coerceIn(songs.indices)
-                                                    move(dragFrom, to)
-                                                    dragFrom = -1; dragOffset = 0f
+                                                onDragStart = {
+                                                    dragFrom = i
+                                                    dragOffset = 0f
+                                                    dragStartCenter = listState.layoutInfo.visibleItemsInfo
+                                                        .firstOrNull { it.index == i }
+                                                        ?.let { it.offset + it.size / 2f }
+                                                        ?: 0f
+                                                    dragTarget = i
                                                 },
-                                                onDragCancel = { dragFrom = -1; dragOffset = 0f },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    dragOffset += amount.y
+                                                    dragTarget = computeDragTarget()
+                                                },
+                                                onDragEnd = {
+                                                    val to = computeDragTarget()
+                                                    if (dragFrom in songs.indices && to in songs.indices && to != dragFrom) {
+                                                        move(dragFrom, to)
+                                                    }
+                                                    dragFrom = -1
+                                                    dragOffset = 0f
+                                                    dragStartCenter = 0f
+                                                    dragTarget = -1
+                                                },
+                                                onDragCancel = {
+                                                    dragFrom = -1
+                                                    dragOffset = 0f
+                                                    dragStartCenter = 0f
+                                                    dragTarget = -1
+                                                },
                                             )
                                         },
                                 )
                             },
                         )
+                        if (dropBelow) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 22.dp)
+                                    .height(2.dp)
+                                    .background(Color.White, RoundedCornerShape(1.dp)),
+                            )
+                        }
                     }
                 }
             }

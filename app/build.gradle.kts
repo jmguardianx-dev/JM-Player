@@ -510,15 +510,26 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.dev.bitchord on $serial")
+            logger.lifecycle("verifyDevInstall: compiling $jmApplicationId.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.dev.bitchord",
+                "-m", "verify", "-f", "$jmApplicationId.dev",
             ).inheritIO().start().waitFor()
         }
     }
 }
 tasks.matching { it.name == "installDevDebug" }.configureEach { finalizedBy(verifyDevInstall) }
+
+// JM: strip Compose source-position metadata and trace markers in release builds (Mochy pattern).
+composeCompiler {
+    val buildingReleaseLike = gradle.startParameter.taskNames.any { name ->
+        name.contains("Release", ignoreCase = true) || name.contains("Benchmark", ignoreCase = true)
+    }
+    if (buildingReleaseLike) {
+        includeSourceInformation.set(false)
+        includeTraceMarkers.set(false)
+    }
+}
 
 // JM: the Wear OS app and its bundling into the phone APK (BundleWearApk) are deleted.
 

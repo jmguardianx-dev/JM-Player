@@ -1102,12 +1102,17 @@ private class QueueDrag(private val listState: LazyListState) {
         if (abs(center - (target.offset + target.size / 2f)) > target.size / 2f) return
         // LazyColumn keeps its place by the key of its first visible row; move
         // that row while there's list above it and the whole list follows it
-        // along by a row. Waiting a few frames for the scroll to bring in the
-        // next row up avoids it.
-        if (target.index == listState.firstVisibleItemIndex && listState.canScrollBackward) return
+        // along by a row. For the first row of this section ("next in line"),
+        // allow the drop and re-anchor the viewport to that slot instead of
+        // silently skipping the swap.
+        val isFirstVisible = target.index == listState.firstVisibleItemIndex && listState.canScrollBackward
+        val isSectionFirst = rows.firstOrNull()?.key == target.key
+        if (isFirstVisible && !isSectionFirst) return
+        val anchorOffset = if (isFirstVisible) listState.firstVisibleItemScrollOffset else 0
         val from = rows.firstOrNull { it.key == key }?.timelineIndex ?: return
         val to = rows.firstOrNull { it.key == target.key }?.timelineIndex ?: return
         onMove(from, to)
+        if (isFirstVisible) listState.requestScrollToItem(target.index, anchorOffset)
         awaiting = target.index
     }
 

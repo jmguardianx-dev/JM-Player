@@ -265,6 +265,7 @@ import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.SearchSource
 import com.music.bitchord.ui.components.BottomFadeScrim
 import com.music.bitchord.ui.components.TopFadeBlur
+import com.music.bitchord.ui.components.TopFadeOverlay
 import com.music.bitchord.ui.components.FloatingBarsTapGuard
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
@@ -3076,7 +3077,7 @@ private fun BitChordApp(
                         }
                     },
                     modifier = Modifier
-                        .hazeSource(hazeState)
+                        .then(if (!reduceDynamicBlur) Modifier.hazeSource(hazeState) else Modifier) // JM: upstream #2505
                         .then(com.music.bitchord.jmplayer.JmTabs.swipe) // JM: swipe between tabs
                         .then(
                             if (glassActive) {
@@ -4008,12 +4009,13 @@ private fun BitChordApp(
                             .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.fadeGone(jmPlayingTab)), // JM: none on Playing or Queues
                     )
                 } else {
-                    TopFadeBlur(
+                    TopFadeOverlay( // JM: unmounts when invisible (upstream #2505)
                         hazeState = hazeState,
                         pageColor = chromePageColor,
+                        alpha = topFadeAlpha,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha }.then(com.music.bitchord.jmplayer.JmTabs.fadeGone(jmPlayingTab)), // JM: none on Playing or Queues
+                            .then(com.music.bitchord.jmplayer.JmTabs.fadeGone(jmPlayingTab)), // JM: none on Playing or Queues
                     )
                 }
 
@@ -4383,6 +4385,8 @@ private fun BitChordApp(
                         }
                     },
                 )
+
+                com.music.bitchord.jmplayer.JmPages.Slot() // JM: inline tool pages under mini-player and tabs
 
                 // Drawn before the bars so their own glass reads on top of it.
                 BottomFadeScrim(
@@ -5081,13 +5085,15 @@ private fun BitChordApp(
                             playerBackdrop.release()
                         }
                     }
+                    val heldFromPlayer = songActions != null && songMenuOrigin != null && menuFromPlayer
                     Box(
                         when {
                             reduceDynamicBlur -> Modifier
-                            playerLiveCanvas -> Modifier.layerBackdrop(livePlayerBackdrop)
-                            else -> Modifier.snapshotBackdropSource(playerBackdrop)
+                            playerLiveCanvas && playerMenuUp -> Modifier.layerBackdrop(livePlayerBackdrop)
+                            playerMenuUp -> Modifier.snapshotBackdropSource(playerBackdrop)
+                            else -> Modifier
                         }.then(
-                            if (reduceDynamicBlur) Modifier else Modifier.hazeSource(playerMenuHaze),
+                            if (!reduceDynamicBlur && heldFromPlayer) Modifier.hazeSource(playerMenuHaze) else Modifier,
                         ),
                     ) {
                         CompositionLocalProvider(LocalPlayerDock provides activeDock) {

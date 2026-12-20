@@ -38,18 +38,8 @@
 -keep class com.dokar.quickjs.** { *; }
 
 # ---- Native and crypto --------------------------------------------------------
-# ONNX Runtime and QuickJS are called from JNI, which R8 cannot see. SMBJ picks
-# its authenticators and event bus handlers reflectively.
+# ONNX Runtime and QuickJS are called from JNI, which R8 cannot see.
 -keep class ai.onnxruntime.** { *; }
--keep class com.hierynomus.** { *; }
--keep class net.engio.mbassy.** { *; }
-# BouncyCastle needs no keep rule: SMBJ (BCSecurityProvider), libadb (pairing's
-# HKDF/AES-GCM) and WatchInstaller (the X.509 builder) all call it directly, so
-# R8 traces what they use. Its only lookups by name are inside its JCA provider
-# packages, and nothing registers BouncyCastleProvider — the certificate is
-# signed through the platform's own providers. Keep an exact class here if a
-# new use reaches it by name.
--dontwarn org.bouncycastle.**
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
 # The vendored FFmpeg extension's JNI calls back into this by name to grow
 # its output buffer (native/ffmpeg/ffmpeg_jni.cc, JNI_OnLoad).
@@ -74,23 +64,10 @@
 }
 
 # ---- JVM-only APIs ------------------------------------------------------------
-# Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink),
-# mbassy's EL filters, SMBJ's Kerberos and Ktor's IntelliJ debugger probe. None
-# of them exist on Android and none of those paths run here — the debug build,
-# which R8 never touches, has always lived without them.
+# Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink)
+# and Ktor's IntelliJ debugger probe. None exist on Android and none run here.
 -dontwarn java.beans.**
 -dontwarn java.lang.management.**
--dontwarn javax.el.**
 -dontwarn javax.script.**
 -dontwarn jdk.dynalink.**
 -dontwarn org.ietf.jgss.**
-
-# ---- "BitChord for Wear OS": the ADB client that installs the watch app ----
-# libadb-android drives the pairing and transport through Conscrypt and SPAKE2,
-# both of which reach their native halves by name.
--keep class io.github.muntashirakon.adb.** { *; }
--keep class org.conscrypt.** { *; }
--keep class com.android.org.conscrypt.** { *; }
--dontwarn org.conscrypt.**
--dontwarn com.android.org.conscrypt.**
--dontwarn io.github.muntashirakon.adb.**

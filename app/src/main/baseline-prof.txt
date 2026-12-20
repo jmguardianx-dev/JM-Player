@@ -1,12 +1,18 @@
-# Baseline profile for the app's own code: ahead-of-time compilation for
-# everything under our packages, the way the Compose and Media3 libraries
-# already ship theirs. Without it our code starts every install interpreted
-# and JIT-compiled piece by piece, which is the first-launch and first-scroll
-# jank a release build still had.
-#
-# Wildcards rather than a recorded profile: recording one needs a macrobenchmark
-# run on an API 33+ or rooted device. This is a superset of any recorded journey
-# for our own code; the libraries' own profiles cover theirs.
-HSPLcom/music/bitchord/**->**(**)**
-HSPLcom/my/kizzy/**->**(**)**
-Lcom/music/bitchord/**;
+# JM: scoped to hot startup, UI, playback, local library, and jmplayer paths
+# so ART doesn't bloat odex size/install time AOT-compiling rare screens and
+# disabled features (Discord, Listen Together, YouTube/addons, Wear/SMB/Cast stubs).
+HSPLcom/music/bitchord/BitChordApplication**->**(**)**
+HSPLcom/music/bitchord/MainActivity**->**(**)**
+HSPLcom/music/bitchord/playback/**->**(**)**
+HSPLcom/music/bitchord/ui/player/**->**(**)**
+HSPLcom/music/bitchord/ui/components/**->**(**)**
+HSPLcom/music/bitchord/ui/theme/**->**(**)**
+HSPLcom/music/bitchord/data/local/**->**(**)**
+HSPLcom/music/bitchord/data/settings/**->**(**)**
+HSPLcom/music/bitchord/jmplayer/**->**(**)**
+Lcom/music/bitchord/BitChordApplication*;
+Lcom/music/bitchord/MainActivity*;
+Lcom/music/bitchord/playback/**;
+Lcom/music/bitchord/ui/player/**;
+Lcom/music/bitchord/ui/components/**;
+Lcom/music/bitchord/jmplayer/**;

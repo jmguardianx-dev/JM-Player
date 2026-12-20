@@ -43,11 +43,16 @@ class JmArtworkService : Service() {
         promote(JmArtwork.progress.value)
         hold()
         scope.launch {
+            var lastNotifyMs = 0L
             JmArtwork.progress.collectLatest { p ->
                 if (p == null) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    val wait = 500L - (now - lastNotifyMs)
+                    if (wait > 0 && lastNotifyMs != 0L) kotlinx.coroutines.delay(wait)
+                    lastNotifyMs = android.os.SystemClock.elapsedRealtime()
                     runCatching { getSystemService(NotificationManager::class.java)?.notify(ID, build(p)) }
                 }
             }

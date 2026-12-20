@@ -74,6 +74,10 @@ class BeatTracker(
     @Volatile private var sessionThreads = 0
     private val lock = Any()
 
+    init {
+        synchronized(instances) { instances[this] = Unit }
+    }
+
     /** Parsing the graph is far too expensive to repeat per track, so one session is kept. */
     private fun session(): OrtSession? {
         val threads = inferenceThreads()
@@ -229,6 +233,13 @@ class BeatTracker(
 
     companion object {
         private const val TAG = "BitChordBeatTracker"
+        private val instances = java.util.WeakHashMap<BeatTracker, Unit>()
+
+        /** Releases every live BeatTracker's native ONNX session (e.g. on memory trim). */
+        fun releaseAll() {
+            val list = synchronized(instances) { instances.keys.toList() }
+            list.forEach { it.release() }
+        }
         /**
          * The weights this tracker needs, named once for every build that ships them.
          *

@@ -2093,7 +2093,8 @@ fun NowPlayingScreen(
     // it was costing frames of exactly the movement the eye is on. Paused for
     // the trip, as for the collapse into the lyrics or the queue; a paused
     // clip keeps its last frame, so nothing blinks.
-    val dockMoving by remember { derivedStateOf { docking() } }
+    // JM: derive from openFraction() directly so frame 0 starts paused before dockFrame.anchor lays out (upstream #2505).
+    val dockMoving by remember(dock) { derivedStateOf { dock != null && dock.hasMiniArt() && dock.openFraction() < 1f } }
     // The rest of the player gets out of the way a little ahead of the artwork,
     // so the cover lands on the bar rather than on a ghost of the player.
     val dockFade: () -> Float = { ((dockT() - DOCK_FADE_LEAD) / (1f - DOCK_FADE_LEAD)).coerceIn(0f, 1f) }
@@ -2391,8 +2392,8 @@ fun NowPlayingScreen(
                         // no full-bleed banner here to be it instead.
                         fullArtworkBlurContent(
                             backgroundModifier
-                                .recordBackdrop(backdropLayer)
-                                .hazeSource(playerHaze)
+                                .then(if (lyricPicker.picking) Modifier.recordBackdrop(backdropLayer) else Modifier) // JM: upstream #2505
+                                .then(if (!frostOff) Modifier.hazeSource(playerHaze) else Modifier) // JM: upstream #2505
                                 .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
                         )
                     },
@@ -2752,8 +2753,8 @@ fun NowPlayingScreen(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .recordBackdrop(backdropLayer)
-                        .hazeSource(playerHaze, zIndex = -1f),
+                        .then(if (lyricPicker.picking) Modifier.recordBackdrop(backdropLayer) else Modifier) // JM: upstream #2505
+                        .then(if (!frostOff) Modifier.hazeSource(playerHaze, zIndex = -1f) else Modifier), // JM: upstream #2505
                 ) {
                     if (legacyMeshBackdrop) {
                         // v1.5's backdrop, restored verbatim: no seam, because the blobs
@@ -2843,7 +2844,7 @@ fun NowPlayingScreen(
                                     }
                                 }
                                 .then(if (heroMode) Modifier.artworkBottomFade({ 1f }, { HERO_FADE_FRACTION }) else Modifier)
-                                .hazeSource(playerHaze),
+                                .then(if (!frostOff) Modifier.hazeSource(playerHaze) else Modifier), // JM: upstream #2505
                         )
                     }
                     CanvasPresentationHost(heroClipMounted, standbyClip) { clip, standby ->
@@ -2984,7 +2985,7 @@ fun NowPlayingScreen(
                                     if (fullscreen || portrait) Modifier.fillMaxSize()
                                     else Modifier.fillMaxWidth().height(heroHeight),
                                 )
-                                .hazeSource(playerHaze),
+                                .then(if (!frostOff) Modifier.hazeSource(playerHaze) else Modifier), // JM: upstream #2505
                         )
                     }
                 }
@@ -3718,7 +3719,7 @@ fun NowPlayingScreen(
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
                                 // only captured its mesh backdrop.
-                                .hazeSource(playerHaze)
+                                .then(if (!frostOff) Modifier.hazeSource(playerHaze) else Modifier) // JM: upstream #2505
                                 .graphicsLayer {
                                     // Hands its opacity to a full-bleed clip as the clip
                                     // takes over, and takes it straight back if there

@@ -16,6 +16,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,10 +61,12 @@ object JmQuality {
         val checkedAt: Long = 0L,
     ) {
         fun spectrum(): FloatArray = runCatching {
-            Base64.decode(bands, Base64.NO_WRAP).map { -(it.toInt() and 0xFF).toFloat() }.toFloatArray()
+            val bytes = Base64.decode(bands, Base64.NO_WRAP)
+            FloatArray(bytes.size) { -(bytes[it].toInt() and 0xFF).toFloat() }
         }.getOrDefault(FloatArray(0))
     }
 
+    private val CHECKABLE_FORMATS = setOf("FLAC", "WAV", "M4A", "ALAC", "AIFF", "AIF", "MP3", "AAC", "OGG", "OPUS")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = Mutex()
@@ -78,6 +81,7 @@ object JmQuality {
     /** Songs checked and songs to check, while a check runs. */
     val progress: StateFlow<Pair<Int, Int>?> = _progress.asStateFlow()
 
+    @Synchronized
     fun init(context: Context) {
         if (file != null) return
         val f = File(context.filesDir, "jm_quality.json")
@@ -102,16 +106,17 @@ object JmQuality {
         _results.value[item.path]?.takeIf { it.stamp == "${item.size}-${item.modified}" }
 
     /** Songs [check] can look at: anything the phone can decode, lossless or not. */
-    fun checkable(item: JmLibraryScan.Item): Boolean =
-        item.format in setOf("FLAC", "WAV", "M4A", "ALAC", "AIFF", "AIF", "MP3", "AAC", "OGG", "OPUS")
+    fun checkable(item: JmLibraryScan.Item): Boolean = item.format in CHECKABLE_FORMATS
 
     /** Checks [items] that have no up-to-date result, two at a time, in the background. */
     fun check(context: Context, items: List<JmLibraryScan.Item>, again: Boolean = false) {
         if (job?.isActive == true) return
-        init(context)
-        val todo = items.filter { checkable(it) && (again || resultFor(it) == null) }
-        if (todo.isEmpty()) return
+        val app = context.applicationContext
+        init(app)
         job = scope.launch {
+            ready(app)
+            val todo = items.filter { checkable(it) && (again || resultFor(it) == null) }
+            if (todo.isEmpty()) return@launch
             val done = AtomicInteger(0)
             _progress.value = 0 to todo.size
             val queue = java.util.concurrent.ConcurrentLinkedQueue(todo)
@@ -121,7 +126,7 @@ object JmQuality {
                         ensureActive()
                         val item = queue.poll() ?: break
                         val result = runCatching { analyse(item) }.getOrNull()
-                        if (result != null) _results.value = _results.value + (item.path to result)
+                        if (result != null) _results.update { it + (item.path to result) }
                         val d = done.incrementAndGet()
                         _progress.value = d to todo.size
                         if (d % 40 == 0) save()
@@ -139,16 +144,21 @@ object JmQuality {
 
     /** After [JmTagWriter] changed only [path]'s tags: the result still holds for the new file date. */
     fun restamp(path: String) {
-        val r = _results.value[path] ?: return
-        _results.value = _results.value + (path to r.copy(stamp = stamp(File(path))))
-        scope.launch { save() }
+        val next = stamp(File(path))
+        var changed = false
+        _results.update { cur ->
+            val r = cur[path] ?: return@update cur
+            changed = true
+            cur + (path to r.copy(stamp = next))
+        }
+        if (changed) scope.launch { save() }
     }
 
     /** Checks one song now (the detail page's Check again). */
     suspend fun checkOne(context: Context, item: JmLibraryScan.Item): Result? = withContext(Dispatchers.IO) {
-        init(context)
+        ready(context.applicationContext)
         val r = runCatching { analyse(item) }.getOrNull() ?: return@withContext null
-        _results.value = _results.value + (item.path to r)
+        _results.update { it + (item.path to r) }
         save()
         r
     }
@@ -159,7 +169,10 @@ object JmQuality {
             runCatching {
                 val tmp = File(f.parentFile, f.name + ".tmp")
                 tmp.writeText(json.encodeToString(_results.value))
-                tmp.renameTo(f)
+                if (!tmp.renameTo(f)) {
+                    f.delete()
+                    tmp.renameTo(f)
+                }
             }
         }
     }
@@ -173,14 +186,15 @@ object JmQuality {
             val n = JmQualityMath.fftSize(rate)
             val spectrum = JmQualityMath.Spectrum(n)
             val durUs = r.durationUs.coerceAtLeast(1L)
+            val readBuf = FloatArray(n * 4)
             var damaged = false
             for (i in 0 until 12) {
                 val at = (durUs * (0.06 + i * 0.08)).toLong()
-                val samples = runCatching { r.read(at, n * 4) }.getOrElse { damaged = true; null } ?: continue
+                val samples = runCatching { r.read(at, n * 4, readBuf) }.getOrElse { damaged = true; null } ?: continue
                 spectrum.add(samples.first, samples.second)
             }
             // Does it play to the end? A cut-short file has nothing to give there.
-            val tail = runCatching { r.read((durUs * 0.985).toLong(), 1024) }.getOrNull()
+            val tail = runCatching { r.read((durUs * 0.985).toLong(), 1024, readBuf) }.getOrNull()
             if (tail == null || tail.second == 0) damaged = true
             val bands = spectrum.bands(rate)
             val cutoff = JmQualityMath.cutoff(bands)
@@ -342,11 +356,11 @@ internal class JmPcmReader(path: String, private val wantBits: Int, askFloat: Bo
      * Up to [frames] mono samples from [atUs] on, and how many there are; null
      * at the end of the file. Throws when the decoder fails (a damaged file).
      */
-    fun read(atUs: Long, frames: Int): Pair<FloatArray, Int>? {
+    fun read(atUs: Long, frames: Int, buffer: FloatArray? = null): Pair<FloatArray, Int>? {
         extractor.seekTo(atUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         if (!fresh) codec.flush()
         fresh = false
-        val out = FloatArray(frames)
+        val out = if (buffer != null && buffer.size >= frames) buffer else FloatArray(frames)
         var got = 0
         var inputDone = false
         var ended = false

@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -100,7 +101,9 @@ private fun GramChart(g: JmQuality.Gram, bmp: Bitmap) {
         nyq > 30_000 -> 10_000
         else -> 4_000
     }
-    val marks = generateSequence(0) { it + step }.takeWhile { it <= nyq }.toList()
+    val marks = remember(nyq, step) { generateSequence(0) { it + step }.takeWhile { it <= nyq }.toList() }
+    val imageBitmap = remember(bmp) { bmp.asImageBitmap() }
+    val keyBrush = remember { Brush.horizontalGradient(GRAM_STOPS.map { Color(it) }) }
     val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val alpha = remember { Animatable(0f) }
@@ -122,7 +125,10 @@ private fun GramChart(g: JmQuality.Gram, bmp: Bitmap) {
                 }
             }
             Box(Modifier.weight(1f).height(chartH).clip(RoundedCornerShape(10.dp)).background(Color.Black)) {
-                Image(bmp.asImageBitmap(), null, contentScale = ContentScale.FillBounds, alpha = alpha.value, modifier = Modifier.fillMaxSize())
+                Image(
+                    imageBitmap, null, contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value },
+                )
                 Canvas(Modifier.fillMaxSize()) {
                     marks.drop(1).forEach { hz ->
                         val y = size.height * (1f - hz / nyq)
@@ -157,7 +163,7 @@ private fun GramChart(g: JmQuality.Gram, bmp: Bitmap) {
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp))
-                    .background(Brush.horizontalGradient(GRAM_STOPS.map { Color(it) })),
+                    .background(keyBrush),
             )
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.jm_gram_loud), style = labelStyle, color = muted)

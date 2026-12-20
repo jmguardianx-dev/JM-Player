@@ -2276,9 +2276,13 @@ class PlaybackService : MediaLibraryService() {
         val song = item.toSong()
         return kotlinx.coroutines.withTimeoutOrNull(LOOP_MIX_LYRICS_TIMEOUT_MS) {
             // Only timed lines say when a loop is sung; the file's plain words can't.
-            song.localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
-                ?.takeIf(EmbeddedLyrics::isSynced)
-                ?: LyricsRepository.lyrics(
+            val embedded = song.localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }
+            embedded?.takeIf(EmbeddedLyrics::isSynced)
+                ?: if (com.music.bitchord.jmplayer.JmOnline.blocked() ||
+                    com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalUri(this@PlaybackService, song.localUri) ||
+                    (embedded != null && com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalText(embedded))
+                ) null // JM: skip auto online lookup when offline or instrumental
+                else LyricsRepository.lyrics(
                     videoId = song.videoId,
                     title = song.title,
                     artist = song.artist,
@@ -8798,7 +8802,10 @@ class PlaybackService : MediaLibraryService() {
             // The file's plain words don't end the lookup: a source may have
             // them synced, which is all a lock-screen line can follow.
             var lines: List<LyricLine>? = embedded?.takeIf(EmbeddedLyrics::isSynced)
-            if (lines == null) {
+            val skipOnline = com.music.bitchord.jmplayer.JmOnline.blocked() ||
+                com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalUri(this@PlaybackService, localUri) ||
+                (embedded != null && com.music.bitchord.jmplayer.JmNoLyrics.isInstrumentalText(embedded))
+            if (lines == null && !skipOnline) { // JM: skip auto online lookup when offline or instrumental
                 val found = LyricsRepository.lyrics(
                     videoId = currentSong.videoId,
                     title = currentSong.title,
@@ -8810,6 +8817,8 @@ class PlaybackService : MediaLibraryService() {
                     prioritizeSyllableSync = AppSettings.prioritizeSyllableSync.value,
                 )
                 lines = found?.lines?.takeIf(EmbeddedLyrics::isSynced) ?: embedded ?: found?.lines
+            } else if (lines == null) {
+                lines = embedded
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines

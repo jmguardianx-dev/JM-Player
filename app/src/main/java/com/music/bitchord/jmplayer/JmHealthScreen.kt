@@ -402,9 +402,8 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
     }
 
     open?.let { issue ->
-        JmIssueList(
-            issue = issue,
-            items = if (allView || (issue == JmHealth.Issue.SMALL_COVER && coverView == ALL_COVERS)) {
+        val filteredItems = remember(issue, list, issues, allView, coverView, coverMin, noLyrics) {
+            if (allView || (issue == JmHealth.Issue.SMALL_COVER && coverView == ALL_COVERS)) {
                 list
             } else if (issue == JmHealth.Issue.SMALL_COVER && coverView != coverMin) {
                 list.filter { item -> item.info?.cover?.let { minOf(it.first, it.second) < coverView } == true }
@@ -413,12 +412,17 @@ internal fun JmHealthScreen(onDone: () -> Unit) {
                 list.filter { JmHealth.Issue.NO_LYRICS in issues[it.path].orEmpty() || (it.lyrics == JmLibraryScan.Lyrics.NONE && (it.path in noLyrics || JmNoLyrics.tagged(it))) }
             } else {
                 list.filter { issue in issues[it.path].orEmpty() }
-            },
+            }
+        }
+        val tabLabels = openTabs?.map { t -> tabLabel(t) + " " + tabCount(t, list, counts, coverMin) }
+        JmIssueList(
+            issue = issue,
+            items = filteredItems,
             issues = issues,
             coverMin = coverView,
             onCoverMin = { coverView = it },
             onDone = { open = null; openTabs = null; coverView = coverMin; allView = false },
-            tabs = openTabs?.map { t -> tabLabel(t) + " " + tabCount(t, list, counts, coverMin) },
+            tabs = tabLabels,
             tab = openTabs?.indexOfFirst { it.all == allView && it.issue == issue && (it.coverMin == null || it.coverMin == coverView) } ?: 0,
             onTab = { i -> openTabs?.getOrNull(i)?.let { t -> coverView = t.coverMin ?: coverMin; allView = t.all; open = t.issue } },
         )
@@ -809,11 +813,21 @@ private fun JmCoverReview(found: List<Pair<JmLibraryScan.Item, JmFlacTags.Pictur
     val scope = rememberCoroutineScope()
     var keep by remember { mutableStateOf(found.map { it.first.path }.toSet()) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    val thumbs = remember(found) {
-        found.associate { (item, pic) ->
-            item.path to runCatching {
-                android.graphics.BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })
-            }.getOrNull()
+    val thumbs by produceState<Map<String, android.graphics.Bitmap?>>(emptyMap(), found) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            found.associate { (item, pic) ->
+                item.path to runCatching {
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(pic.data, 0, pic.data.size, bounds)
+                    var sample = 1
+                    val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+                    while (maxDim / (sample * 2) >= 192) sample *= 2
+                    android.graphics.BitmapFactory.decodeByteArray(
+                        pic.data, 0, pic.data.size,
+                        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+                    )
+                }.getOrNull()
+            }
         }
     }
     JmPage(

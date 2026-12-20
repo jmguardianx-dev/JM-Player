@@ -107,6 +107,10 @@ class VocalTracker(
     @Volatile private var sessionThreads = 0
     private val lock = Any()
 
+    init {
+        synchronized(instances) { instances[this] = Unit }
+    }
+
     private fun session(): OrtSession? {
         val threads = inferenceThreads()
         session?.takeIf { sessionThreads == threads }?.let { return it }
@@ -278,6 +282,14 @@ class VocalTracker(
 
     companion object {
         private const val TAG = "BitChordVocalTracker"
+        private val instances = java.util.WeakHashMap<VocalTracker, Unit>()
+
+        /** Releases every live VocalTracker's native ONNX session (e.g. on memory trim). */
+        fun releaseAll() {
+            val list = synchronized(instances) { instances.keys.toList() }
+            list.forEach { it.release() }
+        }
+
         /** The weights this tracker needs, named once for every build that ships them. */
         const val MODEL_ASSET = "vocals_umxhq_int8.onnx"
         /** The model's fixed input width, ~22.8 s, chosen upstream to cover a transition overlap. */

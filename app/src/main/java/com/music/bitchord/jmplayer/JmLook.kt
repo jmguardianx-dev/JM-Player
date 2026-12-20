@@ -62,10 +62,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.music.bitchord.R
 import com.music.bitchord.data.model.CARD_ART_PX
@@ -94,17 +96,20 @@ internal object JmTint {
     val Gray = Color(0xFF8E8E93)
 }
 
+private val NoBottomBar: @Composable () -> Unit = {}
+
 /**
  * A full-screen page: back chevron and actions in the bar, a large title as
  * the first row of the list that hands over to a small one in the bar once
- * it scrolls away.
+ * it scrolls away. Hosted inline inside [JmPages] so the floating mini-player
+ * and bottom tabs stay visible.
  */
 @Composable
 internal fun JmPage(
     title: String,
     onClose: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
-    bottomBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = NoBottomBar,
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
@@ -119,15 +124,29 @@ internal fun JmPage(
             scope.launch { enter.animateTo(0f, tween(220, easing = FastOutSlowInEasing)); onClose() }
         }
     }
-    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    JmPages.Host(onClose = onClose) {
+        BackHandler(enabled = true) { back() }
+        val bottomInset = JmPages.bottomInset()
+        val hasBottomBar = bottomBar !== NoBottomBar
         Surface(
-            Modifier.fillMaxSize().graphicsLayer {
-                translationX = (1f - enter.value) * size.width * 0.32f
-                alpha = enter.value
-            },
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = (1f - enter.value) * size.width * 0.32f
+                    alpha = enter.value
+                }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
             color = MaterialTheme.colorScheme.background,
         ) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
                 val collapsed by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 60 } }
                 val barTitle by animateFloatAsState(if (collapsed) 1f else 0f, tween(180), label = "bar title")
                 Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -158,9 +177,15 @@ internal fun JmPage(
                         )
                     }
                     content()
-                    item(key = "jm-bottom-space") { Spacer(Modifier.height(28.dp)) }
+                    item(key = "jm-bottom-space") {
+                        Spacer(Modifier.height(if (hasBottomBar) 28.dp else bottomInset + 28.dp))
+                    }
                 }
-                bottomBar()
+                if (hasBottomBar) {
+                    Box(Modifier.fillMaxWidth().padding(bottom = bottomInset)) {
+                        bottomBar()
+                    }
+                }
             }
         }
     }
