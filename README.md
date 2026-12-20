@@ -1,112 +1,133 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="JM Player logo" width="140" />
+<img src="docs/images/logo.png" alt="JM Player logo" width="128" />
 
 # JM Player
 
-**An offline-first FLAC and MP3 player for Android, built for people who keep their own music on the phone.**
+**Your local music library, treated like it matters.**  
+An offline-first FLAC & MP3 player for Android with Apple Music-style polish, Musicolet-inspired queues, and built-in library maintenance tools.
+
+<br>
 
 [![Latest release](https://img.shields.io/github/v/release/jmguardianx-dev/JM-Player?style=for-the-badge&labelColor=0d1117&color=e8384f)](https://github.com/jmguardianx-dev/JM-Player/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/jmguardianx-dev/JM-Player/android.yml?branch=main&style=for-the-badge&labelColor=0d1117&label=build)](https://github.com/jmguardianx-dev/JM-Player/actions/workflows/android.yml)
 [![Downloads](https://img.shields.io/github/downloads/jmguardianx-dev/JM-Player/total?style=for-the-badge&labelColor=0d1117&color=444)](https://github.com/jmguardianx-dev/JM-Player/releases)
-<br>
+
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white&labelColor=0d1117)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7f52ff?style=flat-square&logo=kotlin&logoColor=white&labelColor=0d1117)
 ![Media3](https://img.shields.io/badge/engine-Media3-4285f4?style=flat-square&labelColor=0d1117)
-![No analytics](https://img.shields.io/badge/analytics-none-2ea043?style=flat-square&labelColor=0d1117)
-![Licence GPLv3](https://img.shields.io/badge/licence-GPLv3-blue?style=flat-square&labelColor=0d1117)
-
-**[⬇ Download the latest APK](https://github.com/jmguardianx-dev/JM-Player/releases/latest)** &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Privacy](#-privacy) &nbsp;·&nbsp; [Weaknesses](#-weaknesses-read-before-you-install) &nbsp;·&nbsp; [Contact](#-contact)
+![Offline first](https://img.shields.io/badge/online-off_by_default-2ea043?style=flat-square&labelColor=0d1117)
+![No analytics](https://img.shields.io/badge/telemetry-none-2ea043?style=flat-square&labelColor=0d1117)
+![License GPLv3](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square&labelColor=0d1117)
 
 <br>
 
-<img src="docs/images/screens/player.jpg" alt="The player" width="200">&nbsp;
-<img src="docs/images/screens/queues.jpg" alt="The Queues tab" width="200">&nbsp;
-<img src="docs/images/screens/library.jpg" alt="The Library tab" width="200">&nbsp;
-<img src="docs/images/screens/artist.jpg" alt="An artist page" width="200">
+**[⬇ Download Latest APK](https://github.com/jmguardianx-dev/JM-Player/releases/latest)** &nbsp;·&nbsp;
+[Features](#-whats-inside) &nbsp;·&nbsp;
+[Privacy](#-privacy--safety) &nbsp;·&nbsp;
+[Compare](#-how-it-compares) &nbsp;·&nbsp;
+[Numbers](#-by-the-numbers-v210) &nbsp;·&nbsp;
+[Trade-offs](#-read-before-you-install) &nbsp;·&nbsp;
+[Changelog](CHANGELOG.md)
 
-<sub>The player, Queues, Library and an artist page.</sub>
+<br>
+
+<img src="docs/images/screens/player.jpg" alt="Now Playing" width="196">&nbsp;&nbsp;
+<img src="docs/images/screens/queues.jpg" alt="Queues tab" width="196">&nbsp;&nbsp;
+<img src="docs/images/screens/library.jpg" alt="Library tab" width="196">&nbsp;&nbsp;
+<img src="docs/images/screens/artist.jpg" alt="Artist page" width="196">
+
+<sub>Now Playing &nbsp;·&nbsp; Queues &nbsp;·&nbsp; Library &nbsp;·&nbsp; Artist page</sub>
 
 </div>
 
 ---
 
-## What it is
+## Why JM Player?
 
-JM Player is a personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord). It keeps BitChord's Apple Music-style look and its audio engine, drops the streaming side, and adds the library and queue tools you'd expect from Musicolet, plus a set of tools for keeping a big FLAC library in good shape: tag editing, lyrics, covers, ReplayGain and a quality check that spots fake lossless files.
+JM Player is a personal, sideloaded fork of [BitChord](https://github.com/kushagrasinghx/BitChord) built for people who own their music files. It keeps BitChord's fluid UI and audio pipeline, strips out streaming accounts and telemetry, and adds the queue controls and library tools you normally need three separate apps for:
 
-It's sideloaded from an APK. It's not on the Play Store.
+- **Listen cleanly** — 32-bit float output, bit-perfect mode, ReplayGain, per-output EQ, and gentle Automix.
+- **Stay organized** — up to 20 saved queues, Musicolet-style shuffle, M3U import/export, rule playlists, and zero-drama backups.
+- **Keep your files healthy** — FLAC & MP3 tag editing, 4-source cover review, synced lyrics review, ReplayGain scanning, duplicate cleanup, and fake-lossless detection.
+- **Stay private** — internet access is **off on fresh installs**, every request passes through one logged gate (`JmNet`), and accounts/tracking are permanently blocked.
 
-## At a glance
+---
+
+## ✨ What's inside
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🎧 Sound
-- 32-bit float output by default on wired headphones and USB DACs
-- Bit-perfect path kept as BitChord ships it
-- ReplayGain from FLAC and MP3 tags, shown in the audio pipeline readout
-- One-tap ReplayGain scanner that measures and saves
-- Separate EQ for each output (speaker, each headset, the car)
-- Bluetooth codec shown in the output picker
-- Crossfade and Automix (BitChord's)
+### 🎧 Audio & Playback
+- **32-bit float output** by default on wired headphones and USB DACs; **bit-perfect path** preserved from BitChord
+- **ReplayGain** read from FLAC & MP3 tags, peak-limited and shown in plain words in *Stats for nerds*
+- **One-tap ReplayGain scanner** that measures albums in the background and batches writes safely
+- **Per-output EQ profiles** (speaker, each headset, Bluetooth device, car)
+- **Bluetooth codec readout** in the output picker (suggests LDAC when available)
+- **Gentler Automix** (blends last/first 30 seconds) with a dedicated Now Playing toggle
+- **A–B repeat** and **loop the current lyric line**
+- **Sleep timer** by time or song count, **headset button mapping**, **Quick Settings tile**, and **4×4 home-screen widget**
 
 </td>
 <td width="50%" valign="top">
 
-### 📚 Library
-- Queues and Library tabs; Folders, Songs, Artists, Albums, Playlists
-- Up to 20 saved queues, each keeps its place
-- Full-length queues (a folder queues every song in it)
-- Multi-select: edit tags, delete, play next, add to queue or playlist
-- Search scoped to the tab on show
-- Joint artist credits split on the Artists tab
+### 📚 Queues & Library
+- **Queues & Library tabs** with Folders, Songs, Artists, Albums, and Playlists — plus **persistent mini-player and bottom tabs** inside Library health and tool pages
+- **Up to 20 saved queues**, each remembering its own order and playback position
+- **Musicolet-style shuffle**: playing song moves to top, everything else shuffles after it; turning shuffle off restores the original order
+- **Queue-end button** beside shuffle & repeat: **stop** at end of queue, or **repeat this same queue**
+- **No duplicate entries** when adding songs already in the queue
+- **Accurate drag-to-reorder** with a live insertion line
+- **Joint artist splitting** (*"A & B"*), **Arrange playlists**, **Remove from a playlist** in every song menu, and **multi-select batch actions**
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### 🏷️ Tags and covers
-- Tag editor for **FLAC and MP3** (ID3v2.3 / 2.4), one song or many
-- Cover picker with a review grid: Apple Music, Deezer, MusicBrainz / Cover Art Archive, YouTube Music
-- Lyrics box in the tag editor
-- Find genre, year and track number online
-- Every file write is copy, check, swap: a file is never half written
+### 🏷️ Tags, Covers & Motion Art
+- **Tag & cover editor for FLAC and MP3** (ID3v2.3 / 2.4), single track or batch editing
+- **Album-wide cover updates** (only upgrades songs with missing or smaller artwork)
+- **4-source cover picker** review grid: Apple Music, Deezer, MusicBrainz / Cover Art Archive, YouTube Music
+- **Tag fetcher** pulls missing genre, release date, track/disc, composer, label, and ISRC without overwriting what you set
+- **Motion (animated) album art** from Apple Music, Tidal *(with your own API keys)*, and community sources — preview & pick per album or per song
+- **Multi-genre tag support** and inline lyrics editing inside the tag editor
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 ### 🎤 Lyrics
-- Word-by-word, line-timed and plain lyrics
-- Reads embedded lyrics and sidecar `.lrc` files
-- Fetched lyrics stay on the phone until you tap Embed
-- Side-by-side compare, review list, tap-to-time editor
-- A-B repeat and loop the line being sung
-- Instrumental mark written into the file
+- **Word-by-word, line-timed, and plain lyrics** (including `[bg:]` backing vocals and duet tags)
+- **Embedded tags + sidecar `.lrc` files**, with fetched lyrics saved for review before embedding
+- **Smart auto-fetch gate**: skips background online lookups for **instrumental tracks** and songs that **already have word-by-word lyrics** (*Search all again* stays available manually)
+- **Side-by-side compare**, bulk `.lrc` embed, and a **tap-to-time lyrics editor**
+- **Instrumental mark** written straight to file tags (`INSTRUMENTAL=1`, `LANGUAGE=zxx`) so other players recognize it too
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### 🩺 Library health
-- Sound quality check that flags upsampled or lossy-sourced "FLACs" (spectrum cut-off method), spectrogram on request
-- Missing lyrics, covers, small covers, missing tags, missing ReplayGain
-- Duplicate finder with copies side by side
-- Motion art finder per album
-- Results cached on disk, so a rescan is quick
+### 🩺 Library Health & Diagnostics
+- **Fake-lossless detector** using spectrum cut-off analysis (spots upsampled/lossy-sourced FLACs)
+- **Full-song spectrogram** viewer with kHz axis, time scale, and color key
+- **One-glance checks** for missing/small covers, missing tags, missing lyrics, and missing ReplayGain
+- **Side-by-side duplicate finder** with quality comparison and safe deletion
+- **Incremental cached scans** and a built-in **Performance** monitor (RAM, CPU, battery split foreground/background)
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
-### 🗂️ Playlists, backup, car
-- M3U / M3U8 import with a match report, and export
-- Auto playlists (Recently added, Most played, Never played) and rule playlists
-- Songs moved in a file manager are found again
-- Plain `.zip` backup, optional weekly copy, pick parts on restore
-- Android Auto: local-only menu (Folders, Playlists, Albums, Artists, Saved queues) and search
+### 🗂️ Playlists, Backups & Auto
+- **M3U / M3U8 import & export** with smart path/metadata matching and confirmation report
+- **Auto playlists** (*Recently added*, *Most played*, *Never played*) and **Rule playlists** (genre/artist pickers + BPM rules)
+- **Export library for AI** — generates a ready-to-share text inventory so an AI app can build `.m3u8` playlists solely from your songs
+- **Auto re-link** finds songs moved outside the app
+- **Streaming `.zip` backups** (optional weekly schedule) with selective restore
+- **Android Auto** local-only browsing (Folders, Playlists, Albums, Artists, Saved queues) and search
+- **Background in-app updates** with progress notification and built-in **Version history / What's new**
 
 </td>
 </tr>
@@ -114,186 +135,183 @@ It's sideloaded from an APK. It's not on the Play Store.
 
 ---
 
-## 📊 Benchmarks
+## 🔒 Privacy & safety
 
-These are numbers measured for the 1.4.1 release, either from the build itself or from the test run before it shipped. Nothing here is estimated.
+No account. No ads. No analytics. No background telemetry. Every network request and every audio-file write is built to be inspectable and safe.
 
-| What was measured | Result |
+```mermaid
+flowchart LR
+    subgraph Net["Network Gate (off by default)"]
+        direction LR
+        F["Lyrics · Covers · Motion Art · Tags"] --> G{"JmNet Gate\nOnline switch + Wi-Fi only"}
+        G -->|"Allowed"| L["On-device Network\nactivity log"]
+        G -->|"Always blocked"| B["Discord · Scrobbling\nSpotify/Google sign-in\nListen Together"]
+    end
+
+    subgraph Write["Safe File Write (FLAC & MP3)"]
+        direction LR
+        E["Tag / Lyrics / RG edit"] --> T["Stage temp copy"] --> V["Verify tags +\naudio SHA-256"] --> S["Swap in place\n(keeps MediaStore ID)"]
+    end
+```
+
+### When Online is turned on, what goes where?
+
+| Feature | Service contacted | What it sees |
+| --- | --- | --- |
+| Lyrics | LRCLIB & BitChord's lyrics providers | Title, artist, album, length |
+| Covers & motion art | Apple Music, Deezer, MusicBrainz / Cover Art Archive, YouTube Music, Tidal *(your own keys)* | Album & artist name |
+| Metadata fill | Apple Music, Deezer, MusicBrainz | Album, artist, title / ISRC |
+| Artist info & photos | Apple Music / YouTube Music *(Download extras only)* | Artist name |
+| Update check | GitHub *(manual tap only)* | Request for latest release metadata |
+
+- **Tidal API keys** (for Tidal motion art) stay strictly on your phone and are **excluded from backups**.
+- **Crash logs** never leave the phone unless you tap *Export crash logs*.
+- **Everything else stays local**: library, queues, playlists, play counts, fetched lyrics, covers, motion art, and performance metrics.
+
+<details>
+<summary><b>View Android permissions and why each is needed</b></summary>
+<br>
+
+| Permission | Reason |
 | --- | --- |
-| Unit tests in the suite | **1,691** |
-| Failures and errors in the 1.4.1 run | **0 / 0** |
-| Time for the whole suite (JVM, summed per class) | **8.4 s** |
-| CI checks on the release commit | Check ✅ · Android Release APK ✅ |
-| APK size, arm64-v8a (most phones) | **42.2 MB** |
-| APK size, armeabi-v7a (older 32-bit phones) | 36.3 MB |
-| APK size, x86_64 | 44.3 MB |
-| APK size, universal | 76.6 MB |
-| JM Player's own code (`jmplayer` package) | 100 Kotlin files, 18,897 lines |
-| Test files for that code | 36 |
+| Music and audio / storage | Read your local music files |
+| All files access | Edit tags, lyrics, and ReplayGain; rename, move, copy, and delete songs |
+| Internet, network state | Used only when *Online* is switched on, or when you tap an online action |
+| Notifications, foreground service | Media controls; background ReplayGain, download extras, and update runs |
+| Bluetooth connect | Show device name and active Bluetooth codec |
+| Modify audio settings | EQ profiles and output routing |
+| Install packages | Hand downloaded APK updates to Android's installer (you still approve) |
+| Quick Settings tile, vibrate, wake lock | Tile control, haptics, uninterrupted screen-off playback |
 
-What the tests cover, among other things: FLAC and ID3 tag reading and writing (round trips, padding, odd frames), the safe write flow, ReplayGain gain maths (track gain scales the audio by the right amount; a boost is held back so it never clips past the peak), loudness measurement, the lyrics parsers and timing, M3U matching, backup and restore, rule playlists, the network gate's host rules and the quality check.
+The phone-state permission requested by some upstream libraries is stripped from the build.
 
-**Not measured yet:** on-phone speed (app start, scan time, battery). The app has a **Performance** page (Settings) that times these on your own phone, by day, week and month, but no figures from it are published here. When there are real ones, they'll go in this table.
+</details>
+
+---
+
+## 📥 Download & install
+
+1. Open the **[latest release](https://github.com/jmguardianx-dev/JM-Player/releases/latest)**.
+2. Pick the APK for your phone:
+
+| APK | Best for | v2.1.0 size |
+| --- | --- | :---: |
+| **`JMPlayer-v…_arm64-v8a.apk`** | **Almost all modern phones** | **39.3 MB** |
+| `JMPlayer-v…_armeabi-v7a.apk` | Older 32-bit Android phones | 33.6 MB |
+| `JMPlayer-v…_x86_64.apk` | Emulators / x86 devices | 41.2 MB |
+| `JMPlayer-v….apk` | Universal (if you're unsure) | 72.1 MB |
+
+3. Allow *Install unknown apps* for your browser or file manager, then install.
+
+> **Coexists cleanly with BitChord:** the package ID is `com.jmplayer.app`. Every release shares the same signing key so updates install right over the previous version and preserve your queues, playlists, and settings.
+
+---
+
+## 📊 By the numbers (v2.1.0)
+
+Measured directly from the **v2.1.0** release build and test run — nothing estimated.
+
+| Metric | v2.1.0 | Change vs 1.4.1 |
+| --- | :---: | :---: |
+| Unit tests passing (`app` + `shared` + `sharedUi`) | **2,017** (0 failed, 0 errors) | +326 tests |
+| APK size — `arm64-v8a` | **39.3 MB** | −2.9 MB |
+| APK size — `armeabi-v7a` | **33.6 MB** | −2.7 MB |
+| APK size — `x86_64` | **41.2 MB** | −3.1 MB |
+| APK size — universal | **72.1 MB** | −4.5 MB |
+| JM Player code (`jmplayer` package) | **131 Kotlin files** · **23,188 lines** | +31 files |
+| JM Player test files | **46** *(258 total across repo)* | +10 files |
+| CI checks on release commit | Check ✅ · Release APK ✅ | — |
+
+Tests cover FLAC/ID3 round trips, safe write checks, ReplayGain math & peak limiting, loudness measurement, lyrics parsing & timing, M3U matching, streaming backups, rule playlists, `JmNet` host rules, and spectrum cut-off quality analysis.
 
 ---
 
 ## ⚖️ How it compares
 
-The other columns come from Musicolet's own feature list and BitChord's source code, checked in December 2026. "Not listed" means the feature isn't in Musicolet's published list, not that it's proven missing. Apps change, so treat this as a snapshot.
+Snapshot of Musicolet's published feature list and upstream BitChord (December 2026). *"Not listed"* means absent from Musicolet's published list, not necessarily proven missing.
 
-| | **JM Player** | Musicolet | BitChord (upstream) |
+| Feature | **JM Player** | Musicolet | BitChord |
 | --- | :---: | :---: | :---: |
-| Price and ads | Free, no ads | Free, no ads | Free, no ads |
+| Price & ads | Free, no ads | Free, no ads | Free, no ads |
 | Open source | ✅ GPLv3 | ❌ | ✅ GPLv3 |
-| Works fully offline | ✅ | ✅ | Partly (built around streaming) |
-| Internet permission | Has it, off by default (see [Privacy](#-privacy)) | **Doesn't ask for it** | Has it, on |
+| Offline-first | ✅ | ✅ | Partly (streaming-led) |
+| Internet permission | Yes — **off by default** | **No internet permission** | Yes — on |
 | Multiple saved queues | ✅ up to 20 | ✅ up to 20 | ❌ |
-| EQ per output device | ✅ | ✅ | ❌ |
-| ReplayGain from tags | ✅ | ✅ | ❌ |
-| ReplayGain scanner (measures your files) | ✅ | Not listed | ❌ |
-| Tag editor, many songs at once | ✅ FLAC + MP3 | ✅ | ❌ |
-| Cover search with a review grid | ✅ 4 sources | ❌ (offline only) | ❌ |
-| Synced lyrics from files and `.lrc` | ✅ | ✅ | ✅ |
-| Lyrics fetched online, kept for review | ✅ | ❌ (offline only) | Fetched, no review |
-| Word-by-word lyrics | ✅ | Not listed | ✅ |
-| Fake-lossless check | ✅ | Not listed | ❌ |
+| Per-output EQ profiles | ✅ | ✅ | ❌ |
+| ReplayGain playback & scanner | ✅ | Playback only | ❌ |
+| Batch tag editor | ✅ FLAC + MP3 | ✅ | ❌ |
+| Multi-source cover review grid | ✅ 4 sources | ❌ | ❌ |
+| Synced + word-by-word lyrics | ✅ (with review & gate) | Synced (offline) | ✅ (no review) |
+| Fake-lossless checker & spectrogram | ✅ | Not listed | ❌ |
 | Duplicate finder | ✅ | Not listed | ❌ |
 | Motion (animated) album art | ✅ | ❌ | ✅ |
-| 32-bit float / bit-perfect output | ✅ | Not listed | ✅ |
-| Automix and crossfade | ✅ | Crossfade | ✅ |
-| Android Auto | ✅ local library | Not listed | ✅ streaming-led |
-| APK size (arm64) | ~42 MB | a few MB | similar to JM Player |
+| 32-bit float / bit-perfect audio | ✅ | Not listed | ✅ |
+| Automix & crossfade | ✅ | Crossfade | ✅ |
+| Android Auto | ✅ local-only | Not listed | ✅ streaming-led |
+| arm64 APK size | ~39 MB | A few MB | ~40+ MB |
 
-**Where JM Player is ahead:** library upkeep. Tag editing with an online cover review, ReplayGain scanning, a fake-FLAC check, duplicates and a health page are all built in, so you don't need a PC or a second app.
-
-**Where Musicolet is ahead:** it never goes online at all, it's far smaller, it's on the Play Store, and it's been used by millions of people for years.
-
----
-
-## ⚠️ Weaknesses (read before you install)
-
-Be clear on these before you download.
-
-1. **One person's app.** It's built for one owner's phone and library. It's checked by hand on that phone against [TEST_CHECKLIST.md](TEST_CHECKLIST.md), not on a range of devices. Bugs on other phones, Android versions or DACs are likely.
-2. **Sideload only.** No Play Store, so no automatic updates and no Play Protect review. You update by tapping *Check for updates* or downloading the APK yourself.
-3. **Big APK.** At about 42 MB it's many times the size of a lean offline player. The size comes from BitChord's engine, Compose and the YouTube artist pages that are still inside.
-4. **All-files access.** Editing tags, renaming, moving and deleting songs need Android's *All files access* permission. That's a lot of trust to hand an app. The code is open, so you can check what it does with it.
-5. **It has the internet permission.** Unlike Musicolet, it *can* go online. It's off on a fresh install and every request goes through one gate you can watch (see below), but the permission is there.
-6. **Unofficial sources.** Lyrics, motion art and some covers come from services that don't offer a public API for this. They can change or block access without warning, and a feature can stop working until a fix ships.
-7. **Some cover sources aren't fully tested.** Deezer and MusicBrainz / Cover Art Archive cover search couldn't be tested from the build machine, only on the phone.
-8. **Writes change your files.** Tag edits, embedded lyrics, ReplayGain and the Instrumental mark are written into the songs themselves. The copy-check-swap flow means a failed write leaves the old file intact, but keep a backup of your music anyway.
-9. **Upstream merges.** BitChord's releases are merged in weekly. A merge can bring a new bug before it's caught.
-10. **Phone only.** No tablet layout, Android TV, Wear OS, desktop or iOS.
-11. **English only** for JM Player's own screens.
+**Pick JM Player** if you want serious library upkeep (tag/cover editing, fake-FLAC detection, ReplayGain scanning, synced lyrics review) built into a modern player.  
+**Pick Musicolet** if you want the smallest possible APK with zero internet permission and years of Play Store maturity.
 
 ---
 
-## 🔒 Privacy
+## ⚠️ Read before you install
 
-Short version: no account, no analytics, no ads, no crash reporting to anyone, and nothing goes online unless you switch it on.
+Being honest about the trade-offs:
 
-### What leaves the phone
-
-- **Online is off on a fresh install**, and set to Wi-Fi only. With it off, nothing goes out except things you tap yourself, such as *Check for updates*.
-- **One gate for everything.** Every network client in the app goes through a single check (`JmNet`). It decides each request, and it can't be skipped by a feature.
-- **Some services are blocked for good**, whatever the switch says: Discord, Last.fm / Libre.fm / ListenBrainz scrobbling, Spotify accounts and Google sign-in.
-- **Network activity page.** Settings shows every request the app made or refused: host, path (without the query), which feature, and the result. The log stays on the phone.
-
-### When Online is on, what goes where
-
-| Feature | Who it talks to | What they see |
-| --- | --- | --- |
-| Lyrics | LRCLIB and the other lyrics providers BitChord supports | Song title, artist, album, length |
-| Covers and motion art | Apple Music, Deezer, MusicBrainz / Cover Art Archive, YouTube Music, Spotify / Tidal (motion art) | Album and artist name |
-| Genre, year, track number | Apple Music, MusicBrainz | Album, artist, title |
-| Artist photos | Apple Music or YouTube Music | Artist name |
-| YouTube artist pages | YouTube | What you open, as with any YouTube client |
-| Check for updates | GitHub | That a copy of the app checked (only when you tap it) |
-
-Like any web request, each of these also sees your IP address. No sign-in is sent, because the app has no account.
-
-### What stays on the phone
-
-Your library, play counts, queues, playlists, settings, fetched lyrics, covers, motion art, the performance log and crash logs. Crash logs only leave the phone if you export them yourself. Backups are a plain `.zip` written to a folder you choose. There's no cloud sync.
-
-### Permissions and why
-
-| Permission | Why |
-| --- | --- |
-| Music and audio / storage | Read your songs |
-| All files access | Write tags, lyrics and ReplayGain into files; rename, move, copy and delete songs |
-| Internet, network state | Only used while Online is on, or for something you tap |
-| Notifications, foreground service | Playback controls; keep a ReplayGain or tag run going in the background |
-| Bluetooth connect | Show the Bluetooth codec and device name |
-| Modify audio settings | EQ and output routing |
-| Install packages | Hand a downloaded update to Android's installer. You still approve it |
-| Quick settings tile, vibrate, wake lock | Tile control, haptics, keep playing with the screen off |
-
-The phone-state permission that some upstream libraries ask for is removed from the build.
+1. **Built for one owner's phone & library.** Verified by hand against [TEST_CHECKLIST.md](TEST_CHECKLIST.md) — quirks on other devices, Android versions, or USB DACs are possible.
+2. **Sideload only.** No Play Store listing or Play Protect review; updates happen via *Check for updates* or GitHub Releases.
+3. **Larger than pure offline players.** At ~39 MB (`arm64`), most of the footprint comes from BitChord's audio/Compose stack and embedded YouTube artist pages.
+4. **Requests *All files access*.** Needed to edit tags, lyrics, ReplayGain, and move/delete files. The entire codebase is open to inspect.
+5. **Still declares the internet permission.** Even though it's off by default and gated by `JmNet`, the permission is present in the manifest.
+6. **Unofficial online sources.** Lyrics, covers, and motion art rely on third-party services that can change or throttle without warning (Tidal motion art requires your own free developer keys).
+7. **It modifies real audio files.** Tag edits, embedded lyrics, ReplayGain, and Instrumental marks write straight into songs via copy → verify → swap — still, always keep a backup of your music.
+8. **Weekly upstream sync.** Merges BitChord releases automatically via pull request; a bad upstream change could occasionally sneak in.
+9. **Phone-focused & English only** for JM Player's own screens (no tablet layout, TV, Wear OS, desktop, or iOS).
 
 ---
 
-## 📥 Install
-
-1. Open the [latest release](https://github.com/jmguardianx-dev/JM-Player/releases/latest).
-2. Download `JMPlayer-v…_arm64-v8a.apk` (most phones), or the universal `JMPlayer-v….apk` if you're not sure.
-3. Allow *Install unknown apps* for your browser or file manager, and open the APK.
-
-The app ID is `com.jmplayer.app`, so it installs next to BitChord without touching it. Every release is signed with the same key, so a new version installs over the old one and keeps your queues, playlists and settings.
-
----
-
-## 🛠️ How it's built
+## 🛠️ Architecture & releases
 
 | | |
 | --- | --- |
-| Language and UI | Kotlin, Jetpack Compose |
-| Playback | AndroidX Media3, BitChord's audio pipeline |
-| Min / target Android | 8.0 (API 26) / API 36 |
-| New code | All in its own `jmplayer` package; hooks into BitChord's files are small and marked `// JM:` |
-| Change log for merges | [JM_CHANGES.md](JM_CHANGES.md) lists every hook, so upstream merges know what to keep |
-| Builds | Every push to `main` builds a signed APK in GitHub Actions and publishes a release, with notes from [CHANGELOG.md](CHANGELOG.md) |
-| Upstream sync | Weekly merge of BitChord's latest release; if it doesn't build, a pull request lists the clashes and nothing ships |
+| Stack | Kotlin, Jetpack Compose, AndroidX Media3 |
+| SDK | Min Android 8.0 (`26`) · Target `36` · Compile `37` |
+| Code layout | New features live in `jmplayer/`; BitChord hooks are minimal and marked `// JM:` |
+| Merge safety | [JM_CHANGES.md](JM_CHANGES.md) documents every hook for weekly BitChord syncs |
+| Automation | Pushes to `main` build & sign APKs via GitHub Actions with notes from [CHANGELOG.md](CHANGELOG.md) |
 
-### Release history
+<details>
+<summary><b>What's removed from BitChord</b></summary>
+<br>
+
+YouTube Music browsing *(artist pages kept)*, Spotify, JioSaavn, account sign-in, listening history, Discord rich presence, Listen Together, Google Drive backup, Chromecast, network shares, Android TV, and Wear OS.
+
+</details>
+
+<details>
+<summary><b>Recent release highlights (full log in CHANGELOG.md)</b></summary>
+<br>
 
 | Version | Highlights |
 | --- | --- |
-| 2.0.2 | Queue end button beside shuffle and repeat (stop, or go on to the next saved queue), Songs tabs in the motion art list |
-| 2.0.1 | Tidal motion art works again with your own Tidal keys (Settings > Online and artwork), spectrogram finishes on hi-res files |
-| 2.0.0 | Motion art from Tidal with a picker, Musicolet shuffle, gentler Automix, Version history and What's new, background updates, 4×4 widget, Library health in Settings' design, smoother 120 Hz |
-| 1.4.7 | Symbol album names (+, ÷, ×, =, -) no longer mixed up |
-| 1.4.6 | Tidal in the Library health motion art tools |
-| 1.4.5 | No repeats in the queue, rule playlists with genre/artist pickers and BPM, Export library for AI |
-| 1.4.4 | Tag fetcher: genres, dates, track and disc numbers, composer, label and ISRC from Apple Music; Fill button in the tag editor |
-| 1.4.3 | Genre check against Apple Music, multi-genre tags, album-wide covers, background Download for offline |
-| 1.4.2 | Smoother tab switch, motion art own-release fix, Artwork All tab |
-| 1.4.1 | MP3 tag editing, cover picker with 4 sources, Instrumental switch, lyrics in the tag editor, one-tap ReplayGain |
-| 1.4.0 | Single network gate and Network activity page, artist photos, tab search |
-| 1.3.x | Sound quality check, ReplayGain scanner, Performance page, motion art tools |
-| 1.2.x | Lyrics and tag tools, library health, duplicates, artwork, Android Auto |
-| 1.1.x | Queues, playlists, M3U, backup, Library tabs |
+| **2.1.0** | Major optimization sweep (faster scanning/tag edits, BitChord blur/backdrop fixes, RGB_565 + `onTrimMemory`, streaming backups, ~2.8 MB smaller APKs via WebP mipmaps), instrumental & word-by-word auto-fetch gate, queue-end button changed to repeat-this-queue / stop, persistent mini-player & bottom tabs on tool pages, queue drag-to-reorder fix |
+| **2.0.2** | Queue-end button beside shuffle & repeat, Songs mode tabs in motion art list |
+| **2.0.1** | Tidal motion art via your own developer keys, streaming hi-res spectrogram |
+| **2.0.0** | Tidal motion art picker, Musicolet shuffle, gentler Automix, Version history & What's new, background updates, 4×4 widget, redesigned Library health, 120 Hz idle fix |
+| **1.4.x** | MP3 tag editing, 4-source cover picker, Tag fetcher, Instrumental tags, no-repeat queues, rule playlists with BPM, Export library for AI, album-wide covers, symbol album fix |
+| **1.3.x** | Fake-lossless quality check, ReplayGain scanner, Performance monitor, motion art tools |
+| **1.2.x** | Lyrics & tag tools, Library health, duplicate finder, Android Auto |
+| **1.1.x** | Saved queues, playlists, M3U import/export, backups |
 
-Full notes for every release are in [CHANGELOG.md](CHANGELOG.md).
-
-### What's removed from BitChord
-
-YouTube Music browsing (artist pages stay), Spotify, JioSaavn, account sign-in, listening history, Discord, Listen Together, Google Drive backup, Chromecast, network shares, Android TV and Wear OS.
+</details>
 
 ---
 
-## ✉️ Contact
+## ✉️ Contact & credits
 
-Bug reports, feature requests or anything else: **[jmguardianx@gmail.com](mailto:jmguardianx@gmail.com)**
+- **Contact / bug reports:** [jmguardianx@gmail.com](mailto:jmguardianx@gmail.com) *(attach **Export crash logs** from Settings along with your phone model & Android version)*
+- **Built on** [BitChord](https://github.com/kushagrasinghx/BitChord) by Kushagra Singh and contributors. Lyrics come from BitChord's supported providers including [LRCLIB](https://lrclib.net). The fake-lossless checker follows the spectrum cut-off approach popularized by Fakin' The Funk, implemented from scratch.
+- JM Player is not affiliated with BitChord, Musicolet, Google, YouTube, Apple, Tidal, Deezer, MusicBrainz, or Fakin' The Funk.
 
-When reporting a crash, tap *Export crash logs* in Settings, attach the file and say which phone and Android version you're on.
-
----
-
-## Credits and licence
-
-JM Player is based on [BitChord](https://github.com/kushagrasinghx/BitChord) by Kushagra Singh and its contributors, who made the original app, its design and its audio engine. Lyrics come from the providers BitChord supports, including [LRCLIB](https://lrclib.net). The sound quality check follows the method popularised by Fakin' The Funk, written from scratch.
-
-JM Player isn't affiliated with BitChord, Musicolet, Google, YouTube, Apple, Spotify, Deezer, MusicBrainz or Fakin' The Funk.
-
-Like BitChord, it's free software under the [GNU General Public License v3.0](LICENSE).
+Licensed under the **[GNU General Public License v3.0](LICENSE)**.
