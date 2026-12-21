@@ -36,6 +36,8 @@
 -keep class org.jsoup.** { *; }
 -keep class com.metrolist.** { *; }
 -keep class com.dokar.quickjs.** { *; }
+# QuackJS: InnerTubeX's pure-Kotlin engine for the player's signature and n code.
+-keep class meow.nyx.quackjs.** { *; }
 
 # ---- Native and crypto --------------------------------------------------------
 # ONNX Runtime and QuickJS are called from JNI, which R8 cannot see.
@@ -64,8 +66,17 @@
 }
 
 # ---- JVM-only APIs ------------------------------------------------------------
+<<<<<<< HEAD
 # Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink)
 # and Ktor's IntelliJ debugger probe. None exist on Android and none run here.
+=======
+# Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink),
+# mbassy's EL filters, SMBJ's Kerberos and Ktor's IntelliJ debugger probe. None
+# of them exist on Android and none of those paths run here — the debug build,
+# which R8 never touches, has always lived without them.
+# Ktor server's development auto-reload, which BitChord Connect never turns on.
+-dontwarn com.sun.nio.file.SensitivityWatchEventModifier
+>>>>>>> refs/upstream/v1.11.1
 -dontwarn java.beans.**
 -dontwarn java.lang.management.**
 -dontwarn javax.script.**

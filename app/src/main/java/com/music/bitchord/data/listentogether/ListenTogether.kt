@@ -8,6 +8,7 @@ import android.net.Network
 import com.music.bitchord.BitChordApplication
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.EncryptedPrefs
+import com.music.bitchord.data.Http
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.settings.AppSettings
 import io.ktor.client.HttpClient
@@ -222,6 +223,7 @@ object ListenTogether {
 
     private val http = HttpClient(OkHttp) {
         engine {
+<<<<<<< HEAD
             config {
                 addInterceptor(com.music.bitchord.data.Http.jmOffInterceptor("Listen Together")) // JM: off for good
                 // Not the shared [Http.client]: that one is tuned for streaming
@@ -234,6 +236,17 @@ object ListenTogether {
                 pingInterval(20, TimeUnit.SECONDS)
                 retryOnConnectionFailure(true)
             }
+=======
+            // Derived from the shared client so a party follows the same proxy
+            // route as the rest of the app, with the quiet-socket timeouts a
+            // streaming-tuned client would otherwise impose.
+            preconfigured = Http.transportClient.newBuilder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .pingInterval(20, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
+>>>>>>> refs/upstream/v1.11.1
         }
         install(ContentNegotiation) { json(json) }
         // Installed with no defaults so it changes nothing on its own — the
@@ -403,6 +416,12 @@ object ListenTogether {
     @Volatile
     private var activePartyServerBase: String? = null
     fun activePartyServerBase(): String? = activePartyServerBase
+
+    /** The invite URL for a code, pointing at whichever server holds the party. */
+    fun inviteLink(code: String): String {
+        val host = activePartyServerBase()
+        return if (host == null || host == defaultServer) JamInviteLink.url(code, null) else JamInviteLink.url(code, host)
+    }
 
     /** Whether idle operations are currently falling back to the default server. */
     val isUsingDefaultFallback: Boolean

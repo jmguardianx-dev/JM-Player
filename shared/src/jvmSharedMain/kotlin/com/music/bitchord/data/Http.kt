@@ -1,5 +1,6 @@
 package com.music.bitchord.data
 
+import com.music.bitchord.data.proxy.ProxyRouter
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
@@ -26,9 +27,13 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Sharing matters: googlevideo binds a stream URL to the connection context of
  * the `player` request that minted it. If Innertube and ExoPlayer used
- * separate HTTP stacks they could resolve to different addresses (v4 vs v6)
- * and the media fetch would come back 403. Sharing the transport keeps DNS,
- * address family and connection pooling identical for both.
+ * separate HTTP stacks they could resolve to different addresses and the
+ * media fetch would come back 403. Sharing the transport keeps DNS and
+ * connection pooling identical for both. It does not keep the address family
+ * identical: the player request and the media fetch go to different hosts,
+ * and fast fallback picks IPv4 or IPv6 for each connection on its own. That
+ * part is [YouTubeAddressFamily]'s, through the resolver and guard installed
+ * below.
  *
  * That sharing has a cost the defaults don't budget for. Every request the
  * app makes — [Innertube]'s player/browse calls, NewPipe's own signature and
@@ -69,6 +74,11 @@ object Http {
     private const val USAGE_LOGGING_ENABLED = false
     private const val USAGE_TAG = "BCDataUsage"
     private val usageTotals = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Closing an idle TLS socket can perform network I/O, so never do it on the caller's thread. */
+    private val connectionEvictor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "BitChord-connection-evictor").apply { isDaemon = true }
+    }
 
     private class CountingSource(source: Source, private val onClose: (Long) -> Unit) :
         ForwardingSource(source) {
@@ -138,6 +148,7 @@ object Http {
         chain.proceed(request)
     }
 
+<<<<<<< HEAD
     // JM: one gate for every request the app makes. JM Player's JmNet sets
     // [jmGate] (null = allow, else why not) and [jmLog] (status, or -1 when
     // refused); every OkHttp client and Ktor engine in the app carries
@@ -168,6 +179,8 @@ object Http {
         jmLog?.invoke(chain.request(), -1, why)
         throw java.io.IOException("Blocked by JM Player: $why")
     }
+=======
+>>>>>>> refs/upstream/v1.11.1
     /**
      * The dispatcher's thread pool, which nothing outside this object can shut down.
      *
@@ -204,6 +217,16 @@ object Http {
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher(dispatcherExecutor).apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        // YouTube on IPv4 only, on networks where the families split its link
+        // from its media; everything else resolves as the system does.
+        .dns(YouTubeAddressFamily.dns)
+        .addInterceptor(YouTubeAddressFamily.connectGuard)
+        // The selector is asked once per connection, so a proxy change takes
+        // effect for new connections without rebuilding every client that was
+        // derived from this one.
+        .proxySelector(ProxyRouter.selector)
+        .proxyAuthenticator(ProxyRouter.proxyAuthenticator)
+        .addInterceptor(ProxyRouter.failClosedInterceptor)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()
 
@@ -224,4 +247,14 @@ object Http {
     val client: OkHttpClient = baseClient.newBuilder()
         .addInterceptor(webDavInterceptor)
         .build()
+
+    /**
+     * Drops pooled connections after a proxy change.
+     *
+     * A kept-alive socket was opened through the old route; reusing it would
+     * quietly send the next request around the proxy the user just selected.
+     */
+    fun evictConnections() {
+        connectionEvictor.execute { client.connectionPool.evictAll() }
+    }
 }
