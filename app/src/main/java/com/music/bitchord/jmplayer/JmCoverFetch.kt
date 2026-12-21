@@ -74,10 +74,11 @@ object JmCoverFetch {
     )
 
     /**
-     * Every release [query] finds, from every source at once: Apple Music,
-     * Deezer, MusicBrainz's Cover Art Archive and YouTube Music. One per
-     * artwork; those by [artist] first. Nothing is fetched at full size until
-     * one is picked. A source that fails or is switched off just adds nothing.
+     * Releases [query] finds: Apple Music and YouTube Music first, in parallel.
+     * Deezer and MusicBrainz (Cover Art Archive) are only asked when neither
+     * Apple Music nor YouTube Music returns any covers, since Cover Art Archive
+     * checks are slow. One entry per artwork; those by [artist] first. Nothing
+     * is fetched at full size until one is picked.
      */
     suspend fun candidates(query: String, artist: String): List<Candidate> = coroutineScope {
         val artistKey = AppleCatalogue.matchKey(artist.substringBefore(',').substringBefore('&').trim())
@@ -86,27 +87,38 @@ object JmCoverFetch {
             return artistKey.isNotEmpty() && key.isNotEmpty() && (key.contains(artistKey) || artistKey.contains(key))
         }
         val q = query.trim()
-        val lists = listOf(
+        fun interleave(lists: List<List<Candidate>>): List<Candidate> {
+            val mixed = ArrayList<Candidate>()
+            val longest = lists.maxOfOrNull { it.size } ?: 0
+            for (k in 0 until longest) lists.forEach { l -> l.getOrNull(k)?.let(mixed::add) }
+            return mixed.sortedByDescending { it.matched }
+        }
+        val primary = listOf(
             async(Dispatchers.IO) { runCatching { apple(q, ::matches) }.getOrDefault(emptyList()) },
-            async(Dispatchers.IO) { runCatching { deezer(q, ::matches) }.getOrDefault(emptyList()) },
-            async(Dispatchers.IO) { runCatching { musicBrainz(q, ::matches) }.getOrDefault(emptyList()) },
             async(Dispatchers.IO) { runCatching { youtube(q, ::matches) }.getOrDefault(emptyList()) },
         ).awaitAll()
-        // Interleaved, so each source's best matches come near the top; the artist's own first.
-        val mixed = ArrayList<Candidate>()
-        val longest = lists.maxOfOrNull { it.size } ?: 0
-        for (k in 0 until longest) lists.forEach { l -> l.getOrNull(k)?.let(mixed::add) }
-        mixed.sortedByDescending { it.matched }
+        if (primary.any { it.isNotEmpty() }) return@coroutineScope interleave(primary)
+        val fallback = listOf(
+            async(Dispatchers.IO) { runCatching { deezer(q, ::matches) }.getOrDefault(emptyList()) },
+            async(Dispatchers.IO) { runCatching { musicBrainz(q, ::matches) }.getOrDefault(emptyList()) },
+        ).awaitAll()
+        interleave(fallback)
     }
 
     private val SIZE_PART = Regex("""/\d+x\d+bb\.""")
 
-    private fun apple(q: String, matches: (String) -> Boolean): List<Candidate> {
+    private suspend fun apple(q: String, matches: (String) -> Boolean): List<Candidate> = coroutineScope {
+        val encoded = URLEncoder.encode(q, "UTF-8")
+        val bodies = listOf("album" to 40, "song" to 25).map { (entity, limit) ->
+            async(Dispatchers.IO) {
+                runCatching { get("https://itunes.apple.com/search?term=$encoded&entity=$entity&limit=$limit") }
+                    .getOrNull()?.toString(Charsets.UTF_8)
+            }
+        }.awaitAll()
         val seen = HashSet<String>()
         val out = ArrayList<Candidate>()
-        for ((entity, limit) in listOf("album" to 40, "song" to 25)) {
-            val url = "https://itunes.apple.com/search?term=${URLEncoder.encode(q, "UTF-8")}&entity=$entity&limit=$limit"
-            val body = runCatching { get(url) }.getOrNull()?.toString(Charsets.UTF_8) ?: continue
+        for (body in bodies) {
+            body ?: continue
             val results = runCatching { JSONObject(body).optJSONArray("results") }.getOrNull() ?: continue
             for (i in 0 until results.length()) {
                 val r = results.optJSONObject(i) ?: continue
@@ -126,7 +138,7 @@ object JmCoverFetch {
                 )
             }
         }
-        return out
+        out
     }
 
     /** Deezer's open search; covers up to 1800 px. */
@@ -204,8 +216,8 @@ object JmCoverFetch {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "HEAD"
-            conn.connectTimeout = 8_000
-            conn.readTimeout = 8_000
+            conn.connectTimeout = 4_000
+            conn.readTimeout = 4_000
             conn.setRequestProperty("User-Agent", USER_AGENT)
             val code = conn.responseCode
             JmNet.done(url, "Covers", code)

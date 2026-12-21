@@ -420,7 +420,7 @@ object JmMotionArt {
         return when {
             clip.source == CanvasSource.APPLE.name || "mzstatic.com" in url || "apple.com" in url -> Source.APPLE
             "tidal.com" in url -> Source.TIDAL
-            "workers.dev" in url -> Source.COMMUNITY
+            "workers.dev" in url || "vivimusicanvas" in url -> Source.COMMUNITY
             else -> Source.UNKNOWN
         }
     }

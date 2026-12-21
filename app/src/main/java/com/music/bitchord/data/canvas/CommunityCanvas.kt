@@ -36,6 +36,57 @@ object CommunityCanvas {
 
     @Volatile private var entries: List<Entry> = emptyList()
     @Volatile private var fetchedAtMs = 0L
+    @Volatile private var lastOk = false
+
+    /** One matching clip from the community manifest for the Motion art picker. */
+    data class Match(
+        val id: String,
+        val song: String,
+        val artist: String,
+        val album: String?,
+        val motion: CanvasArtwork,
+    )
+
+    /** Result for the Community support tab: matching clips and whether the manifest was reachable. */
+    data class Result(val hits: List<Match>, val reached: Boolean)
+
+    /**
+     * All community clips matching [album] or [title] by [artist], deduped by
+     * video URL so albums whose tracks share one loop appear once.
+     */
+    fun findAll(title: String?, artist: String, album: String?): Result {
+        val index = manifest()
+        if (index.isEmpty()) return Result(emptyList(), lastOk)
+        val wantTitle = title?.normalizeForMatch().orEmpty()
+        val wantArtist = artist.normalizeForMatch()
+        val wantAlbum = album?.normalizeForMatch().orEmpty()
+        val hits = index.filter { entry ->
+            val song = entry.song.normalizeForMatch()
+            val credited = entry.artist.normalizeForMatch()
+            val listed = entry.album.normalizeForMatch()
+            val artistOk = wantArtist.isBlank() || (credited.isNotBlank() &&
+                (wantArtist.contains(credited) || credited.contains(wantArtist)))
+            val albumOk = wantAlbum.isNotBlank() && listed.isNotBlank() &&
+                (listed == wantAlbum || listed.contains(wantAlbum) || wantAlbum.contains(listed))
+            val titleOk = wantTitle.isNotBlank() && song.isNotBlank() &&
+                (wantTitle.contains(song) || song.contains(wantTitle))
+            artistOk && (albumOk || titleOk)
+        }.distinctBy { it.url }.mapIndexed { idx, e ->
+            Match(
+                id = "${idx}_${e.url.hashCode()}",
+                song = e.song,
+                artist = e.artist,
+                album = e.album.takeIf { it.isNotBlank() },
+                motion = CanvasArtwork(
+                    url = e.url,
+                    title = e.song,
+                    artist = e.artist,
+                    album = e.album.takeIf { it.isNotBlank() },
+                ),
+            )
+        }
+        return Result(hits, true)
+    }
 
     fun search(title: String, artist: String, album: String?): CanvasArtwork? {
         val index = manifest().ifEmpty { return null }
@@ -106,6 +157,7 @@ object CommunityCanvas {
         if (body == null) {
             // Serve whatever we already have rather than losing canvas
             // entirely for the next half hour because one fetch failed.
+            lastOk = entries.isNotEmpty()
             fetchedAtMs = now
             return entries
         }
@@ -126,6 +178,9 @@ object CommunityCanvas {
         if (parsed.isNotEmpty()) {
             Log.d(TAG, "manifest holds ${parsed.size} entries")
             entries = parsed
+            lastOk = true
+        } else {
+            lastOk = false
         }
         fetchedAtMs = now
         return entries

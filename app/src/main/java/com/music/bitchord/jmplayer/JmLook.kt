@@ -124,9 +124,9 @@ internal fun JmPage(
             scope.launch { enter.animateTo(0f, tween(220, easing = FastOutSlowInEasing)); onClose() }
         }
     }
-    JmPages.Host(onClose = onClose) {
-        BackHandler(enabled = true) { back() }
-        val bottomInset = JmPages.bottomInset()
+    JmPages.Host(onClose = onClose, onDismiss = back) { inDialog ->
+        if (!inDialog) BackHandler(enabled = true) { back() }
+        val bottomInset = JmPages.bottomInset(inDialog)
         val hasBottomBar = bottomBar !== NoBottomBar
         Surface(
             Modifier

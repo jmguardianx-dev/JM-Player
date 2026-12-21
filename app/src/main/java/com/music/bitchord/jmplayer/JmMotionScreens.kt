@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import com.music.bitchord.data.canvas.CommunityCanvas
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.player.AndroidCanvasArtworkPlayer
 import kotlinx.coroutines.Dispatchers
@@ -329,9 +330,10 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
     val state = JmMotionAlbums.stateOf(clip)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // 2.0: Apple Music or Tidal, each with its own releases and previews.
+    // 2.0: Apple Music, Tidal, or Community support, each with its own clips and previews.
     var source by rememberSaveable { mutableStateOf(0) }
     var tidal by remember { mutableStateOf<JmTidalSearch.Result?>(null) }
+    var community by remember { mutableStateOf<CommunityCanvas.Result?>(null) }
     var using by remember { mutableStateOf<String?>(null) }
     // Track mode: a song with an album tag, opened from the Songs list.
     val songAlbum = if (album.album == null) first.albumName?.takeUnless { JmLibraryScan.unknown(it) } else null
@@ -347,11 +349,19 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
         }
     }
     LaunchedEffect(album.key, online, source) {
-        if (source != 1 || !online || !JmOnline.allowed() || tidal != null) return@LaunchedEffect
-        tidal = withContext(Dispatchers.IO) {
-            runCatching {
-                if (album.album != null) JmTidalSearch.albums(album.album, album.artist) else JmTidalSearch.tracks(first.title, album.artist)
-            }.getOrElse { JmTidalSearch.Result(emptyList(), false) }
+        if (source == 1 && online && JmOnline.allowed() && tidal == null) {
+            tidal = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (album.album != null) JmTidalSearch.albums(album.album, album.artist) else JmTidalSearch.tracks(first.title, album.artist)
+                }.getOrElse { JmTidalSearch.Result(emptyList(), false) }
+            }
+        }
+        if (source == 2 && online && JmOnline.allowed() && community == null) {
+            community = withContext(Dispatchers.IO) {
+                runCatching {
+                    CommunityCanvas.findAll(first.title, album.artist, album.album ?: songAlbum)
+                }.getOrElse { CommunityCanvas.Result(emptyList(), false) }
+            }
         }
     }
 
@@ -423,11 +433,23 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
 
         item(key = "source") {
             Box(Modifier.jmAppear(2).padding(top = 12.dp)) {
-                JmSegmented(listOf(stringResource(R.string.jm_motion_src_apple), stringResource(R.string.jm_motion_src_tidal)), source, { source = it; expanded = null })
+                JmTabStrip(
+                    listOf(
+                        stringResource(R.string.jm_motion_src_apple),
+                        stringResource(R.string.jm_motion_src_tidal),
+                        stringResource(R.string.jm_motion_src_community_support),
+                    ),
+                    source,
+                    { source = it; expanded = null },
+                )
             }
         }
         if (source == 1) {
             tidalItems(this, album, online, tidal, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
+            return@JmPage
+        }
+        if (source == 2) {
+            communityItems(this, album, online, community, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
             return@JmPage
         }
 
@@ -749,6 +771,93 @@ private fun tidalItems(
     item(key = "tidal-foot") {
         Box(Modifier.padding(bottom = 24.dp)) {
             JmFooter(stringResource(if (album.album != null) R.string.jm_motion_use_note_album else R.string.jm_motion_use_note_song))
+        }
+    }
+}
+
+/** The Community support tab: matching clips from the ViviMusic community list with live preview. */
+private fun communityItems(
+    scope: androidx.compose.foundation.lazy.LazyListScope,
+    album: JmMotionAlbums.Album,
+    online: Boolean,
+    result: CommunityCanvas.Result?,
+    expanded: String?,
+    using: String?,
+    onToggle: (String) -> Unit,
+    onUse: (String, com.music.bitchord.data.canvas.CanvasArtwork) -> Unit,
+) = with(scope) {
+    item(key = "community-state") {
+        Column(Modifier.padding(top = 12.dp)) {
+            when {
+                !online -> JmCard { WhyRow(SfIcons.CloudOff, JmTint.Gray, stringResource(R.string.jm_motion_offline)) }
+                result == null -> JmCard {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.jm_motion_community_looking), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                !result.reached -> JmCard { WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_community_unreachable)) }
+                result.hits.isEmpty() -> JmCard { WhyRow(SfIcons.MotionPhotosOff, JmTint.Gray, stringResource(R.string.jm_motion_community_none)) }
+                else -> JmHeader(pluralStringResource(R.plurals.jm_motion_releases_with, result.hits.size, result.hits.size))
+            }
+        }
+    }
+    val hits = result?.hits.orEmpty()
+    itemsIndexed(hits, key = { _, h -> "community-" + h.id }) { i, h ->
+        val id = "community-" + h.id
+        Column(Modifier.jmAppear(i + 3).padding(bottom = 10.dp)) {
+            JmCard {
+                Row(
+                    Modifier.fillMaxWidth().clickable { onToggle(id) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    JmArt(album.artUrl, size = 56.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(h.song, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOfNotNull(
+                                h.artist.takeIf { it.isNotBlank() },
+                                h.album?.let { stringResource(R.string.jm_motion_tidal_on_album, it) },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            JmPill(stringResource(R.string.jm_motion_pill_motion), JmTint.Green, strong = true)
+                            JmPill(stringResource(R.string.jm_motion_src_community), JmTint.Gray)
+                        }
+                    }
+                    val turn by animateFloatAsState(if (expanded == id) 90f else 0f, label = "chev")
+                    Icon(SfIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp).rotate(turn))
+                }
+                AnimatedVisibility(
+                    visible = expanded == id,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            AndroidCanvasArtworkPlayer(canvas = h.motion, isPlaying = true, modifier = Modifier.fillMaxSize())
+                        }
+                        UseButton(using == id) { onUse(id, h.motion) }
+                    }
+                }
+            }
+        }
+    }
+    item(key = "community-foot") {
+        Box(Modifier.padding(bottom = 24.dp)) {
+            JmFooter(
+                stringResource(R.string.jm_motion_community_note) + " " +
+                    stringResource(if (album.album != null) R.string.jm_motion_use_note_album else R.string.jm_motion_use_note_song),
+            )
         }
     }
 }

@@ -595,7 +595,7 @@ private fun BitChordApp(
     var showNowPlaying by remember { mutableStateOf(false) }
     // The DAC's own volume while direct USB output owns it; the full player
     // has its own bar for that, so the HUD stays out of its way.
-    androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
+    androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying; com.music.bitchord.jmplayer.JmPages.playerRaised = showNowPlaying } // JM:
     // The Top Picks and mood artwork loop forever; nobody sees it with the
     // app in the background or Now Playing pulled up over the page.
     val appForeground = com.music.bitchord.ui.rememberIsForeground()

@@ -44,11 +44,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Find online for the tag editor: every cover Apple Music, Deezer,
- * MusicBrainz (Cover Art Archive) and YouTube Music have for the search
- * (editable), as a grid. Tapping one fetches it at full size and shows
- * it with its real size; only Use this cover hands it to the editor, which
- * still writes nothing until Save.
+ * Find online for the tag editor: searches Apple Music and YouTube Music first
+ * (and falls back to Deezer and MusicBrainz / Cover Art Archive only if neither
+ * returns anything), shown as a grid. Tapping one fetches it at full size and
+ * shows it with its real size; only Use this cover hands it to the editor,
+ * which still writes nothing until Save.
  */
 @Composable
 internal fun JmCoverPicker(query: String, artist: String, onPick: (JmFlacTags.Picture) -> Unit, onDone: () -> Unit) {

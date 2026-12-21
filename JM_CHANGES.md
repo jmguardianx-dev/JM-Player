@@ -4,6 +4,12 @@ Every change JM Player makes to BitChord, and every hook into BitChord's files.
 When a BitChord merge conflicts, keep everything listed here. Hooks in code are
 marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
 
+## 2.1.1 (20 December 2026)
+
+- **Fix tools opened from Now Playing (`JmPages.kt`, `MainActivity.kt`, `JmLook.kt`, `JmTools.kt`)**: added `JmPages.playerRaised` (set alongside `VolumeHud.suppressed = showNowPlaying` in `MainActivity.kt`) and `openDialogs` counter. When a `JmPage` or `JmToolScreen` opens while Now Playing is raised (or nested inside an already-open dialog), `JmPages.Host` renders it in a full-screen `Dialog` above Now Playing and uses nav-bar/IME-only bottom clearance (`bottomInset(inDialog = true)`). Pages opened from Library or Settings still render inline in `JmPages.Slot()` under the mini-player and bottom tabs.
+- **Faster cover search (`JmCoverFetch.kt`, `JmCoverPicker.kt`)**: queries Apple Music (album & song requests in parallel) and YouTube Music first; skips Deezer and MusicBrainz / Cover Art Archive unless both return empty. Tightened Cover Art Archive `HEAD` timeout to 4 s.
+- **Community support tab in Motion art picker (`CommunityCanvas.kt`, `JmMotionScreens.kt`, `JmMotionArt.kt`, `jm_strings.xml`)**: added `CommunityCanvas.findAll()` + `lastOk` reachability tracking, switched the motion art album/song source bar to `JmTabStrip` with `Apple Music`, `Tidal`, and `Community support`, added live preview + `Use this clip` cards, and recognized `vivimusicanvas` mirror URLs as `Source.COMMUNITY`.
+
 ## 2.1.0 (20 December 2026)
 
 - **Instrumental & word-by-word lyrics auto-fetch gate**: `JmNoLyrics.kt` (`isInstrumentalUri`, `isInstrumentalText`), `MainViewModel.kt` (skip auto-fetch when instrumental; word-by-word already skipped; manual `jmRefreshLyrics()` still works), `PlaybackService.kt` (gate `loopMixLyrics` and `serviceLyricsJob` with `JmOnline.blocked()` and instrumental checks).

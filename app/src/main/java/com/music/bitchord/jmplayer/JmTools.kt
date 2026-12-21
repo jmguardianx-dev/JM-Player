@@ -116,9 +116,9 @@ internal fun JmToolScreen(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    JmPages.Host(onClose = onClose) {
-        BackHandler(enabled = true) { onClose() }
-        val bottomInset = JmPages.bottomInset()
+    JmPages.Host(onClose = onClose) { inDialog ->
+        if (!inDialog) BackHandler(enabled = true) { onClose() }
+        val bottomInset = JmPages.bottomInset(inDialog)
         Surface(
             Modifier
                 .fillMaxSize()

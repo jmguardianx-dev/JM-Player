@@ -1,6 +1,12 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, and 2.1.0 on 20 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, and 2.1.0 to 2.1.1 on 20 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+
+## 2.1.1 (20 December 2026)
+
+- Fixed Edit tags, Edit lyrics, Spectrogram, Embed fetched lyrics and other tool pages not showing when opened from Now Playing. In 2.1.0 they opened underneath the full-screen Now Playing sheet. They now open on top of Now Playing (along with nested pickers like Find online), while tools opened from Library or Settings still keep the mini-player and bottom tabs visible.
+- Much faster album art search in Tag Editor: *Find online* now checks Apple Music (album and song queries in parallel) and YouTube Music first. Deezer and MusicBrainz / Cover Art Archive are only queried when neither returns any covers, so you no longer wait on slow MusicBrainz HEAD checks when Apple Music or YouTube Music already has matches.
+- Added a **Community support** tab alongside Apple Music and Tidal in the Library health motion art picker, backed by the ViviMusic community index. It shows matching looping clips with live preview and *Use this clip*.
 
 ## 2.1.0 (20 December 2026)
 

@@ -14,13 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
- * Inline overlay host for JM Player's full-screen pages ([JmPage] and
- * [JmToolScreen]). Mounted inside MainActivity's root Box *below* the floating
- * mini-player and bottom tabs (Queues / Library), so both remain visible and
- * interactive on Library health, Duplicates, Motion art, Tag editor, and every
- * other JM Player page.
+ * Host for JM Player's full-screen pages ([JmPage] and [JmToolScreen]).
+ *
+ * When opened from Library or Settings, pages mount inline in [Slot] *below*
+ * the floating mini-player and bottom tabs (Queues / Library) so both stay
+ * visible and interactive. When opened while Now Playing is raised (or nested
+ * inside an already-open dialog such as Edit tags -> Find online), they open
+ * in a full-screen [Dialog] so they always appear on top of Now Playing.
  */
 object JmPages {
     private class Entry(
@@ -31,27 +35,56 @@ object JmPages {
 
     private val entries = mutableStateListOf<Entry>()
 
+    /** Set by MainActivity whenever the Now Playing sheet is raised. */
+    @Volatile
+    var playerRaised: Boolean = false
+
+    private var openDialogs: Int = 0
+
     /** True while at least one inline JM page is open. */
     val anyOpen: Boolean get() = entries.isNotEmpty()
 
-    /** Bottom clearance for floating mini-player + bottom tabs, nav bar, or open keyboard (whichever is taller). */
+    /** Bottom clearance for floating bars (inline mode only), nav bar, or open keyboard. */
     @Composable
-    fun bottomInset(): Dp {
+    fun bottomInset(inDialog: Boolean = false): Dp {
         val density = LocalDensity.current
         val navBar = WindowInsets.navigationBars.getBottom(density)
         val ime = WindowInsets.ime.getBottom(density)
-        val bars = maxOf(JmTabs.barsHeightPx, navBar)
+        val bars = if (inDialog) navBar else maxOf(JmTabs.barsHeightPx, navBar)
         return with(density) { maxOf(bars, ime).toDp() }
     }
 
-    /** Registers [content] inline at the top of the page stack for the caller's lifecycle. */
+    /**
+     * Hosts [content] either in a full-screen [Dialog] (when Now Playing is up
+     * or nested inside another dialog) or inline in [Slot] under the floating
+     * mini-player and bottom tabs. Passes `inDialog` so callers can size bottom
+     * clearance and handle system Back properly.
+     */
     @Composable
-    fun Host(onClose: () -> Unit, content: @Composable () -> Unit) {
+    fun Host(
+        onClose: () -> Unit,
+        onDismiss: () -> Unit = onClose,
+        content: @Composable (inDialog: Boolean) -> Unit,
+    ) {
+        val asDialog = remember { playerRaised || openDialogs > 0 }
+        if (asDialog) {
+            DisposableEffect(Unit) {
+                openDialogs++
+                onDispose { openDialogs = (openDialogs - 1).coerceAtLeast(0) }
+            }
+            Dialog(
+                onDismissRequest = onDismiss,
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) {
+                content(true)
+            }
+            return
+        }
         val token = remember { Any() }
         val latestClose = rememberUpdatedState(onClose)
-        val contentState = remember { mutableStateOf(content) }
+        val contentState = remember { mutableStateOf<@Composable () -> Unit>({ content(false) }) }
         SideEffect {
-            contentState.value = content
+            contentState.value = { content(false) }
             entries.firstOrNull { it.token === token }?.onClose = { latestClose.value() }
         }
         DisposableEffect(token) {

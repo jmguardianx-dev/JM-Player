@@ -687,6 +687,11 @@
     <string name="jm_motion_src_apple">Apple Music</string>
     <string name="jm_motion_src_tidal">Tidal</string>
     <string name="jm_motion_src_community">Community</string>
+    <string name="jm_motion_src_community_support">Community support</string>
+    <string name="jm_motion_community_looking">Searching community list…</string>
+    <string name="jm_motion_community_unreachable">The community list couldn\'t be reached. Try again later.</string>
+    <string name="jm_motion_community_none">No clip for this release in the community list yet.</string>
+    <string name="jm_motion_community_note">From the ViviMusic community index: a small hand-picked list of mostly 1:1 square looping clips.</string>
     <string name="jm_motion_pill_chosen">Picked</string>
     <string name="jm_motion_use">Use this clip</string>
     <string name="jm_motion_using">Saving clip…</string>
