@@ -32,12 +32,9 @@ An offline-first FLAC & MP3 player for Android with Apple Music-style polish, Mu
 
 <br>
 
-<img src="docs/images/screens/player.jpg" alt="Now Playing" width="196">&nbsp;&nbsp;
-<img src="docs/images/screens/queues.jpg" alt="Queues tab" width="196">&nbsp;&nbsp;
-<img src="docs/images/screens/library.jpg" alt="Library tab" width="196">&nbsp;&nbsp;
-<img src="docs/images/screens/artist.jpg" alt="Artist page" width="196">
+<img src="docs/images/hero-mockup.jpg" alt="JM Player running on Samsung Galaxy S24 Ultra — Queues, Now Playing, and Artist page" width="100%" />
 
-<sub>Now Playing &nbsp;·&nbsp; Queues &nbsp;·&nbsp; Library &nbsp;·&nbsp; Artist page</sub>
+<sub>Real app screenshots on Samsung Galaxy S24 Ultra &nbsp;·&nbsp; Queues &nbsp;·&nbsp; Now Playing &nbsp;·&nbsp; Artist page</sub>
 
 </div>
 
