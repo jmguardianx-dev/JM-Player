@@ -1437,6 +1437,11 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         com.music.bitchord.jmplayer.JmLoopDriver.attach(scope) { mediaSession?.player } // JM: A-B repeat and lyric line loop
         com.music.bitchord.jmplayer.JmSleep.attach(scope) { mediaSession?.player } // JM: sleep fade when crossfade is off
+        com.music.bitchord.jmplayer.JmIdleStop.attach(scope, { mediaSession?.player }) { // JM: close after a long idle (as a swipe-away does)
+            crossfade?.cancelAutoMixVisual()
+            eachPlayer { it.stop() }
+            stopSelf()
+        }
         com.music.bitchord.jmplayer.JmQueueCycle.init(this) // JM: queue end, stop or next queue
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
@@ -8674,6 +8679,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         com.music.bitchord.jmplayer.JmLoopDriver.detach() // JM
         com.music.bitchord.jmplayer.JmSleep.detach() // JM
+        com.music.bitchord.jmplayer.JmIdleStop.detach() // JM
         com.music.bitchord.jmplayer.JmTagWriter.onTrack(this, null) // JM: nothing playing, write waiting tag edits
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()

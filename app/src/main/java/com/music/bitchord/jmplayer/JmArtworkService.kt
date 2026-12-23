@@ -39,6 +39,7 @@ class JmArtworkService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        JmIdleStop.busy("JmArtworkService", true) // keeps the idle close away while this works
         channel()
         promote(JmArtwork.progress.value)
         hold()
@@ -67,6 +68,7 @@ class JmArtworkService : Service() {
     }
 
     override fun onDestroy() {
+        JmIdleStop.busy("JmArtworkService", false)
         scope.cancel()
         release()
         super.onDestroy()

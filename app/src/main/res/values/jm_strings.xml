@@ -1040,4 +1040,8 @@
     <!-- 4×4 widget (MediaWidgetLarge) -->
     <string name="jm_widget_large_label">Now playing 4×4</string>
     <string name="jm_widget_large_description">The cover of what\'s playing, large, with the song and controls at its foot</string>
+    <string name="jm_idle_stop_title">Close when idle</string>
+    <string name="jm_idle_stop_subtitle">Closes JM Player after it sits in the background with nothing playing. Your queue and place are kept. Tap to change.</string>
+    <string name="jm_idle_stop_off">Off</string>
+    <string name="jm_idle_stop_minutes">%1$d min</string>
 </resources>

@@ -1909,6 +1909,10 @@ fun SettingsScreen(
             row(jmChangelogTitle, "changelog", "what's new", "version", "history", "release notes") {
                 com.music.bitchord.jmplayer.JmChangelogRow()
             }
+            val jmIdleStopTitle = stringResource(R.string.jm_idle_stop_title) // JM: close after a long idle
+            row(jmIdleStopTitle, "idle", "close", "background", "battery", "memory") {
+                com.music.bitchord.jmplayer.JmIdleStopRow()
+            }
             val jmPerfTitle = stringResource(R.string.jm_perf_title)
             row(jmPerfTitle, "performance", "ram", "memory", "battery", "cpu") {
                 com.music.bitchord.jmplayer.JmPerformanceRow()

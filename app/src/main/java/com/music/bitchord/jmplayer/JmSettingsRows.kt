@@ -197,3 +197,24 @@ internal fun JmKeepQueuesRow() {
         },
     )
 }
+
+/** Settings > About and support: close the app after it sits idle in the background. */
+@Composable
+internal fun JmIdleStopRow() {
+    val minutes by JmIdleStop.minutes.collectAsStateWithLifecycle()
+    val next = JmIdleStop.CHOICES.let { it[(it.indexOf(minutes) + 1).mod(it.size)] }
+    SettingsRow(
+        icon = SfIcons.SleepTimer,
+        title = stringResource(R.string.jm_idle_stop_title),
+        subtitle = stringResource(R.string.jm_idle_stop_subtitle),
+        trailing = {
+            androidx.compose.material3.Text(
+                if (minutes == 0) stringResource(R.string.jm_idle_stop_off) else stringResource(R.string.jm_idle_stop_minutes, minutes),
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onClick = { JmIdleStop.setMinutes(next) },
+    )
+}
+

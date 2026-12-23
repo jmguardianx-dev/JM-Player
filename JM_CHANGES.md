@@ -536,3 +536,7 @@ Motion art list Songs mode tabs (`JmMotionScreens.JmMotionList`): Without / Own 
 
 Repeat song only: BitChord's repeat cycle in `MainActivity` (`onCycleRepeat`) now toggles ONE and OFF (`// JM:`); `PlayerControls` lights the repeat button on ONE only, with on/off haptics. `JmQueueCycle.init` turns a stored REPEAT_MODE_ALL into the queue button's repeat (`repeat_queue` on, mode OFF) before the service applies settings.
 
+## Next release
+
+Close when idle: `JmIdleStop` (new). `install` from `BitChordApplication.onCreate` (`// JM:`) keeps the setting (`jm_idle_stop`, minutes, default 30; 0 = off) and counts started activities. `attach` from `PlaybackService.onCreate` (`// JM:`, beside JmSleep) checks once a minute: idle = no activity started, no JM background service busy (`JmLoudnessService`, `JmArtworkService`, `JmUpdateService` call `JmIdleStop.busy` in onCreate/onDestroy), and the player not playing. After the limit it finishes the app's activities (their MediaController holds the service bound) and runs the swipe-away stop (`eachPlayer { stop() }`, `stopSelf()`); `onDestroy` saves the queue and position as before. `detach` in `onDestroy`. Settings row `JmIdleStopRow` (JmSettingsRows) next to Performance in `SettingsSheet` (`// JM:`). Test `JmIdleStopTest`.
+

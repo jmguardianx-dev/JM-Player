@@ -32,6 +32,7 @@ class JmLoudnessService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        JmIdleStop.busy("JmLoudnessService", true) // keeps the idle close away while this works
         channel()
         promote(JmLoudness.progress.value)
         scope.launch {
@@ -59,6 +60,7 @@ class JmLoudnessService : Service() {
     }
 
     override fun onDestroy() {
+        JmIdleStop.busy("JmLoudnessService", false)
         scope.cancel()
         super.onDestroy()
     }

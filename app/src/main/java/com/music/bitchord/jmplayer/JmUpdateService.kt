@@ -42,6 +42,7 @@ class JmUpdateService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        JmIdleStop.busy("JmUpdateService", true) // keeps the idle close away while this works
         channel()
         promote(AppUpdateChecker.download.value)
         scope.launch {
@@ -63,6 +64,7 @@ class JmUpdateService : Service() {
     }
 
     override fun onDestroy() {
+        JmIdleStop.busy("JmUpdateService", false)
         scope.cancel()
         super.onDestroy()
     }

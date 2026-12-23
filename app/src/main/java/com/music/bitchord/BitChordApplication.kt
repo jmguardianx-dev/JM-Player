@@ -68,6 +68,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     override fun onCreate() {
         super.onCreate()
         com.music.bitchord.jmplayer.JmCrashLog.install(this) // JM: save crashes on the phone
+        com.music.bitchord.jmplayer.JmIdleStop.install(this) // JM: close after a long idle in the background
         com.music.bitchord.jmplayer.JmNet.install(this) // JM: one gate and log for every network request, before anything goes online
         com.music.bitchord.jmplayer.JmMusicFolders.init(this) // JM: music folders
         com.music.bitchord.jmplayer.JmReplayGain.init(this) // JM: ReplayGain mode
