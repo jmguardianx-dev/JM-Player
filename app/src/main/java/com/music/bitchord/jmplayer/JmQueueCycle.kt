@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
  * Controls what happens at the end of a queue ([JmQueueEnd], the third button
  * beside shuffle and repeat on Now Playing): stop there (off), or repeat the
  * same queue from its start (on). Runs in the playback service so it works with
- * the app closed. Repeat all already loops the queue; Repeat one loops the song.
+ * the app closed. The repeat button repeats the song only (Repeat one); a repeat
+ * all kept from before is turned into this button's repeat at start ([init]).
  */
 object JmQueueCycle {
     private const val PREFS = "jm_queue_end"
@@ -24,6 +25,13 @@ object JmQueueCycle {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         JmQueueEnd.set(prefs.getBoolean(KEY, false))
         JmQueueEnd.save = { on -> prefs.edit().putBoolean(KEY, on).apply() }
+        // The repeat button repeats the song only now. A repeat all kept from before
+        // becomes the queue button's repeat, so the queue still loops as it did.
+        if (com.music.bitchord.data.settings.AppSettings.repeatMode.value == Player.REPEAT_MODE_ALL) {
+            com.music.bitchord.data.settings.AppSettings.setRepeatMode(Player.REPEAT_MODE_OFF)
+            JmQueueEnd.set(true)
+            prefs.edit().putBoolean(KEY, true).apply()
+        }
     }
 
     /** Kept for any existing unit test references. */

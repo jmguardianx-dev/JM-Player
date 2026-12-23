@@ -861,22 +861,10 @@ internal fun PlayerActionRow(
                             icon = BitChordIcons.Repeat,
                             trailingLabel = if (repeatMode == RepeatModes.ONE) "1" else null,
                             jmMode = true,
-                            contentDescription = when (repeatMode) {
-                                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-                                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-                                else -> stringResource(Res.string.repeat_off)
-                            },
+                            contentDescription = if (repeatMode == RepeatModes.ONE) "Repeat this song: on" else "Repeat this song: off", // JM:
                             onClick = onCycleRepeat,
-                            highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
-                            haptic = when (repeatMode) {
-                                RepeatModes.OFF -> Haptic.ToggleOn
-                                RepeatModes.ONE -> Haptic.ToggleOff
-                                else -> Haptic.Select
-                            },
+                            highlighted = repeatMode == RepeatModes.ONE, // JM: repeat this song only
+                            haptic = if (repeatMode == RepeatModes.ONE) Haptic.ToggleOff else Haptic.ToggleOn, // JM: on or off
                         )
                         PillDivider() // JM: at the queue's end, stop or play the next queue
                         val jmNextQueue by com.music.bitchord.jmplayer.JmQueueEnd.nextQueue.collectAsStateWithLifecycle() // JM:

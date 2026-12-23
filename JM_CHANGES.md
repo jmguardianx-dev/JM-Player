@@ -531,3 +531,8 @@ Spectrogram: `JmQuality.gram` decodes once with `JmPcmReader.stream` and keeps a
 Queue end (Musicolet's next queue): `JmQueueEnd` in sharedUi `jvmSharedMain/jmplayer` (the choice and its glyph); `PlayerControls.PlayerActionRow` draws a third `PillSegment` after repeat (`// JM:`, inside the pill's two-to-three width budget). `JmQueueCycle` (app) keeps the choice in `jm_queue_end`, and `onEnded` runs from `PlaybackService`'s STATE_ENDED handler (`// JM: next queue`; `init` in `onCreate`): with repeat off it builds a `MediaController` to the service's own session and calls `JmSavedQueues.switchTo(next, …, play = true, leaveAt = 0 to 0L)`; next = the saved queue updated longest ago (`nextKey`, round robin). `switchTo` takes `leaveAt`. Test `JmQueueCycleTest`.
 
 Motion art list Songs mode tabs (`JmMotionScreens.JmMotionList`): Without / Own clip / Album's clip (`SONG_WITHOUT`, `SONG_OWN`, `SONG_ALBUM`; own = a file in `index.songs` for the song key), counts on the tabs, search ignores the tab. Strings `jm_motion_tab_own`, `jm_motion_tab_album_clip`.
+
+## Next release
+
+Repeat song only: BitChord's repeat cycle in `MainActivity` (`onCycleRepeat`) now toggles ONE and OFF (`// JM:`); `PlayerControls` lights the repeat button on ONE only, with on/off haptics. `JmQueueCycle.init` turns a stored REPEAT_MODE_ALL into the queue button's repeat (`repeat_queue` on, mode OFF) before the service applies settings.
+

@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, and 2.1.0 to 2.1.1 on 20 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- The repeat button on Now Playing now repeats only the song that's playing: tap once to repeat it (a 1 shows beside the icon), tap again to stop. Repeating the whole queue is the job of the button next to it. If you had repeat all on, the app moves it over to that queue button the first time it starts, so your queue keeps looping as before.
+
 ## 2.1.1 (20 December 2026)
 
 - Fixed Edit tags, Edit lyrics, Spectrogram, Embed fetched lyrics and other tool pages not showing when opened from Now Playing. In 2.1.0 they opened underneath the full-screen Now Playing sheet. They now open on top of Now Playing (along with nested pickers like Find online), while tools opened from Library or Settings still keep the mini-player and bottom tabs visible.

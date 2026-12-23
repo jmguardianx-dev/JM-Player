@@ -2750,11 +2750,8 @@ private fun BitChordApp(
             onToggleShuffle = { controller?.toggleShuffle() },
             onCycleRepeat = {
                 controller?.let {
-                    val next = when (it.repeatMode) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                        else -> Player.REPEAT_MODE_OFF
-                    }
+                    // JM: repeat this song, on or off; the queue button beside it repeats the queue.
+                    val next = if (it.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
                     // Persist the new repeat mode so it survives app restarts.
                     AppSettings.setRepeatMode(next)
                     // Nothing else to do here: PlaybackService watches the
