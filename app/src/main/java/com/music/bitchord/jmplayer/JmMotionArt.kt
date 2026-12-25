@@ -73,7 +73,12 @@ object JmMotionArt {
     )
 
     @Serializable
-    data class Index(val albums: Map<String, Clip> = emptyMap(), val songs: Map<String, Clip> = emptyMap())
+    data class Index(
+        val albums: Map<String, Clip> = emptyMap(),
+        val songs: Map<String, Clip> = emptyMap(),
+        /** Clips picked by hand, by song file: "a:" and an [albums] key, or "s:" and a [songs] key. A file's pick plays whatever name a queue knows the song by. */
+        val picks: Map<String, String> = emptyMap(),
+    )
 
     const val RECHECK_MS = 7L * 24 * 60 * 60 * 1000
     private const val MAX_BYTES = 80L * 1024 * 1024
@@ -152,7 +157,7 @@ object JmMotionArt {
             if (target != file) {
                 file.delete()
                 val idx = _index.value
-                _index.value = Index(
+                _index.value = idx.copy(
                     albums = idx.albums.mapValues { (_, c) -> if (c.file == name) c.copy(file = target.name) else c },
                     songs = idx.songs.mapValues { (_, c) -> if (c.file == name) c.copy(file = target.name) else c },
                 )
@@ -173,7 +178,7 @@ object JmMotionArt {
         fun borrowed(c: Clip) = c.pinned || c.picked || c.release != null || c.lookedOthers != 0L
         if ((idx.albums.values + idx.songs.values).none(::borrowed)) return
         val gone = (idx.albums.values + idx.songs.values).filter { it.pinned || it.picked || it.release != null }.mapNotNull { it.file }.toSet()
-        _index.value = Index(
+        _index.value = idx.copy(
             albums = idx.albums.mapValues { (_, c) -> if (borrowed(c)) clean(c) else c },
             songs = idx.songs.mapValues { (_, c) -> if (borrowed(c)) clean(c) else c },
         )
@@ -249,7 +254,7 @@ object JmMotionArt {
 
     // ---- Looking up ----
 
-    private fun art(clip: Clip?, song: Song): CanvasArtwork? {
+    internal fun art(clip: Clip?, song: Song): CanvasArtwork? {
         val file = fileOf(clip?.file) ?: return null
         return CanvasArtwork(
             url = Uri.fromFile(file).toString(),
@@ -260,13 +265,69 @@ object JmMotionArt {
         )
     }
 
+    /** The saved clip a song plays, and whether it is its album's (else its own). */
+    class Playing(val clip: Clip, val ofAlbum: Boolean)
+
+    /** The index's name for [song]; an album MediaStore doesn't know counts as none, as when it's saved. */
+    internal fun keyOf(song: Song): String =
+        songKey(song.title, song.artist, song.albumName?.takeUnless { JmLibraryScan.unknown(it) })
+
+    /** What [song] plays from the store: its own clip, else its album's. */
+    internal fun playing(song: Song, index: Index = _index.value, onPhone: (Clip?) -> Boolean = ::hasFile): Playing? =
+        picked(song, index)?.takeIf { onPhone(it.clip) }
+            ?: index.songs[keyOf(song)]?.takeIf(onPhone)?.let { Playing(it, false) }
+            ?: albumKey(song.albumName, song.artist)?.let { index.albums[it] }?.takeIf(onPhone)?.let { Playing(it, true) }
+
+    private fun picked(song: Song, index: Index): Playing? {
+        val pick = song.localPath?.let { index.picks[it] } ?: return null
+        val key = pick.drop(2)
+        return if (pick.startsWith("a:")) index.albums[key]?.let { Playing(it, true) } else index.songs[key]?.let { Playing(it, false) }
+    }
+
+    /** After a tag write: names are read again, and a file moved to another album lets go of its old album's pick. */
+    internal fun afterTagWrite(song: Song) {
+        val path = song.localPath ?: return
+        byTags.remove(path)
+        val c = app ?: return
+        scope.launch {
+            lock.withLock {
+                val idx = _index.value
+                val pick = idx.picks[path] ?: return@withLock
+                if (!pick.startsWith("a:") || pick.drop(2) == albumKey(song.albumName, song.artist)) return@withLock
+                _index.value = idx.copy(picks = idx.picks - path)
+                save(c)
+                JmClips.changed()
+            }
+        }
+    }
+
+    /**
+     * Songs as their files' tags name them, by path. A saved queue or a
+     * playlist keeps the names a song had when it was added, and MediaStore
+     * reads an edited file only later, while Library health saves clips under
+     * the file's own tags: without this the player looked under the old name
+     * and found nothing.
+     */
+    private val byTags = java.util.concurrent.ConcurrentHashMap<String, Song>()
+
+    private fun tagged(song: Song): Song? = song.localPath?.let { byTags[it] }
+
+    /** Reads [song]'s names from its file; the song itself when it has no readable tags. */
+    private suspend fun readTags(song: Song): Song = withContext(Dispatchers.IO) {
+        val path = song.localPath?.takeIf { it.isNotBlank() } ?: return@withContext song
+        val info = runCatching { File(path).takeIf { it.isFile && JmFlacTags.taggable(path) }?.let(JmFlacTags::info) }.getOrNull()
+            ?: return@withContext song
+        song.copy(
+            title = info.get("TITLE")?.takeIf { it.isNotBlank() } ?: song.title,
+            artist = info.get("ARTIST")?.takeIf { it.isNotBlank() } ?: song.artist,
+            albumName = info.get("ALBUM")?.takeIf { it.isNotBlank() } ?: song.albumName,
+        ).also { byTags[path] = it }
+    }
+
     /** The saved clip for [song]: its own, else its album's. Never goes online. */
     fun local(song: Song): CanvasArtwork? {
         if (!isLocal(song)) return null
-        val idx = _index.value
-        val album = song.albumName
-        return art(idx.songs[songKey(song.title, song.artist, album)], song)
-            ?: albumKey(album, song.artist)?.let { art(idx.albums[it], song) }
+        return (playing(song) ?: tagged(song)?.let { playing(it) })?.let { art(it.clip, song) }
     }
 
     /**
@@ -276,7 +337,7 @@ object JmMotionArt {
     private fun remote(song: Song): CanvasArtwork? {
         if (!isLocal(song) || !JmOnline.allowed()) return null
         val idx = _index.value
-        val clip = idx.songs[songKey(song.title, song.artist, song.albumName)]?.takeIf { it.url != null }
+        val clip = idx.songs[keyOf(song)]?.takeIf { it.url != null }
             ?: albumKey(song.albumName, song.artist)?.let { idx.albums[it] }?.takeIf { it.url != null }
             ?: return null
         return CanvasArtwork(
@@ -300,7 +361,7 @@ object JmMotionArt {
     fun needsCheck(song: Song, now: Long = System.currentTimeMillis()): Boolean {
         val idx = _index.value
         val a = albumKey(song.albumName, song.artist)
-        return (a != null && old(idx.albums[a], now)) || old(idx.songs[songKey(song.title, song.artist, song.albumName)], now)
+        return (a != null && old(idx.albums[a], now)) || old(idx.songs[keyOf(song)], now)
     }
 
     /** Clips found online on this run for songs whose clip isn't saved yet: played from the internet meanwhile. */
@@ -312,7 +373,7 @@ object JmMotionArt {
         if (isLocal(song)) JmMotionTiming.asked(key, song.title)
         val have = local(song)
         have?.let { JmMotionTiming.found(key, it.url, saved = true) }
-        return have ?: (streaming[key] ?: remote(song))?.also { JmMotionTiming.found(key, it.url, saved = false) }
+        return have ?: (streaming[key] ?: remote(song) ?: tagged(song)?.let(::remote))?.also { JmMotionTiming.found(key, it.url, saved = false) }
     }
 
     /**
@@ -323,10 +384,13 @@ object JmMotionArt {
      * the store in the background. Before, the player waited for the whole
      * download, which was the slow first showing.
      */
-    suspend fun canvasFor(song: Song): CanvasArtwork? {
-        val have = local(song)
-        val key = songKey(song.title, song.artist, song.albumName)
-        JmMotionTiming.asked(key, song.title)
+    suspend fun canvasFor(asked: Song): CanvasArtwork? {
+        val key = songKey(asked.title, asked.artist, asked.albumName)
+        JmMotionTiming.asked(key, asked.title)
+        // Nothing under the names the player has: look, and search, under the ones in the file.
+        val first = local(asked)
+        val song = if (first == null && isLocal(asked)) readTags(asked) else asked
+        val have = first ?: local(song)
         have?.let { JmMotionTiming.found(key, it.url, saved = true) }
         if (!JmOnline.allowed() || !needsCheck(song)) return have ?: streaming[key] ?: remote(song)
         if (have != null) {
@@ -445,9 +509,9 @@ object JmMotionArt {
      * hand: downloaded in full, then it replaces what was saved, the old file is
      * deleted when nothing else uses it, and for an album the clips its songs
      * had of their own go too, so the album plays one clip and keeps one file.
-     * [songKeys] are the album's songs; [songAlbum] is a single song's album tag. True when the new clip is on the phone.
+     * [songKeys] are the album's songs and [paths] the files it is picked for; [songAlbum] is a single song's album tag. True when the new clip is on the phone.
      */
-    suspend fun useClip(album: String?, artist: String, title: String, found: CanvasArtwork, songKeys: List<String>, songAlbum: String? = null): Boolean =
+    suspend fun useClip(album: String?, artist: String, title: String, found: CanvasArtwork, songKeys: List<String>, songAlbum: String? = null, paths: List<String> = emptyList()): Boolean =
         withContext(Dispatchers.IO) {
             val c = app ?: return@withContext false
             lock.withLock {
@@ -467,8 +531,11 @@ object JmMotionArt {
                 } else {
                     put(songs = mapOf(sKey to clip))
                 }
+                val pick = if (aKey != null) "a:$aKey" else "s:$sKey"
+                _index.value = _index.value.let { it.copy(picks = it.picks + paths.associateWith { pick }) }
                 if (prior?.file != clip.file) dropIfUnused(prior?.file)
                 save(c)
+                JmClips.changed(picked = true)
                 true
             }
         }
@@ -575,6 +642,7 @@ object JmMotionArt {
         missed.clear() // a clip just saved may carry a name looked for before
         val idx = _index.value
         _index.value = idx.copy(albums = idx.albums + albums, songs = idx.songs + songs)
+        JmClips.changed()
     }
 
     /** Deletes [name] when no album or song points at it any more. */

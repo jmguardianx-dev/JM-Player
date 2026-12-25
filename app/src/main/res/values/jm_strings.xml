@@ -643,6 +643,10 @@
     <string name="jm_motion_state_has">Motion art</string>
     <string name="jm_motion_state_own">On this release, not saved</string>
     <string name="jm_motion_state_none">None on this release</string>
+    <string name="jm_motion_state_album">Album\'s motion art</string>
+    <string name="jm_motion_pill_saved">Saved</string>
+    <string name="jm_motion_why_album_clip">This song plays the motion art saved for its album, \"%1$s\".</string>
+    <string name="jm_motion_why_tagged_pick">\"%1$s\" has motion art. Open it below and tap Use this clip to save it.</string>
     <string name="jm_motion_state_unchecked">Not checked yet</string>
     <string name="jm_motion_pill_isrc">ISRC</string>
     <string name="jm_motion_pill_motion">Motion art</string>

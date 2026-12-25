@@ -90,6 +90,15 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         // than pulling a playing clip out from under itself.
         canvas = PlayerPlatform.host.canvasFor(song) ?: canvas
     }
+    // JM: a clip saved (or picked) while its song is on shows without waiting for the song to start again.
+    LaunchedEffect(song.videoId, song.albumName) {
+        var picks = com.music.bitchord.jmplayer.JmClips.changes.value.picks
+        com.music.bitchord.jmplayer.JmClips.changes.collect { change ->
+            val fresh = PlayerPlatform.host.cachedCanvas(song)
+            if (com.music.bitchord.jmplayer.JmClips.replaces(canvas?.url, fresh?.url, change.picks != picks)) canvas = fresh
+            picks = change.picks
+        }
+    }
 
     return canvas?.takeIf { (canvasAllowedNow || (canvasEnabled && it.url.startsWith("file:"))) /* JM: saved clips */ && (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) }
 }

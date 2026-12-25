@@ -2,6 +2,13 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Motion art you picked with Use this clip now shows on Now Playing. The clip was already on the phone, but it was filed under the names in the song's tags, while a queue can still know the song by an older name (from before you edited its tags), so Now Playing found nothing, even after a restart. A picked clip is now tied to the song file itself, and for other clips the player also checks the names in the file. Clips you picked before this update are looked up the same way, so you shouldn't need to pick them again.
+- A clip you pick or that finishes saving while its song is playing shows straight away. Before, Now Playing only looked when a song started.
+- Library health, motion art: a song that plays its album's clip now says Album's motion art. It used to say None on this release while the clip was playing beside it. The release your saved clip came from is marked Saved, on the Apple Music, Tidal and Community support tabs.
+- Opening a song from the Songs list now looks for its album on Apple Music. It used to look for a release named after the song, and said Apple Music had none.
+
 ## 2.1.3 (25 December 2026)
 
 - Fixed motion art that wouldn't play even though the song had a clip. Since 2.1.0 the app remembered for the whole session that a clip's file wasn't there yet, so a clip that arrived later (just downloaded, picked with Use this clip, brought back from a backup, or saved before the app could read the storage) stayed blank until you restarted the app. Now it checks again within 30 seconds, and straight away when a clip is saved. The speed-up from 2.1.0 is kept.

@@ -274,7 +274,9 @@ object JmMotionFinder {
     )
 
     suspend fun lookupFor(album: JmMotionAlbums.Album): Lookup = withContext(Dispatchers.IO) {
-        lookup(album.searchTitle, album.artist, album.album, album.isrc).also { l ->
+        // A song opened from the Songs list is on the album its tag names, not one named after the song.
+        val tag = album.album ?: album.songs.first().song.albumName?.takeUnless { JmLibraryScan.unknown(it) }
+        lookup(album.searchTitle, album.artist, tag, album.isrc).also { l ->
             val saved = saveOwn(album, l)
             remember(album.key, l, saved, tidal = saved == null && saveTidal(album) == true)
         }
@@ -419,6 +421,7 @@ object JmMotionFinder {
             kotlinx.coroutines.delay(1500)
             val paths = edited.toSet().also { edited.removeAll(it) }
             JmLibraryScan.reread(paths)
+            JmLibraryScan.items.value.orEmpty().filter { it.path in paths }.forEach { JmMotionArt.afterTagWrite(it.song) }
             if (!JmOnline.allowed() || !com.music.bitchord.data.settings.AppSettings.animatedCanvas.value) return@launch
             val items = JmLibraryScan.items.value.orEmpty().filter { it.path in paths }
             JmMotionAlbums.group(items, JmMotionArt.index.value).filter { !it.hasClip }.forEach { a ->

@@ -286,7 +286,8 @@ private fun JmMotionList(
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        val look = if (JmMotionFinder.ownWaiting(a, found[a.key])) StateLook(R.string.jm_motion_state_own, JmTint.Blue) else lookOf(a.state)
+                        val look = if (JmMotionFinder.ownWaiting(a, found[a.key])) StateLook(R.string.jm_motion_state_own, JmTint.Blue)
+                            else if (songMode && songTabOf(a) == SONG_ALBUM) StateLook(R.string.jm_motion_state_album, JmTint.Green) else lookOf(a.state)
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             JmPill(stringResource(look.label), look.tint)
                             if (a.hasClip) SourcePill(a.clip)
@@ -320,13 +321,15 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
     val unlinked = unlinkedAll[album.key].orEmpty()
     val index by JmMotionArt.index.collectAsStateWithLifecycle()
     val first = album.songs.first().song
-    val saved = remember(index, album.key) {
-        if (album.album != null) JmMotionArt.localAlbum(album.album, album.artist) ?: JmMotionArt.local(first) else JmMotionArt.local(first)
+    // The clip playing on this page and what the badges say come from the same entry.
+    val entry = remember(index, album.key) {
+        if (album.album != null) index.albums[album.key]?.takeIf(JmMotionArt::hasFile)?.let { JmMotionArt.Playing(it, true) }
+            ?: album.songs.firstNotNullOfOrNull { JmMotionArt.playing(it.song, index) }
+        else JmMotionArt.playing(first, index)
     }
-    val clip = remember(index, album.key) {
-        if (album.album != null) index.albums[album.key]
-        else index.songs[JmMotionArt.songKey(first.title, first.artist, first.albumName?.takeUnless { JmLibraryScan.unknown(it) })]
-    }
+    val saved = remember(entry) { entry?.let { JmMotionArt.art(it.clip, first) } }
+    val clip = entry?.clip ?: if (album.album != null) index.albums[album.key] else index.songs[JmMotionArt.keyOf(first)]
+    val fromAlbum = album.album == null && entry?.ofAlbum == true
     val state = JmMotionAlbums.stateOf(clip)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -342,7 +345,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
         using = id
         scope.launch {
             val keys = album.songs.map { JmMotionArt.songKey(it.song.title, it.song.artist, it.song.albumName) }
-            val ok = JmMotionArt.useClip(album.album, album.artist, first.title, art, keys, songAlbum)
+            val ok = JmMotionArt.useClip(album.album, album.artist, first.title, art, keys, songAlbum, album.songs.map { it.path })
             using = null
             expanded = null
             Toast.makeText(context, if (ok) R.string.jm_motion_used else R.string.jm_motion_use_failed, Toast.LENGTH_SHORT).show()
@@ -388,7 +391,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                         Column(Modifier.weight(1f)) {
                             Text(album.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(album.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            val look = lookOf(state)
+                            val look = if (fromAlbum) StateLook(R.string.jm_motion_state_album, JmTint.Green) else lookOf(state)
                             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 JmPill(stringResource(look.label), look.tint, strong = saved != null)
                                 if (saved != null) SourcePill(clip)
@@ -445,11 +448,11 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
             }
         }
         if (source == 1) {
-            tidalItems(this, album, online, tidal, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
+            tidalItems(this, album, online, clip.takeIf { saved != null }, tidal, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
             return@JmPage
         }
         if (source == 2) {
-            communityItems(this, album, online, community, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
+            communityItems(this, album, online, clip.takeIf { saved != null }, community, expanded, using, { expanded = if (expanded == it) null else it }, ::use)
             return@JmPage
         }
 
@@ -467,7 +470,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                         }
                         l == null -> WhyRow(SfIcons.Wifi, JmTint.Gray, stringResource(R.string.jm_motion_wifi))
                         !l.reached -> WhyRow(SfIcons.Warning, JmTint.Orange, stringResource(R.string.jm_motion_unreachable))
-                        else -> WhyLines(album, state, l.copy(releases = l.releases.filterNot { JmMotionFinder.releaseKey(it) in unlinked }))
+                        else -> WhyLines(album, state, songAlbum, fromAlbum, l.copy(releases = l.releases.filterNot { JmMotionFinder.releaseKey(it) in unlinked }))
                     }
                 }
                 lookup?.takeIf { it.reached }?.let { l ->
@@ -507,6 +510,7 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
                                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (r.motion != null) JmPill(stringResource(R.string.jm_motion_pill_motion), JmTint.Green, strong = true)
                                     else JmPill(stringResource(R.string.jm_motion_pill_still), JmTint.Gray)
+                                    if (saved != null) SavedPill(clip, r.motion)
                                     if (r.tagged) JmPill(stringResource(R.string.jm_motion_pill_yours), JmTint.Blue)
                                     if (r.sameRecording) JmPill(stringResource(R.string.jm_motion_pill_same), JmTint.Teal)
                                 }
@@ -575,20 +579,24 @@ private fun JmMotionFinderPage(album: JmMotionAlbums.Album, onDone: () -> Unit) 
 
 /** The plain-words reason, one line per fact (option 1 of the motion art plan). */
 @Composable
-private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, l: JmMotionFinder.Lookup) {
+private fun WhyLines(album: JmMotionAlbums.Album, state: JmMotionAlbums.State, songAlbum: String?, fromAlbum: Boolean, l: JmMotionFinder.Lookup) {
     val found by JmMotionFinder.found.collectAsStateWithLifecycle()
     val tagged = l.tagged
     val others = l.withMotion.filter { it !== tagged }
+    val release = album.album ?: songAlbum ?: album.title
     val lines = buildList {
         when {
+            fromAlbum -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_album_clip, release)))
             album.album == null && !album.key.startsWith("track:") -> add(Triple(SfIcons.LocalOffer, JmTint.Gray, stringResource(R.string.jm_motion_why_no_tag)))
             // JM 1.4.6: a clip on the phone that Apple Music doesn't have came from Tidal (or the player's other source).
             state == JmMotionAlbums.State.HAS && tagged?.motion == null -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(
-                if (found[album.key]?.tidal == true) R.string.jm_motion_why_tidal else R.string.jm_motion_why_other_source, album.album ?: album.title)))
-            tagged == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_not_found, album.album ?: album.title, album.artist)))
+                if (found[album.key]?.tidal == true) R.string.jm_motion_why_tidal else R.string.jm_motion_why_other_source, release)))
+            tagged == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_not_found, release, album.artist)))
             tagged.motion == null -> add(Triple(SfIcons.Album, JmTint.Orange, stringResource(R.string.jm_motion_why_tagged_none, tagged.name)))
             state == JmMotionAlbums.State.HAS -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_tagged_saved, tagged.name)))
             found[album.key]?.saveFailed == true -> add(Triple(SfIcons.Animation, JmTint.Orange, stringResource(R.string.jm_motion_why_tagged_failed, tagged.name)))
+            // Only an album's page saves on its own; a single song's clip is picked below.
+            album.album == null -> add(Triple(SfIcons.Animation, JmTint.Blue, stringResource(R.string.jm_motion_why_tagged_pick, tagged.name)))
             else -> add(Triple(SfIcons.Animation, JmTint.Green, stringResource(R.string.jm_motion_why_tagged_has, tagged.name)))
         }
         if (others.isNotEmpty()) {
@@ -637,8 +645,8 @@ private fun songEntries(albums: List<JmMotionAlbums.Album>, index: JmMotionArt.I
             val s = item.song
             val tag = s.albumName?.takeUnless { JmLibraryScan.unknown(it) }
             val key = JmMotionArt.songKey(s.title, s.artist, tag)
-            val own = index.songs[key]?.takeIf(JmMotionArt::hasFile)
-            val clip = own ?: a.clip
+            // What the song plays, as its page works it out; not another song's clip.
+            val clip = JmMotionArt.playing(s, index)?.clip ?: index.songs[key] ?: index.albums[a.key]
             JmMotionAlbums.Album(
                 key = "track:$key", album = null, artist = s.artist, title = s.title, searchTitle = s.title,
                 isrc = item.tag("ISRC")?.trim()?.takeIf { it.isNotBlank() }, songs = listOf(item),
@@ -659,6 +667,13 @@ private fun SourcePill(clip: JmMotionArt.Clip?) {
     JmPill(stringResource(label), tint)
 }
 
+/** Marks the release whose clip is the one saved on the phone. */
+@Composable
+private fun SavedPill(clip: JmMotionArt.Clip?, motion: com.music.bitchord.data.canvas.CanvasArtwork?) {
+    val url = clip?.url ?: return
+    if (motion != null && (motion.url == url || motion.fallbackUrl == url)) JmPill(stringResource(R.string.jm_motion_pill_saved), JmTint.Blue, strong = true)
+}
+
 /** Makes this clip the one saved: replaces the old one for the whole album (or the song). */
 @Composable
 private fun UseButton(busy: Boolean, onClick: () -> Unit) {
@@ -676,6 +691,7 @@ private fun tidalItems(
     scope: androidx.compose.foundation.lazy.LazyListScope,
     album: JmMotionAlbums.Album,
     online: Boolean,
+    saved: JmMotionArt.Clip?,
     result: JmTidalSearch.Result?,
     expanded: String?,
     using: String?,
@@ -741,6 +757,7 @@ private fun tidalItems(
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (h.motion != null) JmPill(stringResource(R.string.jm_motion_pill_motion), JmTint.Green, strong = true)
                             else JmPill(stringResource(R.string.jm_motion_pill_still), JmTint.Gray)
+                            SavedPill(saved, h.motion)
                         }
                     }
                     if (h.motion != null) {
@@ -780,6 +797,7 @@ private fun communityItems(
     scope: androidx.compose.foundation.lazy.LazyListScope,
     album: JmMotionAlbums.Album,
     online: Boolean,
+    saved: JmMotionArt.Clip?,
     result: CommunityCanvas.Result?,
     expanded: String?,
     using: String?,
@@ -827,6 +845,7 @@ private fun communityItems(
                         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             JmPill(stringResource(R.string.jm_motion_pill_motion), JmTint.Green, strong = true)
                             JmPill(stringResource(R.string.jm_motion_src_community), JmTint.Gray)
+                            SavedPill(saved, h.motion)
                         }
                     }
                     val turn by animateFloatAsState(if (expanded == id) 90f else 0f, label = "chev")

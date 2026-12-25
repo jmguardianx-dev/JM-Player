@@ -51,6 +51,8 @@ object JmMotionAlbums {
             val songClip = if (isSong) null else songs.firstNotNullOfOrNull { item ->
                 index.songs[JmMotionArt.songKey(item.song.title, item.song.artist, item.song.albumName)]?.takeIf(JmMotionArt::hasFile)
             }
+            // One that is on the phone first: a checked album without a clip used to hide its songs' clips.
+            val shown = clip?.takeIf(JmMotionArt::hasFile) ?: songClip ?: clip
             Album(
                 key = key,
                 album = if (isSong) null else albumTag,
@@ -60,8 +62,8 @@ object JmMotionAlbums {
                 isrc = withIsrc?.tag("ISRC")?.trim(),
                 songs = songs,
                 artUrl = songs.firstNotNullOfOrNull { it.song.thumbnailUrl },
-                state = stateOf(clip ?: songClip),
-                clip = clip ?: songClip,
+                state = stateOf(shown),
+                clip = shown,
             )
         }.sortedBy { it.title.normalizeForMatch() }
 
