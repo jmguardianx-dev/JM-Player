@@ -1168,6 +1168,16 @@ class CrossfadeController(
         // by asking for it, and without that a paused track plans blind.
         requestAnalysisAround(player, duration)
 
+        // JM: two songs in a row from one album play straight through, unless the listener mixes those too.
+        // Not with the sleep timer's last song, whose fade-out is planned below.
+        if (!AppSettings.automixSameAlbum.value && !SleepTimer.afterTrack.value && sameAlbum(currentItem, nextItem)) {
+            AppSettings.smartTransitionWindow.value = null
+            AppSettings.smartMixPreview.value = null
+            loopPlanned = null
+            loopPlanKey = null
+            return
+        }
+
         // Only used before analysis lands, or when the evidence is too weak
         // for more than a plain fade (see [TransitionTier.PLAIN_CROSSFADE]):
         // once real analysis is available, [planTransition] sizes the overlap
@@ -1187,8 +1197,9 @@ class CrossfadeController(
         val advanced = true
 
         val plan = planTransition(
-            analysis = currentAnalysis,
-            nextAnalysis = nextAnalysis,
+            // JM: no exit before the last quarter, and soft intros and fade-outs are part of the song.
+            analysis = jmOutgoing(currentAnalysis, duration / 1000.0),
+            nextAnalysis = jmIncoming(nextAnalysis),
             currentTrack = currentItem.toTransitionInfo(duration),
             nextTrack = nextItem.toTransitionInfo(nextDuration),
             currentTime = player.currentPosition / 1000.0,
@@ -1473,6 +1484,23 @@ class CrossfadeController(
         val seconds = runCatching { uri.getQueryParameter("d") }.getOrNull()?.toLongOrNull() ?: return 0L
         return if (seconds > 0) seconds * 1000L else 0L
     }
+
+    // JM: jmplayer/JmAutomix.kt's rules, worked out once per analysis rather than on every tick.
+    private var jmOut: Triple<TrackAnalysis, Double, TrackAnalysis>? = null
+    private var jmIn: Pair<TrackAnalysis, TrackAnalysis>? = null
+
+    private fun jmOutgoing(a: TrackAnalysis, duration: Double): TrackAnalysis =
+        jmOut?.takeIf { it.first === a && it.second == duration }?.third
+            ?: com.music.bitchord.jmplayer.JmAutomix.outgoing(a, duration).also { jmOut = Triple(a, duration, it) }
+
+    private fun jmIncoming(a: TrackAnalysis): TrackAnalysis =
+        jmIn?.takeIf { it.first === a }?.second
+            ?: com.music.bitchord.jmplayer.JmAutomix.incoming(a).also { jmIn = a to it }
+
+    private fun sameAlbum(a: MediaItem, b: MediaItem): Boolean = com.music.bitchord.jmplayer.JmAutomix.sameAlbum(
+        a.mediaMetadata.albumTitle?.toString(), a.mediaMetadata.artist?.toString(),
+        b.mediaMetadata.albumTitle?.toString(), b.mediaMetadata.artist?.toString(),
+    )
 
     /** BitChord doesn't carry album metadata on [MediaMetadata] yet, so [TransitionTrackInfo.album] stays blank. */
     private fun MediaItem.toTransitionInfo(durationMs: Long) = TransitionTrackInfo(
@@ -2628,7 +2656,10 @@ class CrossfadeController(
             outDuration = durationMs / 1000.0,
             inn = nextAnalysis,
             inDuration = nextDurationMs / 1000.0,
-            earliestOutSec = player.currentPosition / 1000.0 + LOOP_SETUP_SECONDS,
+            earliestOutSec = maxOf(
+                player.currentPosition / 1000.0 + LOOP_SETUP_SECONDS,
+                com.music.bitchord.jmplayer.JmAutomix.lastPart(durationMs / 1000.0, currentAnalysis.contentEndTime), // JM
+            ),
             sungOut = outLyrics.spans,
             sungIn = inLyrics.spans,
             why = why,
@@ -3032,6 +3063,7 @@ class CrossfadeController(
         }
         val nextIndex = player.nextMediaItemIndex
         val next = if (nextIndex == C.INDEX_UNSET) null else player.getMediaItemAt(nextIndex)
+        if (next != null && !AppSettings.automixSameAlbum.value && sameAlbum(item, next)) return "Automix · same album, no mix" // JM
         val planned = loopPlanned
         if (planned != null && next != null && loopPlanKey?.startsWith("${item.mediaId}->${next.mediaId}|") == true) {
             val inSeconds = (planned.out.loopStart - player.currentPosition / 1000.0).coerceAtLeast(0.0)

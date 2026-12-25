@@ -1439,6 +1439,7 @@ fun planTransition(
         plan,
         length = max(duration.orZero(), trackDurationSeconds(currentTrack)),
         playbackTime = max(0.0, currentTime.orZero()),
+        contentEnd = analysis.contentEndTime.orZero(), // JM: for the last-quarter rule
     )
 }
 
@@ -1449,10 +1450,11 @@ fun planTransition(
  * the anchors are ranked — it never lengthens a mix, only refuses to let one start too early or cue
  * too deep into the next track.
  */
-private fun clampToMixWindow(plan: TransitionPlan, length: Double, playbackTime: Double): TransitionPlan {
+private fun clampToMixWindow(plan: TransitionPlan, length: Double, playbackTime: Double, contentEnd: Double): TransitionPlan {
     if (plan.blocked || length <= 0.0) return plan
     var result = plan
-    val earliestStart = (length - MIX_WINDOW_SECONDS).coerceAtLeast(0.0)
+    // JM: counted from where the sound ends, and never before the last quarter (see jmplayer/JmAutomix.kt).
+    val earliestStart = com.music.bitchord.jmplayer.JmAutomix.earliestMix(length, contentEnd).coerceAtLeast(0.0)
     if (result.transitionStart < earliestStart) {
         val end = result.transitionEnd.coerceAtLeast(earliestStart)
         result = result.copy(
