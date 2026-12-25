@@ -4,6 +4,15 @@ Every change JM Player makes to BitChord, and every hook into BitChord's files.
 When a BitChord merge conflicts, keep everything listed here. Hooks in code are
 marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
 
+## Next release
+
+Parts of BitChord 1.12 (TeamBitChord/BitChord, v1.12 = 115cde8e), taken by hand rather than merged. Its Automix rewrite (`MixPlanner`), smart buffering, Karaoke, Connect, tablet and landscape full-screen covers and Library changes were left out.
+
+- **Lock screen player** (upstream 4651b7b4, b6d4a367, cff95bc9): `ui/lockscreen/*`, `LockScreenNowPlaying.kt` as upstream, except: lyrics from new `jmplayer/JmLockLyrics.kt` (file, kept lyrics, then online behind `JmOnline`), device likes by `localUri`, backdrop read every 200 ms (upstream 100). Hooks: `PlaybackService.kt` (`screenStateReceiver`), `AppSettings.kt` (`lockScreen*`), `SettingsSheet.kt` (`LOCK_SCREEN` page), `AndroidManifest.xml` (`SYSTEM_ALERT_WINDOW`, activity), `strings.xml` (no BitChord name), and a few `private` to `internal` in `PlayerChrome.kt`, `PlayerControls.kt`, `PlayerState.kt`, `NowPlayingScreen.kt`; `focusTop` in `PlayerLyrics.kt`.
+- **Automix rules** (ideas from edca27c4 and 77e650da): new `shared/.../jmplayer/JmAutomix.kt` (`outgoing`, `incoming`, `lastPart`, `earliestMix`, `sameAlbum`) in front of the existing planner. Hooks: `TransitionPlanner.kt` (`clampToMixWindow` uses `earliestMix`), `CrossfadeController.kt` (`considerSmartTransition`: same album returns before planning, adjusted analyses; `loopPlanFor`: `lastPart`; `describeAutomix`), `AppSettings.automixSameAlbum`, a Settings sub-row. Tests: `JmAutomixTest`.
+- **Live backdrop** (from 0451bbdb): `ArtworkMeshBackdrop.kt` as upstream with `MESH_LIVE_FADE_MS` 200; `NowPlayingScreen.kt` (`MESH_LIVE_REFRESH_MS` 200, `MESH_LIVE_CAPTURE_PX` 64, slow refresh for the legacy theme and Reduce animation); `CanvasArtworkPlayer.kt` (frames read while the clip runs, music paused or not).
+- **Upstream moved**: `AutomixModels.RELEASE_URL` and `upstream-sync.yml` point to TeamBitChord/BitChord; the sync fails with a plain message when it can open neither a pull request nor an issue.
+
 ## 2.1.1 (20 December 2026)
 
 - **Fix tools opened from Now Playing (`JmPages.kt`, `MainActivity.kt`, `JmLook.kt`, `JmTools.kt`)**: added `JmPages.playerRaised` (set alongside `VolumeHud.suppressed = showNowPlaying` in `MainActivity.kt`) and `openDialogs` counter. When a `JmPage` or `JmToolScreen` opens while Now Playing is raised (or nested inside an already-open dialog), `JmPages.Host` renders it in a full-screen `Dialog` above Now Playing and uses nav-bar/IME-only bottom clearance (`bottomInset(inDialog = true)`). Pages opened from Library or Settings still render inline in `JmPages.Slot()` under the mini-player and bottom tabs.

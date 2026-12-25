@@ -7,6 +7,10 @@ name: Upstream sync (BitChord)
 #                               left untouched until someone resolves it.
 #   Merges but won't build   -> a pull request with the merge, main untouched.
 #
+# This repo's settings may stop Actions from opening pull requests, and Issues
+# are off. Then the run fails on purpose with a plain message at the top of its
+# page, and GitHub emails the owner about the failed run.
+#
 # JM Player's own workflow files and repo pages (README and the like) always
 # win a merge: the default GITHUB_TOKEN may not push workflow changes, and
 # upstream's pages describe BitChord, not JM Player.
@@ -37,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM_REPO: kushagrasinghx/BitChord
+  UPSTREAM_REPO: TeamBitChord/BitChord
 
 jobs:
   merge:
@@ -159,8 +163,12 @@ jobs:
               "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
             if ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Merge BitChord $TAG (conflicts)" \
                  -f head="$branch" -f base=main -f body="$body" --jq .html_url; then
-              echo "::warning::Could not open a pull request; opening an issue instead."
-              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (conflicts)" -f body="$body" --jq .html_url
+              if ! gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (conflicts)" -f body="$body" --jq .html_url; then
+                printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+                echo "status=$status" >> "$GITHUB_OUTPUT"
+                echo "::error title=BitChord $TAG is out::It can't be merged into JM Player by itself, so nothing changed in the app. Ask for a report on what is new in it."
+                exit 1
+              fi
             fi
           fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -233,4 +241,9 @@ jobs:
             "Build log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
           gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Merge BitChord $TAG (build fails)" \
             -f head="$BRANCH" -f base=main -f body="$body" --jq .html_url \
-            || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (build fails)" -f body="$body" --jq .html_url
+            || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Merge BitChord $TAG (build fails)" -f body="$body" --jq .html_url \
+            || {
+              printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=BitChord $TAG is out::It doesn't build with JM Player's changes, so nothing changed in the app. Ask for a report on what is new in it."
+              exit 1
+            }

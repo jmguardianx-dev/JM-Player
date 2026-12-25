@@ -2,6 +2,15 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3 and 2.1.4 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Lock screen player, from BitChord 1.12 (Settings > Lock Screen, off until you turn it on). When the screen goes off while music plays, the song takes over the lock screen: cover or motion art, a large glass clock or a small one, lyrics, the star, and play, next and previous. Swipe sideways to change song and up to unlock. Two round buttons below turn on the flashlight and unlock straight into JM Player. Your PIN and fingerprint still guard the phone. Android asks you to allow "Display over other apps" the first time. It uses the motion art saved on your phone, and finds lyrics in the same order as Now Playing.
+- Automix no longer mixes songs that follow each other from the same album: they play straight through, the way the album was made. If you'd rather have them mixed, turn on Mix album songs under Automix.
+- Automix never starts a mix before the last quarter of a song. A quiet passage in the middle is no longer mistaken for the ending, so the mix waits for the real end.
+- Automix keeps soft intros and fade-outs. It used to treat very quiet parts as silence and skip them.
+- The background behind Now Playing moves with the motion art. Its colours used to change every 3 seconds; now they follow the clip smoothly, without flicker. It uses a little more battery while a clip is on screen. Reduce animation brings back the old, slower change.
+- The weekly check for BitChord updates looks at BitChord's new address, and says clearly when a new version is out that it can't add by itself.
+
 ## 2.1.4 (25 December 2026)
 
 - Motion art you picked with Use this clip now shows on Now Playing. The clip was already on the phone, but it was filed under the names in the song's tags, while a queue can still know the song by an older name (from before you edited its tags), so Now Playing found nothing, even after a restart. A picked clip is now tied to the song file itself, and for other clips the player also checks the names in the file. Clips you picked before this update are looked up the same way, so you shouldn't need to pick them again.

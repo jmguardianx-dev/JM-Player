@@ -937,8 +937,8 @@ fun SettingsScreen(
                         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
                         val sameAlbum by AppSettings.automixSameAlbum.collectAsStateWithLifecycle() // JM
                         SettingsSubRow(
-                            title = stringResource(R.string.automix_same_album),
-                            subtitle = stringResource(R.string.automix_same_album_subtitle),
+                            title = stringResource(R.string.jm_automix_same_album),
+                            subtitle = stringResource(R.string.jm_automix_same_album_subtitle),
                             checked = sameAlbum,
                             onCheckedChange = AppSettings::setAutomixSameAlbum,
                             enabled = !bitPerfectReady,
@@ -1592,7 +1592,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.Animation,
                     title = lockScreenAnimatedArtworkTitle,
-                    subtitle = stringResource(R.string.lock_screen_animated_artwork_subtitle),
+                    subtitle = stringResource(R.string.jm_lock_screen_animated_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = lockScreenAnimatedArtwork,

@@ -1050,4 +1050,8 @@
     <string name="jm_idle_stop_minutes">%1$d min</string>
     <string name="jm_motion_save_title">Save motion art on the phone</string>
     <string name="jm_motion_save_subtitle">On: clips are kept on the phone and play offline. Off: clips play from the internet and take no storage. Clips you pick in Library health are always saved.</string>
+    <!-- Lock screen player and Automix album songs -->
+    <string name="jm_automix_same_album">Mix album songs</string>
+    <string name="jm_automix_same_album_subtitle">Off plays songs from the same album straight through, without a mix between them</string>
+    <string name="jm_lock_screen_animated_subtitle">Plays motion covers on the lock screen</string>
 </resources>
