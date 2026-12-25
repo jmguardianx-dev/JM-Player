@@ -4,7 +4,7 @@ Every change JM Player makes to BitChord, and every hook into BitChord's files.
 When a BitChord merge conflicts, keep everything listed here. Hooks in code are
 marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
 
-## Next release
+## 2.2.0 (25 December 2026)
 
 Parts of BitChord 1.12 (TeamBitChord/BitChord, v1.12 = 115cde8e), taken by hand rather than merged. Its Automix rewrite (`MixPlanner`), smart buffering, Karaoke, Connect, tablet and landscape full-screen covers and Library changes were left out.
 
