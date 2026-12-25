@@ -106,7 +106,7 @@ object JmArtwork {
             if (!ok()) break
             val first = group.first()
             // Motion art: albums that have no clip yet (a saved clip is skipped).
-            if (JmMotionArt.local(first.song) == null) {
+            if (JmMotionArt.saveClips.value && JmMotionArt.local(first.song) == null) { // not when saving motion art is off
                 runCatching { JmMotionArt.refresh(first.song) }
                 if (JmMotionArt.local(first.song) != null) clips++
             }
@@ -230,6 +230,22 @@ internal fun JmArtworkRows() {
         },
     )
     JmTidalKeysRow()
+    val saveClips by JmMotionArt.saveClips.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = SfIcons.Download,
+        title = stringResource(R.string.jm_motion_save_title),
+        subtitle = stringResource(R.string.jm_motion_save_subtitle),
+        trailing = {
+            IosSwitch(checked = saveClips, onCheckedChange = { turnOn ->
+                JmMotionArt.setSaveClips(context, turnOn)
+                // Turned on: fetch what's missing straight away, as Download for offline does.
+                if (turnOn && on && !JmArtwork.running()) {
+                    if (JmOnline.onWifi()) JmArtwork.start(context)
+                    else Toast.makeText(context, R.string.jm_offline_wifi_needed, Toast.LENGTH_LONG).show()
+                }
+            })
+        },
+    )
     SettingsRow(
         icon = SfIcons.Animation,
         title = stringResource(R.string.jm_motion_saved),

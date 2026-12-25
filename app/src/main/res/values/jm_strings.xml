@@ -1044,4 +1044,6 @@
     <string name="jm_idle_stop_subtitle">Closes JM Player after it sits in the background with nothing playing. Your queue and place are kept. Tap to change.</string>
     <string name="jm_idle_stop_off">Off</string>
     <string name="jm_idle_stop_minutes">%1$d min</string>
+    <string name="jm_motion_save_title">Save motion art on the phone</string>
+    <string name="jm_motion_save_subtitle">On: clips are kept on the phone and play offline. Off: clips play from the internet and take no storage. Clips you pick in Library health are always saved.</string>
 </resources>

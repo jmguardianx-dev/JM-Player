@@ -4,6 +4,8 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 
 ## Next release
 
+- Fixed motion art that wouldn't play even though the song had a clip. Since 2.1.0 the app remembered for the whole session that a clip's file wasn't there yet, so a clip that arrived later (just downloaded, picked with Use this clip, brought back from a backup, or saved before the app could read the storage) stayed blank until you restarted the app. Now it checks again within 30 seconds, and straight away when a clip is saved. The speed-up from 2.1.0 is kept.
+- New switch in Settings > Online and artwork: Save motion art on the phone. On, clips are kept on the phone and play offline. Off, they play from the internet and take no storage. The first time you open this version, it checks whether you already have saved clips: if you do, it's on; if you don't, it's off. After that it stays however you set it, and updates won't change it. Turning it on starts Download for offline by itself (on Wi-Fi). Clips you pick yourself in Library health are saved either way.
 - Close when idle (Settings, beside Performance): JM Player now closes itself after it has sat in the background for 30 minutes with nothing playing, so it stops holding on to memory and battery. It waits while a ReplayGain run, Download for offline or an update download is still going. Your queue and your place in it are kept, so the next time you open the app it carries on where you were. Tap the row to change the time (15, 30 or 60 minutes) or turn it off.
 
 ## 2.1.2 (23 December 2026)

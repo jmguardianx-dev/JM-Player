@@ -88,12 +88,43 @@ object JmMotionArt {
     private val _index = MutableStateFlow(Index())
     val index: StateFlow<Index> = _index.asStateFlow()
 
+    private const val SAVE_PREFS = "jm_motion_save"
+    private val _saveClips = MutableStateFlow(true)
+
+    /**
+     * Whether clips found for songs are saved on the phone (Settings > Online
+     * and artwork). Off: the player streams them and nothing is stored; clips
+     * picked by hand in Library health are still saved.
+     */
+    val saveClips: StateFlow<Boolean> = _saveClips.asStateFlow()
+
+    fun setSaveClips(context: Context, on: Boolean) {
+        _saveClips.value = on
+        context.getSharedPreferences(SAVE_PREFS, Context.MODE_PRIVATE).edit().putBoolean("on", on).apply()
+    }
+
     fun init(context: Context) {
         app = context.applicationContext
         _index.value = runCatching { json.decodeFromString(Index.serializer(), indexFile(context).readText()) }.getOrDefault(Index())
+        initSaveClips(context)
         dropBorrowed(context)
         if (JmOnline.enabled.value) scheduleBackground(context)
         scope.launch { runCatching { remuxSaved(context.applicationContext) } }
+    }
+
+    /**
+     * The first start with this setting decides it once: on when clips are
+     * already saved (an update over a phone that keeps them), off when there
+     * are none (a new install, or a store emptied). After that it is the
+     * listener's choice and updates leave it alone.
+     */
+    private fun initSaveClips(context: Context) {
+        val prefs = context.getSharedPreferences(SAVE_PREFS, Context.MODE_PRIVATE)
+        if (prefs.contains("on")) { _saveClips.value = prefs.getBoolean("on", true); return }
+        val idx = _index.value
+        val have = (idx.albums.values + idx.songs.values).any { it.file != null } ||
+            folders(context).any { dir -> runCatching { dir.listFiles()?.any { it.isFile && !it.name.startsWith(".") } }.getOrNull() == true }
+        setSaveClips(context, have)
     }
 
     /**
@@ -238,6 +269,25 @@ object JmMotionArt {
             ?: albumKey(album, song.artist)?.let { art(idx.albums[it], song) }
     }
 
+    /**
+     * A clip found for [song] but not saved (saving is off): streamed from
+     * where it was found, while JM Player may go online.
+     */
+    private fun remote(song: Song): CanvasArtwork? {
+        if (!isLocal(song) || !JmOnline.allowed()) return null
+        val idx = _index.value
+        val clip = idx.songs[songKey(song.title, song.artist, song.albumName)]?.takeIf { it.url != null }
+            ?: albumKey(song.albumName, song.artist)?.let { idx.albums[it] }?.takeIf { it.url != null }
+            ?: return null
+        return CanvasArtwork(
+            url = clip.url!!,
+            title = song.title,
+            artist = song.artist,
+            album = song.albumName,
+            source = if (clip.source == CanvasSource.APPLE.name) CanvasSource.APPLE else CanvasSource.OTHER,
+        )
+    }
+
     /** The saved clip for an album page. */
     fun localAlbum(album: String, artist: String): CanvasArtwork? {
         val key = albumKey(album, artist) ?: return null
@@ -262,7 +312,7 @@ object JmMotionArt {
         if (isLocal(song)) JmMotionTiming.asked(key, song.title)
         val have = local(song)
         have?.let { JmMotionTiming.found(key, it.url, saved = true) }
-        return have ?: streaming[key]?.also { JmMotionTiming.found(key, it.url, saved = false) }
+        return have ?: (streaming[key] ?: remote(song))?.also { JmMotionTiming.found(key, it.url, saved = false) }
     }
 
     /**
@@ -278,7 +328,7 @@ object JmMotionArt {
         val key = songKey(song.title, song.artist, song.albumName)
         JmMotionTiming.asked(key, song.title)
         have?.let { JmMotionTiming.found(key, it.url, saved = true) }
-        if (!JmOnline.allowed() || !needsCheck(song)) return have ?: streaming[key]
+        if (!JmOnline.allowed() || !needsCheck(song)) return have ?: streaming[key] ?: remote(song)
         if (have != null) {
             scope.launch { refresh(song) }
             return have
@@ -358,13 +408,13 @@ object JmMotionArt {
             ) { it.matches(title, artist, album) }
         }
 
-    suspend fun refreshAlbum(album: String, artist: String, force: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun refreshAlbum(album: String, artist: String, force: Boolean = false, save: Boolean = force || saveClips.value) = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext
         lock.withLock {
             val key = albumKey(album, artist) ?: return@withLock
             val prior = _index.value.albums[key]
             if (!force && !old(prior, System.currentTimeMillis())) return@withLock
-            val clip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist")
+            val clip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist", save)
             put(albums = mapOf(key to clip))
             dropIfUnused(prior?.file)
             save(c)
@@ -437,7 +487,7 @@ object JmMotionArt {
     }
 
     /** Checks [song]'s album and the song itself when due (or always with [force]). */
-    suspend fun refresh(song: Song, force: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun refresh(song: Song, force: Boolean = false, save: Boolean = force || saveClips.value) = withContext(Dispatchers.IO) {
         val c = app ?: return@withContext
         if (!isLocal(song)) return@withContext
         lock.withLock {
@@ -449,7 +499,7 @@ object JmMotionArt {
             var albumClip = aKey?.let { _index.value.albums[it] }
             if (aKey != null && album != null && albumClip?.chosen != true && (force || old(albumClip, now))) {
                 val prior = albumClip
-                albumClip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist")
+                albumClip = store(c, prior, searchAlbum(album, artist, force), "$album - $artist", save)
                 put(albums = mapOf(aKey to albumClip))
                 dropIfUnused(prior?.file)
             }
@@ -462,7 +512,7 @@ object JmMotionArt {
                 var clip = if (found == null || sameAsAlbum) {
                     (priorSong ?: Clip()).copy(checked = now)
                 } else {
-                    store(c, priorSong, found, listOfNotNull(album, artist, title).joinToString(" - "))
+                    store(c, priorSong, found, listOfNotNull(album, artist, title).joinToString(" - "), save)
                 }
                 // The same bytes as the album's clip: the song keeps no file of its own.
                 if (clip.hash != null && clip.hash == albumClip?.hash && clip.file != albumClip?.file) {
@@ -484,11 +534,13 @@ object JmMotionArt {
      * downloaded in full before it replaces anything; one whose bytes are
      * already saved reuses that file.
      */
-    private fun store(context: Context, prior: Clip?, found: CanvasArtwork?, name: String): Clip {
+    private fun store(context: Context, prior: Clip?, found: CanvasArtwork?, name: String, save: Boolean = true): Clip {
         val now = System.currentTimeMillis()
         val base = (prior ?: Clip()).copy(checked = now)
         found ?: return base
         if (prior?.url == found.url && fileOf(prior.file) != null) return base
+        // Saving is off: keep where the clip is, so the player can stream it; nothing is downloaded.
+        if (!save) return base.copy(url = found.url, source = found.source.name)
         var (temp, ext) = download(context, found) ?: return base
         val hash = sha256(temp) // of the download, so an unchanged clip is still recognised next check
         if (JmMotionRemux.needs(temp)) {
