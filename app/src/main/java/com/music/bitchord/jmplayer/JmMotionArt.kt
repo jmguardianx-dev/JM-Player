@@ -185,16 +185,27 @@ object JmMotionArt {
         File(context.getExternalFilesDir(null) ?: context.filesDir, "Motion art"),
     )
 
-    /** Clip files already checked on this run (MISSING marks a miss), so painting doesn't repeatedly stat storage. */
-    private val MISSING = File("")
+    /** Clip files already found on this run, so painting a saved clip doesn't ask the storage again each time. */
     private val known = java.util.concurrent.ConcurrentHashMap<String, File>()
+
+    /**
+     * Names looked for and not found, with when, so painting doesn't ask the
+     * storage again on every frame. A miss is only trusted for [MISS_MS]: a
+     * clip saved under that name later (download, Use this clip, a restore,
+     * storage access granted) must play without restarting the app. In 2.1.0
+     * a miss was kept for the whole run, so such clips never played.
+     */
+    private val missed = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val MISS_MS = 30_000L
 
     private fun fileOf(name: String?): File? {
         val c = app ?: return null
         name ?: return null
-        known[name]?.let { return if (it === MISSING) null else it }
+        known[name]?.let { return it }
+        val now = System.currentTimeMillis()
+        missed[name]?.let { if (now - it < MISS_MS) return null }
         val found = folders(c).map { File(it, name) }.firstOrNull { runCatching { it.isFile }.getOrDefault(false) }
-        known[name] = found ?: MISSING
+        if (found != null) { known[name] = found; missed.remove(name) } else missed[name] = now
         return found
     }
 
@@ -509,6 +520,7 @@ object JmMotionArt {
     }
 
     private fun put(albums: Map<String, Clip> = emptyMap(), songs: Map<String, Clip> = emptyMap()) {
+        missed.clear() // a clip just saved may carry a name looked for before
         val idx = _index.value
         _index.value = idx.copy(albums = idx.albums + albums, songs = idx.songs + songs)
     }
