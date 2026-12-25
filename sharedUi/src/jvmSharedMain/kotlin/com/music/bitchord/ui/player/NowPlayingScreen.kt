@@ -309,6 +309,16 @@ private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
  */
 private const val MESH_REFRESH_MS = 3_000L
 
+/**
+ * JM: how often the default theme's backdrop re-reads a playing clip, so its
+ * colours move with it (BitChord 1.12). Five times a second rather than
+ * BitChord's ten: each read waits on the GPU, and the fades between fill in.
+ */
+private const val MESH_LIVE_REFRESH_MS = 200L
+
+/** JM: the longest edge of those frames; the mesh is only a few cells a side. */
+private const val MESH_LIVE_CAPTURE_PX = 64
+
 /** How long the mesh's seam takes to reach a clip's edge, in step with the clip's own fade. */
 private const val MESH_SEAM_MOVE_MS = 320
 
@@ -345,8 +355,13 @@ private fun PlayerMeshBackdrop(
     val snapKey = rememberAmbientSnapKey(ambient.snapKey(seed != null))
     val mix = ambient.mixFor(seed != null)
     val url = imageUrl ?: ambient.incoming?.resolvedUrl
-    val frame = canvasFrame()
-    val mesh = key(entry ?: trackKey, snapKey) { rememberArtworkMesh(url, frame, ART_PX, seed, canvasKey) }
+    // JM: read in the mesh's own flow, so a clip followed live reaches composition only as it starts and stops.
+    val currentFrame = rememberUpdatedState(canvasFrame)
+    val live by remember { derivedStateOf { currentFrame.value() != null } }
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val mesh = key(entry ?: trackKey, snapKey) {
+        rememberArtworkMesh(url, { currentFrame.value() }, ART_PX, seed, canvasKey)
+    }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
     // Glides to a clip's edge as the clip fades in, and is put straight where
@@ -368,7 +383,8 @@ private fun PlayerMeshBackdrop(
             mix = mix,
             currentIsOutgoing = entry == mix?.outgoing,
             directSelection = ambient.direct,
-            directStill = ambient.direct != null && frame == null,
+            directStill = ambient.direct != null && !live,
+            live = live && !reduceAnimation, // JM
         )
     }
 }
@@ -1165,7 +1181,14 @@ fun NowPlayingScreen(
     val tintsOffClip = playerTheme != PlayerTheme.SIMPLE
     // How often those colours are re-read — see CanvasArtworkPlayer's
     // refreshFrameEveryMs.
-    val meshRefreshMs = MESH_REFRESH_MS.takeIf { tintsOffClip }
+    // JM: the default theme follows the clip live; the legacy one, and either under "Reduce animation", every few seconds.
+    val reduceMeshMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val meshRefreshMs = when {
+        !tintsOffClip -> null
+        playerTheme == PlayerTheme.DEFAULT && !reduceMeshMotion -> MESH_LIVE_REFRESH_MS
+        else -> MESH_REFRESH_MS
+    }
+    val meshCapturePx = if (meshRefreshMs == MESH_LIVE_REFRESH_MS) MESH_LIVE_CAPTURE_PX else CANVAS_FRAME_CAPTURE_PX
 
     val scrub = rememberPlayerScrub(song.videoId, position, durationMs)
     // Read by the scrubber itself — see [PlayerScrubber.shown].
@@ -2951,7 +2974,7 @@ fun NowPlayingScreen(
                             } else null,
                             // Frames only for a mesh that will use them.
                             frameCapturePx = if (!standby && canvasOwnsAmbient && tintsOffClip && !fullscreen && !tabletArtworkBackdrop) {
-                                CANVAS_FRAME_CAPTURE_PX
+                                meshCapturePx
                             } else {
                                 0
                             },
@@ -3965,7 +3988,7 @@ fun NowPlayingScreen(
                                             nowPlaying = true,
                                             organicReveal = if (standby) pair?.standbyReveal(!stillMoving) else null,
                                             frameCapturePx = if (!standby && canvasOwnsAmbient && tintsOffClip && !tabletArtworkBackdrop) {
-                                                CANVAS_FRAME_CAPTURE_PX
+                                                meshCapturePx
                                             } else 0,
                                             onFrameCaptured = {
                                                 if (!standby && canvasOwnsAmbient && !tabletArtworkBackdrop && !lyricsOpen && !queueOpen) {
