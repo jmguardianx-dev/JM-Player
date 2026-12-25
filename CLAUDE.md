@@ -59,6 +59,7 @@ JM Player is a personal, offline-first fork of BitChord (upstream: https://githu
 - Release 2.0.2: queue end button on Now Playing (`JmQueueEnd` in sharedUi, `JmQueueCycle` from `PlaybackService` STATE_ENDED: next saved queue, round robin by oldest), motion art Songs mode tabs (Without, Own clip, Album's clip).
 - Release 2.1.0 and 2.1.1 (pushed by another AI model; reviewed): third Now Playing button repeats this queue or stops (`JmQueueCycle` restarts the queue at STATE_ENDED, pref `repeat_queue`), tool pages drawn inline under the mini player and tabs (`JmPages`), queue drag drop line, instrumental lyrics gate, many speedups; 2.1.1 tool pages over Now Playing, faster cover search, Community motion art tab.
 - Release 2.1.2: repeat button repeats the song only (ONE/OFF); a stored repeat all becomes the queue button's repeat (`JmQueueCycle.init`).
+- Release 2.1.3: Close when idle (`JmIdleStop`: 30 min default, Off/15/30/60, background services call `busy`), motion art file misses expire after 30 s (`JmMotionArt.fileOf`; 2.1.0 kept them all run; suspected cause of clips not playing, owner to confirm), Save motion art on the phone switch (`JmMotionArt.saveClips`, decided once from saved clips; off streams via `remote`).
 - Next: whatever the owner asks for; SCOPE.md has no phase after 7. Write each batch's CHANGELOG section under "## Next release" and rename it to the version when releasing (release notes are read from `## <version> `). See `JM_CHANGES.md` for every hook.
 
 ## Code notes

@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, and 2.1.2 on 23 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 2.1.3 (25 December 2026)
 
 - Fixed motion art that wouldn't play even though the song had a clip. Since 2.1.0 the app remembered for the whole session that a clip's file wasn't there yet, so a clip that arrived later (just downloaded, picked with Use this clip, brought back from a backup, or saved before the app could read the storage) stayed blank until you restarted the app. Now it checks again within 30 seconds, and straight away when a clip is saved. The speed-up from 2.1.0 is kept.
 - New switch in Settings > Online and artwork: Save motion art on the phone. On, clips are kept on the phone and play offline. Off, they play from the internet and take no storage. The first time you open this version, it checks whether you already have saved clips: if you do, it's on; if you don't, it's off. After that it stays however you set it, and updates won't change it. Turning it on starts Download for offline by itself (on Wi-Fi). Clips you pick yourself in Library health are saved either way.
