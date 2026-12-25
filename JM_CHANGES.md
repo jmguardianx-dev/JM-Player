@@ -544,7 +544,7 @@ Motion art miss (2.1.0 regression): `JmMotionArt.fileOf` kept MISSING for the wh
 
 Save motion art switch: `JmMotionArt.saveClips` (`jm_motion_save`/`on`), decided once in `initSaveClips` when the key is absent: on if the index names any file or a store folder holds one, else off. Off: `store(save = false)` keeps only the clip's url and `remote(song)` streams it (online allowed only); `refresh`/`refreshAlbum` default `save = force || saveClips.value`, so Library health tools (force) and `useClip`/`saveAlbum` still save. Download for offline skips clips when off. Row in `JmArtworkRows`; turning it on starts `JmArtwork.start` on Wi-Fi.
 
-## Next release
+## 2.1.4
 
 Motion art shown and labelled from one lookup: `JmMotionArt.playing(song, index)` (hand pick by file, own clip, album's clip) feeds the player, the Motion art page's cover, its badges and the Songs list. `Index.picks` maps a file path to "a:<album key>" or "s:<song key>" (written by `useClip`, dropped by `afterTagWrite` when the file moves to another album). `canvasFor` reads the file's tags (`readTags`, `byTags`) when nothing is saved under the queue's names. `keyOf` treats an unknown album as none, as saving does.
 

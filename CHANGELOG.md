@@ -1,8 +1,8 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3 and 2.1.4 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 2.1.4 (25 December 2026)
 
 - Motion art you picked with Use this clip now shows on Now Playing. The clip was already on the phone, but it was filed under the names in the song's tags, while a queue can still know the song by an older name (from before you edited its tags), so Now Playing found nothing, even after a restart. A picked clip is now tied to the song file itself, and for other clips the player also checks the names in the file. Clips you picked before this update are looked up the same way, so you shouldn't need to pick them again.
 - A clip you pick or that finishes saving while its song is playing shows straight away. Before, Now Playing only looked when a song started.
