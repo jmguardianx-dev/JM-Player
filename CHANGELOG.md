@@ -2,6 +2,10 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, and 2.1.3, 2.1.4 and 2.2.0 on 25 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- The background behind Now Playing no longer flickers with motion art that changes quickly between bright and dark (Five Past Three, for example). The extra shade that keeps white text readable over bright colours used to jump; now it fades together with the colours.
+
 ## 2.2.0 (25 December 2026)
 
 - Lock screen player, from BitChord 1.12 (Settings > Lock Screen, off until you turn it on). When the screen goes off while music plays, the song takes over the lock screen: cover or motion art, a large glass clock or a small one, lyrics, the star, and play, next and previous. Swipe sideways to change song and up to unlock. Two round buttons below turn on the flashlight and unlock straight into JM Player. Your PIN and fingerprint still guard the phone. Android asks you to allow "Display over other apps" the first time. It uses the motion art saved on your phone, and finds lyrics in the same order as Now Playing.

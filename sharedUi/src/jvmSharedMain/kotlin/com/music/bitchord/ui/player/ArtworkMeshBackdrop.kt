@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -96,7 +97,11 @@ import kotlin.random.Random
  * as the old backdrop draws — would be thirty-six full-screen radial gradients.
  */
 @Immutable
-class ArtworkMesh internal constructor(internal val image: ImageBitmap)
+class ArtworkMesh internal constructor(
+    internal val image: ImageBitmap,
+    // JM: the extra black a light mesh needs. It travels with the mesh, so it fades with it.
+    internal val shade: Float = com.music.bitchord.jmplayer.JmBackdropShade.extra(image),
+)
 
 /**
  * One pre-blurred bitmap for the full-cover player backdrop.
@@ -263,12 +268,18 @@ internal fun FullArtworkBlurBackdrop(
             }
         }
 
+        // JM: light covers; eased with the covers' own crossfade.
+        val shade = animateFloatAsState(
+            com.music.bitchord.jmplayer.JmBackdropShade.extra(image),
+            if (immediate) snap() else tween(320, easing = FastOutSlowInEasing),
+            label = "backdropShade",
+        )
         // Everything on this is white: the lyrics, the queue and the main
         // player's controls. Preserve the cover's colour and layout, but keep
         // bright sleeves from lowering contrast.
         Canvas(Modifier.fillMaxSize()) {
             drawRect(brush = FullArtworkScrim)
-            drawRect(Color.Black.copy(alpha = com.music.bitchord.jmplayer.JmBackdropShade.extra(image))) // JM: light covers
+            drawRect(Color.Black.copy(alpha = shade.value)) // JM: light covers
         }
     }
 }
@@ -528,10 +539,17 @@ internal fun ArtworkMeshBackdrop(
             .background(fallback),
     ) {
         val seamY = seam().toPx().coerceIn(0f, size.height)
+        // JM: the shade of what is drawn, each layer laid over the last as the meshes are.
+        // Taken from the newest mesh alone it jumped whole while the colours were still fading.
+        var shade = 0f
+        fun paint(layer: ArtworkMesh, alpha: Float) {
+            shade = com.music.bitchord.jmplayer.JmBackdropShade.over(shade, layer.shade, alpha)
+            drawMesh(layer, seamY, alpha)
+        }
         if (outgoing != null && mix != null) {
-            outgoing.base?.let { drawMesh(it, seamY, alpha = outgoing.baseAlpha) }
-            outgoing.overlay?.let { drawMesh(it, seamY, alpha = outgoing.alpha) }
-            mix.prepared?.mesh?.let { drawMesh(it, seamY, alpha = mix.ease()) }
+            outgoing.base?.let { paint(it, outgoing.baseAlpha) }
+            outgoing.overlay?.let { paint(it, outgoing.alpha) }
+            mix.prepared?.mesh?.let { paint(it, mix.ease()) }
         } else {
             drawn.wasDrawn = true
             // Paint the selected mesh (or the regular fallback) even before the effect settles.
@@ -539,8 +557,8 @@ internal fun ArtworkMeshBackdrop(
             drawn.baseAlpha = if (!immediate && fadingToFallback) 1f - fade.value else 1f
             drawn.overlay = incoming.takeUnless { immediate }
             drawn.alpha = fade.value
-            drawn.base?.let { drawMesh(it, seamY, alpha = drawn.baseAlpha) }
-            drawn.overlay?.let { drawMesh(it, seamY, alpha = drawn.alpha) }
+            drawn.base?.let { paint(it, drawn.baseAlpha) }
+            drawn.overlay?.let { paint(it, drawn.alpha) }
         }
 
         // Enough of a scrim to keep white text off a bright sleeve, and no
@@ -555,7 +573,7 @@ internal fun ArtworkMeshBackdrop(
                 ),
             ),
         )
-        drawRect(Color.Black.copy(alpha = com.music.bitchord.jmplayer.JmBackdropShade.extra(mesh?.image))) // JM: light covers
+        drawRect(Color.Black.copy(alpha = shade)) // JM: light covers
     }
 }
 
@@ -579,7 +597,7 @@ private fun blendedMesh(from: ArtworkMesh, to: ArtworkMesh, amount: Float): Artw
         }
         (channel(24) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
     }
-    return ArtworkMesh(imageBitmapOf(out, a.width, a.height))
+    return ArtworkMesh(imageBitmapOf(out, a.width, a.height), com.music.bitchord.jmplayer.JmBackdropShade.over(from.shade, to.shade, t))
 }
 
 private data class DrawnMesh(
@@ -802,8 +820,12 @@ private const val MESH_BLUR_PASSES = 3
  */
 private const val MESH_FADE_MS = 900
 
-/** Each step of a mesh following a clip live: about the gap between its reads. */
-private const val MESH_LIVE_FADE_MS = 200 // JM: in step with MESH_LIVE_REFRESH_MS
+/**
+ * JM: each step of a mesh following a clip live. A little longer than the gap
+ * between its reads (MESH_LIVE_REFRESH_MS and the read itself), so the next
+ * colour always arrives mid-fade and the backdrop never stops and starts.
+ */
+private const val MESH_LIVE_FADE_MS = 280
 
 /**
  * The most rows and columns of [source] that are actually looked at.

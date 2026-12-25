@@ -26,6 +26,10 @@ object JmBackdropShade {
         return cache.getOrPut(image) { forBrightness(brightness(image)) }
     }
 
+    /** The shade once a picture needing [layer] is drawn at [amount] over one shaded [below]: it fades as the picture does. */
+    internal fun over(below: Float, layer: Float, amount: Float): Float =
+        below + (layer - below) * amount.coerceIn(0f, 1f)
+
     internal fun forBrightness(brightness: Float): Float =
         if (brightness <= TARGET) 0f else (1f - TARGET / brightness).coerceIn(0f, MAX)
 

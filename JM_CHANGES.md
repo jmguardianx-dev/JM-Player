@@ -4,6 +4,10 @@ Every change JM Player makes to BitChord, and every hook into BitChord's files.
 When a BitChord merge conflicts, keep everything listed here. Hooks in code are
 marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
 
+## Next release
+
+- **Backdrop shade fades** (`ArtworkMeshBackdrop.kt`): `JmBackdropShade.extra` was read from the newest mesh, so it jumped whole at each new clip frame (up to 29 of 255 levels in one screen frame on a clip going from yellow to black). `ArtworkMesh.shade` now travels with the mesh, is blended in the draw (`paint`) and in `blendedMesh`; `MESH_LIVE_FADE_MS` 280 (was 200). The full-cover blur eases its shade over its 320 ms crossfade. Test: `JmBackdropFadeTest`.
+
 ## 2.2.0 (25 December 2026)
 
 Parts of BitChord 1.12 (TeamBitChord/BitChord, v1.12 = 115cde8e), taken by hand rather than merged. Its Automix rewrite (`MixPlanner`), smart buffering, Karaoke, Connect, tablet and landscape full-screen covers and Library changes were left out.
