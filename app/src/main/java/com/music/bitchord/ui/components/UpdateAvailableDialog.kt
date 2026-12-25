@@ -97,6 +97,8 @@ fun UpdateAvailableDialog(
     // JM: release notes without the workflow's build, install and commit lines.
     val notes = remember(notes) { com.music.bitchord.jmplayer.JmChangelog.clean(notes) }
     val shape = RoundedCornerShape(ALERT_CORNER)
+    // JM: Back closes this first, not the page under it.
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
 
     Box(
         modifier = modifier

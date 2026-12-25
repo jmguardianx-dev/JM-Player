@@ -82,6 +82,25 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
+    // JM: the request in flight, so Cancel doesn't wait for a stalled read.
+    @Volatile
+    private var activeCall: okhttp3.Call? = null
+
+    /** JM: marks the download as started before its coroutine runs, so no screen or service sees a gap. */
+    internal fun begin() {
+        downloadCancelled = false
+        _download.value = DownloadState.Downloading(0f)
+    }
+
+    /** JM: [file] is a checked download of the offered update (see JmUpdateService). */
+    internal fun ready(file: File) {
+        _download.value = DownloadState.Ready(file)
+    }
+
+    /** JM: where a finished, checked download of [version] is kept. */
+    internal fun apkFile(context: Context, version: String): File =
+        File(File(context.cacheDir, CACHE_SUBDIR), "bitchord-$version.apk")
+
     suspend fun check() = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
@@ -177,29 +196,36 @@ object AppUpdateChecker {
     suspend fun downloadApk(context: Context): Unit = withContext(Dispatchers.IO) {
         val info = _available.value ?: return@withContext
         val url = info.apkUrl ?: return@withContext
-        downloadCancelled = false
-        _download.value = DownloadState.Downloading(0f)
+        if (_download.value !is DownloadState.Downloading) begin() // JM: a Cancel pressed since then stays
 
+        // JM: written beside the final name, which only a checked file gets.
+        val target = apkFile(context, info.version)
+        val part = File(target.path + ".part")
         runCatching {
             val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
             // Drop anything left over from an earlier attempt.
             dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "bitchord-${info.version}.apk")
+            var shownPercent = 0
 
-            val request = Request.Builder().url(url).build()
+            val request = Request.Builder().url(url)
+                .tag(com.music.bitchord.jmplayer.JmNet.Pass::class.java, com.music.bitchord.jmplayer.JmNet.Pass("Check for updates")) // JM: you tapped it
+                .build()
             val digest = MessageDigest.getInstance("SHA-256")
             var readTotal = 0L
-            Http.client.newCall(request).execute().use { response ->
+            val call = Http.client.newCall(request)
+            activeCall = call
+            if (downloadCancelled) call.cancel()
+            call.execute().use { response ->
                 check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
                 val body = response.body ?: error("Empty download body")
                 val total = body.contentLength().takeIf { it > 0 }
 
                 body.byteStream().use { input ->
-                    target.outputStream().use { output ->
+                    part.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             if (downloadCancelled) {
-                                target.delete()
+                                part.delete()
                                 _download.value = DownloadState.Idle
                                 return@withContext
                             }
@@ -209,8 +235,13 @@ object AppUpdateChecker {
                             digest.update(buffer, 0, read)
                             readTotal += read
                             total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                                // JM: one step per percent, not one per 64 KB.
+                                val percent = (readTotal * 100 / it).toInt()
+                                if (percent != shownPercent) {
+                                    shownPercent = percent
+                                    _download.value =
+                                        DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                                }
                             }
                         }
                     }
@@ -227,11 +258,13 @@ object AppUpdateChecker {
             if (failure != null) {
                 // Never leave a file that failed verification where a later
                 // install could pick it up.
-                target.delete()
                 error(failure)
             }
+            check(!downloadCancelled) { "Cancelled" }
+            check(part.renameTo(target)) { "Couldn't save the download" }
             _download.value = DownloadState.Ready(target)
         }.onFailure { error ->
+            part.delete()
             _download.value = if (downloadCancelled) {
                 DownloadState.Idle
             } else {
@@ -243,6 +276,7 @@ object AppUpdateChecker {
     /** Stops an in-flight download; the next read loop sees this and bails. */
     fun cancelDownload() {
         downloadCancelled = true
+        activeCall?.cancel() // JM
     }
 
     /** Back to square one after a failure, so the dialog offers Download again. */
@@ -260,6 +294,7 @@ object AppUpdateChecker {
      * launched anyway and shows its own "not allowed" prompt with a way in.
      */
     fun installApk(context: Context, file: File) {
+        if (!file.exists()) { resetDownload(); return } // JM: Android cleared the cache; offer Download again
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {

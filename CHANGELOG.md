@@ -9,6 +9,9 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - Automix never starts a mix before the last quarter of a song. A quiet passage in the middle is no longer mistaken for the ending, so the mix waits for the real end.
 - Automix keeps soft intros and fade-outs. It used to treat very quiet parts as silence and skip them.
 - The background behind Now Playing moves with the motion art. Its colours used to change every 3 seconds; now they follow the clip smoothly, without flicker. It uses a little more battery while a clip is on screen. Reduce animation brings back the old, slower change.
+- Downloading an update no longer gets lost. You can close its window, minimise the app or come back later: Check for updates shows how far the download is, and tapping it (or the download's notification) opens the window again. Coming back to the app could delete the half-finished download before, and the window opened only once.
+- An update you've already downloaded isn't downloaded twice, even after the app was closed. Cancel works at once, and the download also works with Online switched off and while the phone is locked.
+- Close when idle works while the phone sleeps. Android freezes apps in the background, which stopped the timer too; it now uses Android's own alarm. It also takes JM Player off the recent apps list, and its row in Settings shows when it last closed itself.
 - The weekly check for BitChord updates looks at BitChord's new address, and says clearly when a new version is out that it can't add by itself.
 
 ## 2.1.4 (25 December 2026)

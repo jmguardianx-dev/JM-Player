@@ -30,7 +30,7 @@ object JmUpdateCheck {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun check(): Result = withContext(Dispatchers.IO) {
+    suspend fun check(context: android.content.Context): Result = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url("https://api.github.com/repos/${BuildConfig.JM_UPDATE_REPO}/releases/latest")
@@ -56,7 +56,8 @@ object JmUpdateCheck {
                 Build.SUPPORTED_ABIS.toList(),
                 BuildConfig.UPDATE_APK_PREFIX,
             )
-            AppUpdateChecker.offer(
+            JmUpdateService.offer(
+                context.applicationContext,
                 AppUpdateChecker.UpdateInfo(
                     version = latest,
                     releaseUrl = url,

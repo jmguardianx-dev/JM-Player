@@ -580,6 +580,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- JM: wakes the app to close itself after a long idle (jmplayer/JmIdleStop.kt). -->
+        <receiver
+            android:name="com.music.bitchord.jmplayer.JmIdleAlarm"
+            android:exported="false" />
+
         <!-- JM: downloads an update in the background (jmplayer/JmUpdateService.kt). -->
         <service
             android:name="com.music.bitchord.jmplayer.JmUpdateService"

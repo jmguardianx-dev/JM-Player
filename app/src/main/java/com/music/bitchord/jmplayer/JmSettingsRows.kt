@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.R
+import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.screens.SettingsRow
@@ -28,27 +29,42 @@ internal fun JmCheckForUpdatesRow() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
+    val download by AppUpdateChecker.download.collectAsStateWithLifecycle()
+    val offered by AppUpdateChecker.available.collectAsStateWithLifecycle()
     SettingsRow(
         icon = SfIcons.Upgrade,
         title = stringResource(R.string.jm_check_for_updates),
-        subtitle = if (checking) {
-            stringResource(R.string.jm_checking_for_updates)
-        } else {
-            stringResource(R.string.jm_current_version, BuildConfig.VERSION_NAME)
+        subtitle = when (val d = download) {
+            is AppUpdateChecker.DownloadState.Downloading ->
+                stringResource(R.string.jm_update_row_downloading, offered?.version.orEmpty(), (d.fraction * 100).toInt())
+            is AppUpdateChecker.DownloadState.Ready -> stringResource(R.string.jm_update_row_ready, offered?.version.orEmpty())
+            is AppUpdateChecker.DownloadState.Failed -> stringResource(R.string.jm_update_row_failed, offered?.version.orEmpty())
+            else -> when {
+                checking -> stringResource(R.string.jm_checking_for_updates)
+                else -> stringResource(R.string.jm_current_version, BuildConfig.VERSION_NAME)
+            }
         },
         enabled = !checking,
-        onClick = {
+        onClick = click@{
+            // An update being fetched, or one that's waiting: straight to its window.
+            if (offered != null && download != AppUpdateChecker.DownloadState.Idle) {
+                JmUpdateDialog.open.value = true
+                if (download is AppUpdateChecker.DownloadState.Downloading) return@click
+            }
             checking = true
             scope.launch {
-                val message = when (val result = JmUpdateCheck.check()) {
-                    is JmUpdateCheck.Result.Available ->
+                val message = when (val result = JmUpdateCheck.check(context)) {
+                    is JmUpdateCheck.Result.Available -> {
+                        JmUpdateDialog.open.value = true
                         context.getString(R.string.jm_update_available, result.version)
+                    }
                     JmUpdateCheck.Result.UpToDate -> context.getString(R.string.jm_up_to_date)
                     JmUpdateCheck.Result.NoReleases -> context.getString(R.string.jm_no_releases)
                     is JmUpdateCheck.Result.Failed ->
                         context.getString(R.string.jm_update_check_failed, result.message)
                 }
                 checking = false
+                if (JmUpdateDialog.open.value) return@launch // its window says it all
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         },
@@ -202,11 +218,21 @@ internal fun JmKeepQueuesRow() {
 @Composable
 internal fun JmIdleStopRow() {
     val minutes by JmIdleStop.minutes.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val last = remember { JmIdleStop.lastClosed() }
     val next = JmIdleStop.CHOICES.let { it[(it.indexOf(minutes) + 1).mod(it.size)] }
     SettingsRow(
         icon = SfIcons.SleepTimer,
         title = stringResource(R.string.jm_idle_stop_title),
-        subtitle = stringResource(R.string.jm_idle_stop_subtitle),
+        subtitle = stringResource(R.string.jm_idle_stop_subtitle) +
+            if (last > 0) "\n" + stringResource(
+                R.string.jm_idle_stop_last,
+                android.text.format.DateUtils.formatDateTime(
+                    context, last,
+                    android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                        android.text.format.DateUtils.FORMAT_ABBREV_ALL,
+                ),
+            ) else "",
         trailing = {
             androidx.compose.material3.Text(
                 if (minutes == 0) stringResource(R.string.jm_idle_stop_off) else stringResource(R.string.jm_idle_stop_minutes, minutes),

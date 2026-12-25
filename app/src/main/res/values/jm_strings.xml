@@ -1036,6 +1036,9 @@
     <string name="jm_whats_new_title">What\'s new</string>
     <string name="jm_whats_new_intro">JM Player is now on version %1$s. Here\'s what changed.</string>
     <!-- Update download in the background (JmUpdateService.kt) -->
+    <string name="jm_update_row_downloading">Downloading %1$s, %2$d%%. Tap to see it.</string>
+    <string name="jm_update_row_ready">%1$s is downloaded. Tap to install.</string>
+    <string name="jm_update_row_failed">The download of %1$s failed. Tap to try again.</string>
     <string name="jm_update_notif_channel">App updates</string>
     <string name="jm_update_notif_title">JM Player %1$s</string>
     <string name="jm_update_notif_progress">Downloading the update, %1$d%%</string>
@@ -1046,6 +1049,7 @@
     <string name="jm_widget_large_description">The cover of what\'s playing, large, with the song and controls at its foot</string>
     <string name="jm_idle_stop_title">Close when idle</string>
     <string name="jm_idle_stop_subtitle">Closes JM Player after it sits in the background with nothing playing. Your queue and place are kept. Tap to change.</string>
+    <string name="jm_idle_stop_last">Last closed itself: %1$s</string>
     <string name="jm_idle_stop_off">Off</string>
     <string name="jm_idle_stop_minutes">%1$d min</string>
     <string name="jm_motion_save_title">Save motion art on the phone</string>
