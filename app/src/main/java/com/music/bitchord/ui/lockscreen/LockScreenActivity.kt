@@ -91,6 +91,12 @@ class LockScreenActivity : ComponentActivity() {
             finishQuietly()
             return
         }
+        // JM: or the music stopped on the way here.
+        LockScreenController.attach(this)
+        if (LockScreenController.resting.value && !AppSettings.lockScreenWhenPaused.value) {
+            finishQuietly()
+            return
+        }
 
         ContextCompat.registerReceiver(
             this,
@@ -110,8 +116,9 @@ class LockScreenActivity : ComponentActivity() {
             val keepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
             val quickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
             LaunchedEffect(enabled) { if (!enabled) finishQuietly() }
-            DisposableEffect(keepAwake) {
-                if (keepAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val resting by LockScreenController.resting.collectAsStateWithLifecycle()
+            DisposableEffect(keepAwake, resting) {
+                if (keepAwake && !resting) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
             BackHandler { dismissToSystemLockScreen() }
@@ -225,6 +232,9 @@ class LockScreenActivity : ComponentActivity() {
         val id = torchCamera ?: return
         runCatching { cameraManager?.setTorchMode(id, !torchOn) }
     }
+
+    /** JM: the music has stopped. */
+    internal fun close() = finishQuietly()
 
     private fun finishQuietly() {
         if (isFinishing || isDestroyed) return

@@ -389,7 +389,8 @@ private fun LockScreenSleeve(
     val blur = rememberFullArtworkBlurImage(remoteArt, PLAYER_ART_PX)
     val tallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val animatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
-    val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork }
+    val resting by LockScreenController.resting.collectAsStateWithLifecycle()
+    val canvas = rememberCanvasArtwork(song).takeIf { animatedArtwork && !resting } // JM: a still cover while paused
     // The rendition the main player picks at this width, so the clip it has
     // already cached is the one played here rather than a second download.
     val clip = remember(canvas, width) { canvas?.lockScreenRendition(width) }

@@ -70,8 +70,8 @@ object JmIdleStop {
         }
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(a: Activity, b: Bundle?) { synchronized(activities) { activities += WeakReference(a) } }
-            override fun onActivityStarted(a: Activity) { started++; review() }
-            override fun onActivityStopped(a: Activity) { started = (started - 1).coerceAtLeast(0); review() }
+            override fun onActivityStarted(a: Activity) { if (counts(a)) { started++; review() } }
+            override fun onActivityStopped(a: Activity) { if (counts(a)) { started = (started - 1).coerceAtLeast(0); review() } }
             override fun onActivityDestroyed(a: Activity) {
                 synchronized(activities) { activities.removeAll { it.get() == null || it.get() === a } }
             }
@@ -80,6 +80,13 @@ object JmIdleStop {
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
         })
     }
+
+    /**
+     * The lock screen player comes up by itself with every wake of the phone,
+     * so it isn't a sign of the app being used: counting it began the idle
+     * time over with each glance at the clock.
+     */
+    private fun counts(a: Activity) = a !is com.music.bitchord.ui.lockscreen.LockScreenActivity
 
     fun setMinutes(value: Int) {
         _minutes.value = value

@@ -991,6 +991,7 @@ class PlaybackService : MediaLibraryService() {
     private val playbackListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             val activePlayer = this@PlaybackService.player ?: return
+            com.music.bitchord.ui.lockscreen.LockScreenController.onPlayback(this@PlaybackService, activePlayer) // JM: closes once the music stops
             if (player === activePlayer) updateAudioEffectSession(activePlayer)
             if (player === activePlayer) {
                 queueUndoMutationSettled?.complete(Unit)
@@ -2368,7 +2369,8 @@ class PlaybackService : MediaLibraryService() {
             // Buffering counts as playing: the listener asked for sound. A
             // paused track counts too, if the listener asked for that.
             val playing = player?.let {
-                it.mediaItemCount > 0 && (it.playWhenReady || AppSettings.lockScreenWhenPaused.value)
+                com.music.bitchord.ui.lockscreen.LockScreenController.sounds(it) ||
+                    it.mediaItemCount > 0 && AppSettings.lockScreenWhenPaused.value
             } == true
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
@@ -8710,6 +8712,7 @@ class PlaybackService : MediaLibraryService() {
         com.music.bitchord.jmplayer.JmIdleStop.detach() // JM
         com.music.bitchord.jmplayer.JmTagWriter.onTrack(this, null) // JM: nothing playing, write waiting tag edits
         runCatching { unregisterReceiver(screenStateReceiver) } // JM: lock screen player
+        com.music.bitchord.ui.lockscreen.LockScreenController.onServiceGone() // JM
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
         queueUndoRestoreBatch = null
