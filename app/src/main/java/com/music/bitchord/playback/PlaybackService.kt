@@ -1132,6 +1132,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            activeLoudness().track(mediaItem?.mediaId, nextMediaIdOf(exoPlayer)) // JM: first, so the new song's audio isn't prepared at the old song's gain
             // A quality swap replaces the playing item, which Media3
             // reports here as a playlist change — indistinguishable, from
             // this callback's point of view, from the queue moving on. It
@@ -1913,7 +1914,7 @@ class PlaybackService : MediaLibraryService() {
         // DsdExtractorsFactory: the stock extractors plus DSF/DFF, which Media3
         // cannot open at all. A DSD file leaves the extractor as float PCM.
         mediaSourceFactory = DefaultMediaSourceFactory(
-            MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(defaultDataSourceFactory)),
+            com.music.bitchord.jmplayer.JmReplayGain.readFirst(this, MusicOnlyPlayback.holdingFactory(AudioCache.playbackFactory(defaultDataSourceFactory))), // JM: ReplayGain known before the first sample
             DsdExtractorsFactory(),
         )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
@@ -7695,6 +7696,7 @@ class PlaybackService : MediaLibraryService() {
         ): AudioSink {
             val defaultSink = DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
+                .setAudioTrackBufferSizeProvider(com.music.bitchord.jmplayer.JmAudioBuffer) // JM: about 1 s on float output, not 4 s
                 // Speed handled by the AudioTrack itself on a float-capable
                 // route, rather than by Sonic. `DefaultAudioSink.configure`
                 // appends `audioProcessorChain.getAudioProcessors()` — which is

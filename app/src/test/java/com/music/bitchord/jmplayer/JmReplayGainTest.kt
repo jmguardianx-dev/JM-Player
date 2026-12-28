@@ -125,4 +125,16 @@ class JmReplayGainTest {
         val tags = JmReplayGain.parseVorbisComments(vorbis("REPLAYGAIN_TRACK_GAIN=+4.00 dB", "REPLAYGAIN_TRACK_PEAK=1.0"))
         assertEquals(0.0, JmReplayGain.gainDbFor(tags, JmReplayGain.Mode.TRACK)!!, 0.001)
     }
+
+    @Test
+    fun `a gain read before playing is there at once and survives a tag write until read again`() {
+        val id = "content://media/external/audio/media/9001"
+        assertNull(JmReplayGain.gainMb(id))
+        JmReplayGain.read(id) { ByteArrayInputStream(flac(vorbis("REPLAYGAIN_TRACK_GAIN=-7.85 dB"))) }
+        assertEquals(-785, JmReplayGain.gainMb(id))
+        JmReplayGain.forgetAll()
+        assertEquals(-785, JmReplayGain.gainMb(id))
+        JmReplayGain.read(id) { ByteArrayInputStream(flac(vorbis("REPLAYGAIN_TRACK_GAIN=-3.00 dB"))) }
+        assertEquals(-300, JmReplayGain.gainMb(id))
+    }
 }

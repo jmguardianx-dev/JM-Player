@@ -49,6 +49,7 @@ class JmTabRow(
     val song: Song,
     val index: Int,
     val playing: Boolean,
+    /** The moves, for the playing queue only. */
     val moveToNext: () -> Unit,
     val moveToEnd: () -> Unit,
     val remove: () -> Unit,
@@ -102,8 +103,10 @@ object JmQueue {
         val removeFromPlaylist = if (JmPlaylistRemove.holding(song).isEmpty()) null else ({ close(); JmPlaylistRemove.pick(song) })
         return when {
             tab != null -> JmMenuActions(
-                moveToNext = { tab.moveToNext(); close() },
-                moveToEnd = { tab.moveToEnd(); close() },
+                // A saved queue's row keeps Play next and Add to queue, for the playing queue;
+                // both pairs together read as the same thing twice.
+                moveToNext = if (tab.playing) ({ tab.moveToNext(); close() }) else null,
+                moveToEnd = if (tab.playing) ({ tab.moveToEnd(); close() }) else null,
                 saveQueue = null,
                 openQueues = null,
                 files = files,

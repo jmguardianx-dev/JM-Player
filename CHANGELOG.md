@@ -8,6 +8,10 @@ JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 
 - A queue that has finished no longer brings the lock screen player up.
 - Close when idle isn't held up by the lock screen player any more. Each time the phone lit up, the player started the 30 minutes over.
 - With Show while paused on, a paused song shows its still cover instead of the moving one, and Keep screen awake only works while music plays.
+- ReplayGain is right from the first moment of a song. On the high quality output the player kept about 4 seconds of sound ready in advance, and it could get that ready before the song's ReplayGain had been read, so the volume changed a few seconds in. The tag is now read before the song starts, and about 1 second is kept ready.
+- Equaliser and ReplayGain settings are heard sooner on that output too, about 1 second after you change them.
+- Saving ReplayGain no longer takes the volume correction off the song that's playing.
+- The song menu in the Queues tab no longer says the same thing twice. In the queue that's playing you get Move to play next and Move to end of queue; in a saved queue, Play next and Add to queue.
 
 ## 2.2.1 (26 December 2026)
 

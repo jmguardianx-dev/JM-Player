@@ -3,6 +3,10 @@ package com.music.bitchord.jmplayer
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.ResolvingDataSource
 import com.music.bitchord.R
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +21,7 @@ import java.io.EOFException
 import java.io.InputStream
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.log10
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -55,12 +60,22 @@ object JmReplayGain {
     private val _mode = MutableStateFlow(Mode.TRACK)
     val mode: StateFlow<Mode> = _mode.asStateFlow()
 
-    private val cache = ConcurrentHashMap<String, Tags>()
+    /** Tags as read, and the [generation] they were read in. */
+    private class Entry(val tags: Tags, val generation: Int)
+
+    private val cache = ConcurrentHashMap<String, Entry>()
+
+    /** Goes up when ReplayGain tags are written; older entries are used until they are read again. */
+    private val generation = AtomicInteger()
+
+    @Volatile
+    private var appContext: Context? = null
     private val loading = ConcurrentHashMap.newKeySet<String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun init(context: Context) {
         val app = context.applicationContext
+        appContext = app
         JmNerdHooks.describe = { song -> describe(app, song) }
         // 2.0: the Automix button on Now Playing turns the same setting as Settings does.
         JmAutomixHooks.toggle = { on -> com.music.bitchord.data.settings.AppSettings.setSmartFadeEnabled(on) }
@@ -76,12 +91,14 @@ object JmReplayGain {
     /**
      * The gain for [mediaId] in millibels, or null to leave the track to
      * BitChord's own normalisation (ReplayGain off, not a local file, no tags,
-     * or tags not read yet). Called on the audio thread: cache lookup only.
+     * or tags not read yet). Called on the audio thread: a cache lookup, plus a
+     * background read when the tags are missing or were written since.
      */
     fun gainMb(mediaId: String?): Int? {
         val mode = _mode.value
         if (mode == Mode.OFF || mediaId.isNullOrBlank()) return null
-        val tags = cache[mediaId]?.takeUnless { it.isEmpty } ?: return null
+        if (isLocal(mediaId) && !isFresh(mediaId)) appContext?.let { prefetch(it, mediaId) }
+        val tags = cache[mediaId]?.tags?.takeUnless { it.isEmpty } ?: return null
         return gainDbFor(tags, mode)?.let { (it * 100).roundToInt() }
     }
 
@@ -94,7 +111,7 @@ object JmReplayGain {
         val id = song.videoId.takeIf(::isLocal) ?: song.localUri?.takeIf(::isLocal) ?: return null
         val mode = _mode.value
         if (mode == Mode.OFF) return context.getString(R.string.jm_nerd_rg_off)
-        val tags = cache[id]
+        val tags = cache[id]?.tags
         if (tags == null) {
             prefetch(context, id)
             return null
@@ -116,16 +133,41 @@ object JmReplayGain {
     fun prefetch(context: Context, vararg mediaIds: String?, onRead: (String) -> Unit = {}) {
         val app = context.applicationContext
         for (id in mediaIds) {
-            if (id.isNullOrBlank() || cache.containsKey(id) || !isLocal(id) || !loading.add(id)) continue
+            if (id.isNullOrBlank() || isFresh(id) || !isLocal(id) || !loading.add(id)) continue
             scope.launch {
-                val tags = runCatching {
-                    app.contentResolver.openInputStream(Uri.parse(id))?.use(::readFlacTags)
-                }.onFailure { Log.w(TAG, "Could not read tags of $id: ${it.message}") }.getOrNull()
-                cache[id] = tags ?: Tags()
+                read(id) { app.contentResolver.openInputStream(Uri.parse(id)) }
                 loading.remove(id)
                 JmNerdHooks.version.value++ // stats for nerds can say the gain now
                 onRead(id)
             }
+        }
+    }
+
+    private fun isFresh(id: String): Boolean = cache[id]?.generation == generation.get()
+
+    /** Reads the tags of [id] now, on this thread. A file that can't be read counts as untagged. */
+    internal fun read(id: String, open: () -> InputStream?) {
+        val from = generation.get()
+        val tags = runCatching { open()?.use(::readFlacTags) }
+            .onFailure { Log.w(TAG, "Could not read tags of $id: ${it.message}") }.getOrNull()
+        cache[id] = Entry(tags ?: Tags(), from)
+    }
+
+    /**
+     * [upstream], with a song's ReplayGain read before its first byte is handed over, so its
+     * very first sample is at the right volume. The player fills its output buffer ahead of
+     * the speaker, so a gain that arrives late is heard later still. Runs on the player's
+     * loading thread; the tags sit at the start of the file it is about to read anyway.
+     */
+    @OptIn(UnstableApi::class)
+    fun readFirst(context: Context, upstream: DataSource.Factory): DataSource.Factory {
+        val app = context.applicationContext
+        return ResolvingDataSource.Factory(upstream) { spec ->
+            val id = spec.uri.toString()
+            if (_mode.value != Mode.OFF && isLocal(id) && !cache.containsKey(id)) {
+                read(id) { app.contentResolver.openInputStream(spec.uri) }
+            }
+            spec
         }
     }
 
@@ -134,9 +176,12 @@ object JmReplayGain {
         cache.remove(mediaId)
     }
 
-    /** Forget every file's tags (after ReplayGain tags were written), so they are read again. */
+    /**
+     * ReplayGain tags were written: read every file's again when it is next needed. What was
+     * read before stays in use until then, so the song playing doesn't jump to no gain.
+     */
     fun forgetAll() {
-        cache.clear()
+        generation.incrementAndGet()
     }
 
     private fun isLocal(id: String): Boolean = id.startsWith("content://") || id.startsWith("file://")

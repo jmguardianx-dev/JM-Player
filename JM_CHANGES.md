@@ -7,6 +7,8 @@ marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them 
 ## Next release
 
 - **Lock screen player closes when the music stops**: `LockScreenController` (`sounds`, `onPlayback`, `resting`, `onServiceGone`; 15 s grace with the screen on, 2 s off, at once when the screen turns off or on), hooks in `PlaybackService.kt` (`playbackListener.onEvents`, `screenStateReceiver`, `onDestroy`), `LockScreenActivity` (`close`, keep-awake only while playing), `LockScreenPlayer` (no clip while resting). `JmIdleStop` no longer counts `LockScreenActivity` as the app being used. Test: `LockScreenSoundsTest`.
+- **ReplayGain from the first sample**: Media3 sizes the AudioTrack buffer for 8x speed when AudioTrack does the speed change (`enableFloatOutput`), 4 s instead of 0.5 s, and the DSP chain runs ahead of it; the tags were read only after the song had become current. New `JmAudioBuffer` (speed room 2x, about 1 s; hook on `DefaultAudioSink.Builder` in `PlaybackService.kt`), `JmReplayGain.readFirst` around the player's data source (reads the tags on the loader thread before the file opens; hook where `mediaSourceFactory` is built), and `activeLoudness().track` at the top of `onMediaItemTransition`. `forgetAll` now marks tags for rereading instead of dropping them; `gainMb` starts the reread. Tests: `JmAudioBufferTest`, `JmReplayGainTest`.
+- **One pair of queue rows in the song menu**: `SongActionsMenu.kt` hides Play next and Add to queue when the JM moves are there; `JmQueue.menuActions` gives the moves to the playing queue's rows only.
 
 ## 2.2.1 (26 December 2026)
 

@@ -326,7 +326,7 @@ fun SongActionsMenu(
             accent = palette.accent,
             onClick = onStartRadio,
         )
-        if (!fromQueue) {
+        if (!fromQueue && jmMenu?.moveToNext == null) { // JM: a row of the playing queue has its moves instead
             ActionRow(
                 icon = SfIcons.PlayNext,
                 label = stringResource(R.string.play_next),

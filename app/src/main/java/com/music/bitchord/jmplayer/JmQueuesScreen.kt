@@ -294,11 +294,8 @@ private fun QueueReview(
             song = song,
             index = i,
             playing = playing,
-            moveToNext = {
-                if (playing) controller?.let { JmQueue.moveToNext(it, i, song) }
-                else move(i, if (i < current) current else current + 1)
-            },
-            moveToEnd = { if (playing) controller?.let { JmQueue.moveToEnd(it, i, song) } else move(i, songs.lastIndex) },
+            moveToNext = { controller?.let { JmQueue.moveToNext(it, i, song) } },
+            moveToEnd = { controller?.let { JmQueue.moveToEnd(it, i, song) } },
             remove = { remove(i) },
         )
         openSongMenu(song)
