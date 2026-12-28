@@ -1,9 +1,12 @@
 # JM Player changelog
 
-JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, 2.1.3, 2.1.4 and 2.2.0 on 25 December, and 2.2.1 on 26 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
+JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, 2.1.3, 2.1.4 and 2.2.0 on 25 December, 2.2.1 on 26 December, and 2.2.2 on 28 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
-## Next release
+## 2.2.2 (28 December 2026)
 
+- Crossfade and Automix finish the fade while the old song can still be heard. They used to count back from the end of the file, so when a song ends in silence, that silence was what got faded and you heard one song stop and the next one start.
+- Crossfade also skips the silence at the start of the next song. This and the change above need the song to be on your phone; songs from YouTube fade as before with Crossfade.
+- Changing songs yourself fades too. Next, Previous and tapping a song in the queue fade over 2 seconds, or faster if you skip through several quickly. It works when Crossfade or Automix is on, and Fade when I skip (Settings, under Automix) turns it off. Bit-perfect output still can't fade, because it sends one song at a time to the DAC.
 - The lock screen player goes away when the music stops. It used to stay over your lock screen, motion art and all, until the next unlock. Pause it from the lock screen and it waits 15 seconds, in case you press play again; if the screen goes off first, it closes then.
 - A queue that has finished no longer brings the lock screen player up.
 - Close when idle isn't held up by the lock screen player any more. Each time the phone lit up, the player started the 30 minutes over.

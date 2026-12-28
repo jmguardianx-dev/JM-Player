@@ -126,6 +126,20 @@ internal fun JmExportCrashLogsRow() {
     )
 }
 
+/** Settings > Playback > Transitions: the fade on Next, Previous and queue taps. */
+@Composable
+internal fun JmSkipFadeRow() {
+    val context = LocalContext.current
+    val on by JmSkipFade.on.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = SfIcons.Waves,
+        title = stringResource(R.string.jm_skip_fade),
+        subtitle = stringResource(R.string.jm_skip_fade_subtitle),
+        trailing = { com.music.bitchord.ui.components.IosSwitch(checked = on, onCheckedChange = { JmSkipFade.set(context, it) }) },
+        onClick = { JmSkipFade.set(context, !on) },
+    )
+}
+
 /** Settings > Playback > ReplayGain: Off / Track / Album, BitChord's segmented control under a row. */
 @Composable
 internal fun JmReplayGainRow() {

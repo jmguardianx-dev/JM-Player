@@ -39,16 +39,33 @@ class JmAutomixTest {
         CurveWindow(220.0, 10.0, FloatArray(200) { if (it < 100) level(-10.0) else if (it < 180) level(-50.0) else level(-59.0) }),
     )
 
-    @Test fun softIntroAndFadeOutArePartOfTheSong() {
+    @Test fun softIntroIsPartOfTheSongAndTheMixEndsWhileItCanBeHeard() {
         val a = song(windows = edges)
         assertEquals(1.0, JmAutomix.incoming(a).audibleStartTime!!, 0.001)
-        assertEquals(238.0, JmAutomix.outgoing(a, 240.0).contentEndTime, 0.001)
+        assertEquals(230.0, JmAutomix.outgoing(a, 240.0).contentEndTime, 0.001)
+        val p = planTransition(
+            analysis = JmAutomix.outgoing(a, 240.0), nextAnalysis = JmAutomix.incoming(song().copy(trackId = "n")),
+            currentTrack = TransitionTrackInfo("s", 240_000), nextTrack = TransitionTrackInfo("n", 240_000),
+            currentTime = 1.0, duration = 240.0, mode = CrossfadeMode.SMART, advanced = true, mixWindow = true,
+        )
+        assertTrue(p.transitionEnd <= 230.01, "ends at ${p.transitionEnd}")
     }
 
-    @Test fun edgesNeverCutMoreThanBefore() {
+    @Test fun aQuietEndingIsCutByTwelveSecondsAtMost() {
+        assertEquals(228.0, JmAutomix.fadeEnd(200.0, 240.0)!!, 0.001)
+        assertEquals(239.0, JmAutomix.fadeEnd(239.0, 240.0)!!, 0.001)
+        assertEquals(236.0, JmAutomix.fadeEnd(null, 236.0)!!, 0.001)
+        assertNull(JmAutomix.fadeEnd(null, null))
+    }
+
+    @Test fun aSongWithoutABeatStillFadesWithItsSound() {
+        assertEquals(230.0, JmAutomix.outgoing(song(windows = edges).copy(bpm = 0.0), 240.0).contentEndTime, 0.001)
+    }
+
+    @Test fun theMeasuredEndWinsOverTheAnalysis() {
         val a = song(audibleStart = 0.2, contentEnd = 239.5, windows = edges)
         assertEquals(0.2, JmAutomix.incoming(a).audibleStartTime!!, 0.001)
-        assertEquals(239.5, JmAutomix.outgoing(a, 240.0).contentEndTime, 0.001)
+        assertEquals(230.0, JmAutomix.outgoing(a, 240.0).contentEndTime, 0.001)
     }
 
     @Test fun withoutLevelsTheAnalysisStands() {

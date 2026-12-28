@@ -10,8 +10,9 @@ import kotlin.math.min
  *
  * - a mix belongs in the last quarter of the outgoing song, so an "ending"
  *   the analysis found before that is a quiet passage and is ignored;
- * - a song's sound starts and ends where it is within [SILENCE_DB] of its
- *   loudest, so soft intros and fade-outs count as music;
+ * - a song's sound starts where it is within [SILENCE_DB] of its loudest, so
+ *   a soft intro counts as music, and a mix is over by [fadeEnd], while the
+ *   song can still be heard;
  * - two songs in a row from one album are left alone ([sameAlbum]).
  */
 object JmAutomix {
@@ -23,7 +24,24 @@ object JmAutomix {
     const val LAST_PART_SHARE = 0.75
 
     /** Quieter than the loudest moment by this much is silence. */
-    private const val SILENCE_DB = 45.0
+    const val SILENCE_DB = 45.0
+
+    /** And quieter by this much can hardly be heard under another song. */
+    const val AUDIBLE_DB = 30.0
+
+    /** The most of a quiet ending (not silence) a fade may leave out. */
+    private const val QUIET_END_SEC = 12.0
+
+    /**
+     * Where a fade out of a song should be over. [audible] is the last moment
+     * above [AUDIBLE_DB] and [quiet] the last above [SILENCE_DB]: a fade that
+     * ran on into the quiet rest would be a fade out of nothing, heard as one
+     * song stopping and the next starting.
+     */
+    fun fadeEnd(audible: Double?, quiet: Double?): Double? = when {
+        audible == null || quiet == null -> audible ?: quiet
+        else -> max(audible, quiet - QUIET_END_SEC)
+    }
 
     /** A level curve this near the song's edge covers that edge. */
     private const val EDGE_SEC = 0.25
@@ -50,10 +68,13 @@ object JmAutomix {
     private fun soundLength(duration: Double, contentEnd: Double): Double =
         if (contentEnd > 0) min(contentEnd, duration) else duration
 
-    /** [a] as the song being left: its real sound end, and no exit that leaves no time to mix. */
+    /** [a] as the song being left: the end of what can be heard, and no exit that leaves no time to mix. */
     fun outgoing(a: TrackAnalysis, duration: Double): TrackAnalysis {
-        if (!a.isUsable || duration <= 0) return a
-        val end = max(a.contentEndTime, soundEnd(a, duration) ?: 0.0).coerceAtMost(duration)
+        if (duration <= 0) return a
+        val measured = soundEnd(a, duration)
+        // No beat found: nothing to mix on, but the plain fade still ends with the sound.
+        if (!a.isUsable) return if (measured == null) a else a.copy(contentEndTime = measured)
+        val end = (measured ?: a.contentEndTime).coerceAtMost(duration)
         val earliest = earliestMix(duration, end) + EXIT_ROOM_SEC
         return a.copy(
             contentEndTime = end,
@@ -78,18 +99,20 @@ object JmAutomix {
         return if (first < 0) null else head.startTime + first / head.frameRate
     }
 
-    /** The last such moment, or null when the song's ending wasn't measured. */
+    /** [fadeEnd] for [a], or null when the song's ending wasn't measured. */
     internal fun soundEnd(a: TrackAnalysis, duration: Double): Double? {
-        val floor = silenceFloor(a) ?: return null
         val tail = a.levelWindows.lastOrNull { it.endTime >= duration - EDGE_SEC } ?: return null
-        val last = tail.values.indexOfLast { it > 0f && it >= floor }
-        return if (last < 0) null else min(duration, tail.startTime + (last + 1) / tail.frameRate)
+        fun lastAbove(floor: Double?): Double? {
+            val last = if (floor == null) -1 else tail.values.indexOfLast { it > 0f && it >= floor }
+            return if (last < 0) null else min(duration, tail.startTime + (last + 1) / tail.frameRate)
+        }
+        return fadeEnd(lastAbove(silenceFloor(a, AUDIBLE_DB)), lastAbove(silenceFloor(a)))
     }
 
     /** Levels are stored with 60 dB spread over 0..1. */
-    private fun silenceFloor(a: TrackAnalysis): Double? {
+    private fun silenceFloor(a: TrackAnalysis, below: Double = SILENCE_DB): Double? {
         val peak = a.levelWindows.maxOfOrNull { w -> w.values.maxOrNull()?.toDouble() ?: 0.0 } ?: return null
-        return if (peak <= 0) null else peak - SILENCE_DB / 60.0
+        return if (peak <= 0) null else peak - below / 60.0
     }
 
     /**

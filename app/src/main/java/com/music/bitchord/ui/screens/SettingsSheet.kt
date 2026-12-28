@@ -964,6 +964,13 @@ fun SettingsScreen(
                     }
                 }
             }
+            // JM: fade on skip, for either kind of transition
+            if (smartFade || crossfade > 0) {
+                val skipTitle = stringResource(R.string.jm_skip_fade)
+                row(skipTitle, "fade", "skip", "next", "crossfade") {
+                    BypassedByBitPerfect(bitPerfectReady) { com.music.bitchord.jmplayer.JmSkipFadeRow() }
+                }
+            }
             // The weights Automix analyses with live outside the APK (see
             // AutomixModels): switching Automix on fetches them by itself,
             // and this row lets them be fetched ahead of time, retried after

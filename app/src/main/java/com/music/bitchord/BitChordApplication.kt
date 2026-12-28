@@ -72,6 +72,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.jmplayer.JmNet.install(this) // JM: one gate and log for every network request, before anything goes online
         com.music.bitchord.jmplayer.JmMusicFolders.init(this) // JM: music folders
         com.music.bitchord.jmplayer.JmReplayGain.init(this) // JM: ReplayGain mode
+        com.music.bitchord.jmplayer.JmSkipFade.init(this) // JM: fade on skip
+        com.music.bitchord.jmplayer.JmSoundEdges.init(this) // JM: fades end with the sound
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()

@@ -234,6 +234,14 @@ class CrossfadeController(
     private val loudnessGain: (String) -> Float = { 1f },
     /** The session's playhead moved on purpose during a loop mix: a loop wrap (true) or a re-anchor (false). */
     private val onMixPositionJump: (wrapped: Boolean) -> Unit = {},
+    /** JM: where a song (item, duration ms) can first and last be heard; null while unknown. */
+    private val soundEdges: (MediaItem, Long) -> com.music.bitchord.jmplayer.JmSoundEdges.Edges? = { _, _ -> null },
+    /**
+     * JM: moves the session onto the second player, still on the same song, just
+     * before a skip is carried out there. Unlike [onHandoff] it books nothing:
+     * the skip's own item change does.
+     */
+    private val onSkipHandoff: (outgoing: ExoPlayer, incoming: ExoPlayer) -> Unit = { _, _ -> },
 ) {
 
     private enum class Phase {
@@ -257,6 +265,9 @@ class CrossfadeController(
          * it. See [beginSleepFadeOut].
          */
         SLEEP_FADE,
+
+        /** JM: the listener changed song; the old one fades out on the other player. See [skip]. */
+        SKIP_FADE,
 
         /** Something interrupted the fade; the outgoing track is being ramped away. */
         BAILING,
@@ -859,6 +870,7 @@ class CrossfadeController(
                         Phase.ARMING -> ARM_STEP_MS
                         Phase.FADING -> FADE_STEP_MS
                         Phase.SLEEP_FADE -> FADE_STEP_MS
+                        Phase.SKIP_FADE -> FADE_STEP_MS
                         Phase.BAILING -> BAIL_STEP_MS
                         Phase.LOOP_ARMING -> ARM_STEP_MS
                         Phase.LOOP_RUNNING -> LOOP_STEP_MS
@@ -897,14 +909,9 @@ class CrossfadeController(
     // ---- Entry points -------------------------------------------------------
 
     /**
-     * A skip the listener asked for: drop any blend in flight and get out of
-     * the way.
-     *
-     * Crossfade is deliberately a property of tracks *running out*, not of
-     * being changed. Blending a manual skip means the song just left behind
-     * stays audible over the one that was asked for, which reads as the app
-     * ignoring the button rather than as a transition — the point of pressing
-     * next is usually to stop hearing the current track.
+     * A skip or queue change that is not to be blended: drop any blend in
+     * flight and get out of the way. A skip the listener asked for goes
+     * through [skip], which fades it when it can.
      *
      * Called before the skip is carried out, so the outgoing track is already on
      * its way down as the new one starts, and the listener's own seek lands on a
@@ -913,6 +920,132 @@ class CrossfadeController(
     fun onSkipRequested() {
         cancelAutoMixVisual()
         if (phase != Phase.IDLE) bail()
+    }
+
+    // ---- JM: fade on skip (numbers and switch in jmplayer/JmSkipFade.kt) ----
+
+    private var lastSkipAt = 0L
+    private var skipFadeMs = 0L
+    private var skipFromGain = 1f
+    private var skipElapsedMs = 0L
+    private var skipWaitedMs = 0L
+    private var skipTickAt = 0L
+
+    /**
+     * Next, Previous or a tap in the queue. [act] carries the skip out on the
+     * player it is given: [session], or, when the change is faded, the other
+     * player, which has just become the session with the same queue and
+     * position. The old song never moves, so its sound has no break in it.
+     */
+    fun skip(session: Player, changesSong: Boolean, act: (Player) -> Unit) {
+        val now = SystemClock.elapsedRealtime()
+        val sinceLast = if (lastSkipAt == 0L) null else now - lastSkipAt
+        lastSkipAt = now
+        val fades = changesSong && skipFadeWanted()
+        if (!fades) {
+            onSkipRequested()
+            act(session)
+            return
+        }
+        var from = 1f
+        if (phase == Phase.SKIP_FADE) {
+            val tail = outgoing
+            val into = incoming
+            if (tail != null && into != null && into === session && tail.isPlaying && tail.volume >= into.volume) {
+                // Skipping on: the first song is still the louder one, so it
+                // stays the one fading and the song in between is just dropped.
+                into.volume = 0f
+                listeningTo?.removeListener(listener)
+                listeningTo = null
+                act(into)
+                listenTo(into)
+                startSkipClock(tail, tail.volume, sinceLast)
+                return
+            }
+            // The song in between has taken over: fade that one instead.
+            from = into?.volume ?: 1f
+            finish()
+        } else {
+            onSkipRequested()
+        }
+        val out = active()
+        if (phase != Phase.IDLE || out !== session || !canFadeOutOf(out)) {
+            act(session)
+            return
+        }
+        val into = standby()
+        endEase(clickless = false)
+        StandbyQueueTransfer.prepare(out, into, out.currentMediaItemIndex, out.currentPosition)
+        into.skipSilenceEnabled = out.skipSilenceEnabled
+        into.repeatMode = out.repeatMode
+        into.shuffleModeEnabled = false
+        into.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        into.volume = 0f
+        into.prepare()
+        into.playWhenReady = true
+        out.volume = from
+        onSkipHandoff(out, into)
+        // Before the controller listens to it: this seek is the skip itself, not an interruption.
+        act(into)
+        outgoing = out
+        incoming = into
+        outgoingItemIndex = out.currentMediaItemIndex
+        handedOff = true
+        listenTo(into)
+        phase = Phase.SKIP_FADE
+        startSkipClock(out, from, sinceLast)
+        // Off the idle tick's quarter of a second and onto the fade's.
+        start()
+    }
+
+    private fun startSkipClock(out: ExoPlayer, from: Float, sinceLastSkip: Long?) {
+        val left = out.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.minus(out.currentPosition)
+        skipFadeMs = com.music.bitchord.jmplayer.JmSkipFade.length(sinceLastSkip, left)
+        skipFromGain = from
+        skipElapsedMs = 0L
+        skipWaitedMs = 0L
+        skipTickAt = SystemClock.elapsedRealtime()
+        Log.d(TAG, "skip fade ${skipFadeMs}ms from $from")
+    }
+
+    private fun skipFadeWanted(): Boolean =
+        com.music.bitchord.jmplayer.JmSkipFade.on.value &&
+            (AppSettings.smartFadeEnabled.value || configuredFadeMs() > 0L) &&
+            !versionSwapActive() &&
+            !ListenTogether.state.value.inParty &&
+            !BitPerfectOutput.status.value.active
+
+    private fun canFadeOutOf(out: ExoPlayer): Boolean {
+        if (!out.isPlaying || out === standby()) return false
+        // Turned down by something else, the sleep timer say: a new song must not come in over it.
+        if (out.volume < 0.99f) return false
+        if (out.currentMediaItem?.isVideoOrigin != false) return false
+        val duration = out.duration
+        return duration == C.TIME_UNSET || duration - out.currentPosition >= com.music.bitchord.jmplayer.JmSkipFade.MIN_LEFT_MS
+    }
+
+    /**
+     * Holds the old song at its level until the new one sounds, then fades
+     * between them. On a clock, not a position: the new song's position moves
+     * when the listener seeks. Paused, the clock stops with both players.
+     */
+    private fun driveSkipFade() {
+        val out = outgoing ?: return bail()
+        val into = incoming ?: return bail()
+        val now = SystemClock.elapsedRealtime()
+        val step = (now - skipTickAt).coerceIn(0L, 250L)
+        skipTickAt = now
+        if (!into.playWhenReady) return
+        if (into.isPlaying || skipElapsedMs > 0L || skipWaitedMs >= com.music.bitchord.jmplayer.JmSkipFade.WAIT_MS) {
+            skipElapsedMs += step
+        } else {
+            skipWaitedMs += step
+        }
+        val progress = skipElapsedMs.toFloat() / skipFadeMs
+        val (rise, fall) = com.music.bitchord.jmplayer.JmSkipFade.gains(progress, skipFromGain)
+        into.volume = rise
+        out.volume = if (ranOn(out)) 0f else fall
+        if (progress >= 1f) finish()
     }
 
     // ---- Ticker -------------------------------------------------------------
@@ -925,7 +1058,7 @@ class CrossfadeController(
         // pause button all get the same treatment for free. Which player follows
         // which flips at the handoff, halfway through the blend: before it the
         // incoming track shadows the session, after it the outgoing tail does.
-        if (phase == Phase.FADING || phase == Phase.BAILING) {
+        if (phase == Phase.FADING || phase == Phase.BAILING || phase == Phase.SKIP_FADE) {
             if (handedOff) {
                 outgoing?.playWhenReady = incoming?.playWhenReady ?: true
             } else {
@@ -951,6 +1084,7 @@ class CrossfadeController(
             Phase.ARMING -> driveArming()
             Phase.FADING -> driveFade()
             Phase.SLEEP_FADE -> driveSleepFade()
+            Phase.SKIP_FADE -> driveSkipFade()
             Phase.BAILING -> driveBail()
             Phase.LOOP_ARMING -> driveLoopArming()
             Phase.LOOP_RUNNING -> driveLoopMix()
@@ -1111,8 +1245,10 @@ class CrossfadeController(
         val fade = fadeFor(duration)
         if (fade <= 0L) return
 
-        player.currentMediaItem?.mediaId?.let { plannedTransition = it to duration - fade }
-        val remaining = duration - player.currentPosition
+        // JM: the fade is over while the song can still be heard, not at the end of the file.
+        val end = soundEnd(player, duration)
+        player.currentMediaItem?.mediaId?.let { plannedTransition = it to end - fade }
+        val remaining = end - player.currentPosition
         if (SleepTimer.afterTrack.value) {
             // The sleep timer is due when this track ends. There is no next
             // track to arm a crossfade into, so run the same fade-out this
@@ -1128,7 +1264,22 @@ class CrossfadeController(
         // is due rather than started then.
         if (remaining > fade + ARM_LEAD_MS) return
 
-        begin(fade, endMs = duration, smart = false)
+        begin(fade, endMs = end, smart = false, cueTimeMs = nextSoundStart(player))
+    }
+
+    /** JM: the last moment the playing song can be heard, measured shortly before it is needed; its file end until then. */
+    private fun soundEnd(player: ExoPlayer, duration: Long): Long {
+        if (duration - player.currentPosition > SOUND_EDGES_LEAD_MS) return duration
+        nextSoundStart(player)
+        return player.currentMediaItem?.let { soundEdges(it, duration) }?.endMs?.coerceAtMost(duration) ?: duration
+    }
+
+    /** JM: how much silence the next song opens with; 0 while unknown. */
+    private fun nextSoundStart(player: ExoPlayer): Long {
+        val index = player.nextMediaItemIndex
+        if (index == C.INDEX_UNSET) return 0L
+        val item = player.getMediaItemAt(index)
+        return soundEdges(item, nextItemDurationMs(index, item))?.startMs ?: 0L
     }
 
     /**
@@ -1203,7 +1354,8 @@ class CrossfadeController(
             currentTrack = currentItem.toTransitionInfo(duration),
             nextTrack = nextItem.toTransitionInfo(nextDuration),
             currentTime = player.currentPosition / 1000.0,
-            duration = duration / 1000.0,
+            // JM: with no analysis yet, the plain fade still ends with the sound.
+            duration = (if (currentAnalysis.status == TrackAnalysis.STATUS_READY || markerOnly) duration else soundEnd(player, duration)) / 1000.0,
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
@@ -4065,6 +4217,9 @@ class CrossfadeController(
          * gets dropped.
          */
         const val ARM_LEAD_MS = 4_000L
+
+        /** JM: how long before a song's end its and the next one's silence is measured. */
+        const val SOUND_EDGES_LEAD_MS = 90_000L
 
         /**
          * The earliest, in wall-clock ms before the next item starts, that

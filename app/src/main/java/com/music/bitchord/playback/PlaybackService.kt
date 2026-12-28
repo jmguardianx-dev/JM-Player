@@ -2282,6 +2282,8 @@ class PlaybackService : MediaLibraryService() {
             syncedLines = ::loopMixLyrics,
             loudnessGain = ::loudnessGainFor,
             onMixPositionJump = { wrapped -> (mediaSession?.player as? SessionPlayer)?.announceMixPosition(wrapped) },
+            soundEdges = { item, durationMs -> com.music.bitchord.jmplayer.JmSoundEdges.of(item.localConfiguration?.uri, durationMs) }, // JM
+            onSkipHandoff = ::moveSessionTo, // JM
         )
 
     /**
@@ -4276,23 +4278,7 @@ class PlaybackService : MediaLibraryService() {
      * requests at once and never briefly holds none.
      */
     private fun adoptPlayer(outgoing: ExoPlayer, incoming: ExoPlayer) {
-        setSessionOwner(outgoing, owns = false)
-        setSessionOwner(incoming, owns = true)
-
-        outgoing.removeListener(playbackListener)
-        outgoing.removeAnalyticsListener(formatListener)
-        // The fields move before the listeners are attached, so anything the
-        // first callback reads already describes the new arrangement.
-        player = incoming
-        spare = outgoing
-        val heldFilter = activeFilter
-        activeFilter = spareFilter
-        spareFilter = heldFilter
-        incoming.addListener(playbackListener)
-        incoming.addAnalyticsListener(formatListener)
-        adoptFormatOf(incoming)
-
-        switchSessionPlayer(incoming, requireNotNull(crossfade))
+        moveSessionTo(outgoing, incoming) // JM: split out, a faded skip moves the session without booking a song
 
         // The queue moving on used to arrive here as an item transition on the
         // one player that owned the queue. It cannot any more — the incoming
@@ -4320,6 +4306,27 @@ class PlaybackService : MediaLibraryService() {
         autoplayLoadJob = null
         autoplaySeed = null
         loadAutoplayForCurrentTrack()
+    }
+
+    /** The session, its listeners and audio focus moved onto [incoming], whatever it is playing. */
+    private fun moveSessionTo(outgoing: ExoPlayer, incoming: ExoPlayer) {
+        setSessionOwner(outgoing, owns = false)
+        setSessionOwner(incoming, owns = true)
+
+        outgoing.removeListener(playbackListener)
+        outgoing.removeAnalyticsListener(formatListener)
+        // The fields move before the listeners are attached, so anything the
+        // first callback reads already describes the new arrangement.
+        player = incoming
+        spare = outgoing
+        val heldFilter = activeFilter
+        activeFilter = spareFilter
+        spareFilter = heldFilter
+        incoming.addListener(playbackListener)
+        incoming.addAnalyticsListener(formatListener)
+        adoptFormatOf(incoming)
+
+        switchSessionPlayer(incoming, requireNotNull(crossfade))
     }
 
     /**
@@ -9397,7 +9404,14 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
-            super.seekToPrevious()
+            skipToPrevious()
+        }
+
+        /** Back past the first seconds of a song only restarts it, which is not a change of song. */
+        private fun skipToPrevious() {
+            val changesSong = wrappedPlayer.hasPreviousMediaItem() &&
+                wrappedPlayer.currentPosition <= wrappedPlayer.maxSeekToPreviousPosition
+            crossfade.skip(wrappedPlayer, changesSong) { it.seekToPrevious() }
         }
 
         override fun seekToDefaultPosition() {
@@ -9504,16 +9518,22 @@ class PlaybackService : MediaLibraryService() {
         override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
             if (locked()) return
             onUserIntent()
-            crossfade.onSkipRequested()
-            if (mediaItemIndex !in 0 until wrappedPlayer.mediaItemCount) return
+            // JM: every skip below goes through [CrossfadeController.skip], which fades it when it can
+            val changesSong = !cast.active && mediaItemIndex in 0 until wrappedPlayer.mediaItemCount &&
+                mediaItemIndex != wrappedPlayer.currentMediaItemIndex
+            crossfade.skip(wrappedPlayer, changesSong) { seekOn(it, mediaItemIndex, positionMs) }
+        }
+
+        private fun seekOn(target: Player, mediaItemIndex: Int, positionMs: Long) {
+            if (mediaItemIndex !in 0 until target.mediaItemCount) return
             // The track already on the receiver: a position in it is the
             // receiver's to seek, not the paused phone's.
-            if (cast.active && mediaItemIndex == wrappedPlayer.currentMediaItemIndex) {
+            if (cast.active && mediaItemIndex == target.currentMediaItemIndex) {
                 cast.seekTo(positionMs)
                 return
             }
-            if (mediaItemIndex <= wrappedPlayer.currentMediaItemIndex) {
-                wrappedPlayer.seekTo(mediaItemIndex, positionMs)
+            if (mediaItemIndex <= target.currentMediaItemIndex) {
+                target.seekTo(mediaItemIndex, positionMs)
                 return
             }
             // A direct choice of a later queue row bypasses items between
@@ -9525,7 +9545,7 @@ class PlaybackService : MediaLibraryService() {
             // target rather than left behind the playhead, where
             // [QueueCoordinator.consumePlayedUserQueue] would delete them.
             QueueCoordinator.jumpToQueueItem(
-                wrappedPlayer,
+                target,
                 mediaItemIndex,
                 positionMs = positionMs,
                 play = false,
@@ -9542,33 +9562,32 @@ class PlaybackService : MediaLibraryService() {
             if (locked()) return false
             if (index !in 0 until wrappedPlayer.currentMediaItemIndex) return false
             onUserIntent()
-            crossfade.onSkipRequested()
-            return QueueCoordinator.replayFromHistory(wrappedPlayer, index)
+            var replayed = false
+            crossfade.skip(wrappedPlayer, changesSong = !cast.active) { replayed = QueueCoordinator.replayFromHistory(it, index) }
+            return replayed
         }
 
         override fun seekToPreviousMediaItem() {
             if (locked()) return
             onUserIntent()
-            crossfade.onSkipRequested()
             if (cast.active) {
+                crossfade.onSkipRequested()
                 castPrevious()
                 return
             }
-            wrappedPlayer.seekToPrevious()
+            skipToPrevious()
         }
 
         override fun seekToNextMediaItem() {
             if (locked()) return
             onUserIntent()
-            crossfade.onSkipRequested()
-            wrappedPlayer.seekToNextMediaItem()
+            crossfade.skip(wrappedPlayer, !cast.active && wrappedPlayer.hasNextMediaItem()) { it.seekToNextMediaItem() }
         }
 
         override fun seekToNext() {
             if (locked()) return
             onUserIntent()
-            crossfade.onSkipRequested()
-            wrappedPlayer.seekToNext()
+            crossfade.skip(wrappedPlayer, !cast.active && wrappedPlayer.hasNextMediaItem()) { it.seekToNext() }
         }
     }
 
