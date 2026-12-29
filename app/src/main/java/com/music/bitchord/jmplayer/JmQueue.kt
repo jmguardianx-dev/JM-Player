@@ -81,12 +81,14 @@ object JmQueue {
         fromPlayer: Boolean,
         queue: List<Song>,
         bulkAction: suspend (List<Song>, QueueBulkAction) -> Boolean,
+        /** The row's own song; [song] can be a copy with its album and artist filled in (YouTube songs). */
+        held: Song,
         close: () -> Unit,
     ): JmMenuActions? {
         if (!JmOffline.ENABLED) return null
         val index = menuIndex
         val files = if (JmFiles.isFile(song)) JmFileMenu(song, close) else null
-        val tab = tabRow?.takeIf { it.song === song && !fromPlayer }
+        val tab = tabRow?.takeIf { it.song === held && !fromPlayer }
         val queueIndex = when {
             fromQueue -> index
             tab != null -> if (tab.playing) tab.index else -1

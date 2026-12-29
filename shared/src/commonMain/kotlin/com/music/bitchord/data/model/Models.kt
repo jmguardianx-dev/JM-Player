@@ -329,7 +329,7 @@ private fun isGoogleImageHost(url: String): Boolean {
         host == "googleusercontent.com" || host.endsWith(".googleusercontent.com")
 }
 
-internal fun isYouTubeThumbnailHost(url: String): Boolean {
+fun isYouTubeThumbnailHost /* JM: public */(url: String): Boolean {
     val host = url.substringAfter("://", "")
         .ifEmpty { url.substringAfter("//", "") }
         .substringBefore('/')
@@ -374,6 +374,19 @@ fun youTubeThumbnailFallback(url: String): String? {
     val match = YT_THUMB_NAME_REGEX.find(url) ?: return null
     if (match.groupValues[1] !in YT_UPGRADED_RENDITIONS) return null
     return withRendition(url, match, "hqdefault")
+}
+
+/** JM: the next size down from a large YouTube cover, ending at the one every video has; null for the rest. */
+fun youTubeThumbnailStepDown(url: String): String? {
+    if (!isYouTubeThumbnailHost(url)) return null
+    val match = YT_THUMB_NAME_REGEX.find(url) ?: return null
+    val next = when (match.groupValues[1]) {
+        "maxresdefault" -> "hq720"
+        "hq720" -> "sddefault"
+        "sddefault" -> "hqdefault"
+        else -> return null
+    }
+    return withRendition(url, match, next)
 }
 
 /**

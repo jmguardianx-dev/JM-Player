@@ -118,7 +118,7 @@ internal fun JmQueuesScreen(
     val chosen = openKey?.takeIf { k -> k != active && queues.any { it.key == k } }
     BackHandler(enabled = chosen != null) { openKey = null }
     val key = chosen ?: active ?: PLAYING
-    val art = playerQueue.getOrNull(playerIndex)?.thumbnailUrl
+    val art = playerQueue.getOrNull(playerIndex)?.let(JmLiveCover::of)
     val mesh = rememberArtworkMesh(art)
     Box(Modifier.fillMaxSize()) {
         ArtworkMeshBackdrop(mesh, Modifier.fillMaxSize())

@@ -199,7 +199,7 @@ internal class PlayerArtwork(
         val attempt = attempt
         playerCoverRequest(context, url)
             // Not part of the cache key, so the AutoMix prepared cover still shares it.
-            .placeholderMemoryCacheKey(holdOver)
+            .placeholderMemoryCacheKey(com.music.bitchord.jmplayer.JmLiveCover.placeholder(context, url) ?: holdOver) // JM: its own small copy first
             // What makes a retry a new request as far as Coil's model comparison
             // is concerned. Only from the second go onwards, so the ordinary
             // request keeps the memory-cache identity of the AutoMix prepared cover

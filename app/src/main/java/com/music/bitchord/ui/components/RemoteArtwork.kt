@@ -39,5 +39,5 @@ fun rememberRemoteArtworkUrl(song: Song?): String? {
             resolved = RemoteArtworkStore.resolveArt(context, song)
         }
     }
-    return resolved
+    return song?.takeIf(com.music.bitchord.jmplayer.JmLiveCover::wants)?.let(com.music.bitchord.jmplayer.JmLiveCover::of) ?: resolved // JM: album cover instead of a video still
 }

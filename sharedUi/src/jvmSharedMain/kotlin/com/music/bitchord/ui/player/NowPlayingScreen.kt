@@ -1003,6 +1003,7 @@ fun NowPlayingScreen(
     // every surface below reads the same value rather than each triggering
     // its own extraction.
     val remoteArt = rememberRemoteArtworkUrl(song)
+    com.music.bitchord.jmplayer.JmLiveCovers(song, queue, queueIndex) // JM: sharp covers for YouTube songs
     // This is produced by the palette's existing 128 px decode and cache. It
     // samples the upper band rather than the whole sleeve because that is what
     // lies beneath the status bar when the player expands to full bleed.

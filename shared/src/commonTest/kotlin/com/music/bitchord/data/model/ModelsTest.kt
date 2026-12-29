@@ -94,6 +94,16 @@ class ModelsTest {
         assertEquals(null, youTubeThumbnailFallback("https://lh3.googleusercontent.com/x=w544-h544"))
     }
 
+    @Test
+    fun youTubeCoverStepsDownOneSizeAtATime() {
+        val sizes = generateSequence("https://i.ytimg.com/vi/jNQXAC9IVRw/maxresdefault.jpg") { youTubeThumbnailStepDown(it) }
+        assertEquals(
+            listOf("maxresdefault", "hq720", "sddefault", "hqdefault"),
+            sizes.map { it.substringAfterLast('/').substringBefore('.') }.toList(),
+        )
+        assertEquals(null, youTubeThumbnailStepDown("https://lh3.googleusercontent.com/x=w544-h544"))
+    }
+
     private fun album(id: String) = ShelfItem(id, "", null, null, id)
     private fun song(id: String) = ShelfItem(id, "", null, id, null)
 

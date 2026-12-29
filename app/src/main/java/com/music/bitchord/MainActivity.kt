@@ -4721,7 +4721,7 @@ private fun BitChordApp(
                 song = song,
                 fromQueue = fromQueue,
                 // JM: queue moves, Queues and Save queue as playlist
-                jmMenu = com.music.bitchord.jmplayer.JmQueue.menuActions(controller, song, fromQueue, fromPlayer, player.queue, performQueueBulkAction) { songActions = null },
+                jmMenu = com.music.bitchord.jmplayer.JmQueue.menuActions(controller, song, fromQueue, fromPlayer, player.queue, performQueueBulkAction, heldSong) { songActions = null },
                 signedIn = signedIn,
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },

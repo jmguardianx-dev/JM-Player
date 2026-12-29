@@ -2168,7 +2168,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             try {
-                val artUrl = song.thumbnailUrl ?: if (
+                val artUrl = com.music.bitchord.jmplayer.JmLiveCover.of(song) /* JM: album cover */ ?: if (
                     song.videoId.startsWith("webdav:") || song.videoId.startsWith("smb:")
                 ) {
                     withContext(Dispatchers.IO) { RemoteArtworkStore.resolveArt(this@PlaybackService, song) }

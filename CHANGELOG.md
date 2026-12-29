@@ -2,6 +2,11 @@
 
 JM Player is my personal, offline-first fork of BitChord 1.10.1. Releases up to 1.1.0 came out on 12 December 2026; 1.1.1 to 1.4.0 followed on 13 December, and 1.4.1 to 1.4.7 on 14 December. 2.0.0 to 2.0.2 came out on 19 December, 2.1.0 to 2.1.1 on 20 December, 2.1.2 on 23 December, 2.1.3, 2.1.4 and 2.2.0 on 25 December, 2.2.1 on 26 December, and 2.2.2 on 28 December. The missing numbers (1.0.1 to 1.0.5, 1.0.7 and 1.0.8) were builds that failed or were never published, so there was nothing to install for them.
 
+## Next release
+
+- Queues tab: Remove from queue works for YouTube songs. The row vanished from the song menu a moment after it opened (Move to next and Move to end went with it).
+- YouTube songs: sharp covers. A song that only came with a still from its video now shows its album cover when YouTube Music has one, and otherwise the largest still there is. Large covers are loaded live and not kept on the phone, and the next song's cover is loaded ahead so it doesn't change on screen.
+
 ## 2.2.2 (28 December 2026)
 
 - Crossfade and Automix finish the fade while the old song can still be heard. They used to count back from the end of the file, so when a song ends in silence, that silence was what got faded and you heard one song stop and the next one start.
