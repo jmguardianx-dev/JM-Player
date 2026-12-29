@@ -4,7 +4,7 @@ Every change JM Player makes to BitChord, and every hook into BitChord's files.
 When a BitChord merge conflicts, keep everything listed here. Hooks in code are
 marked with `// JM:` (or `<!-- JM: -->` in XML), so `grep -rn "JM:"` finds them all.
 
-## Next release
+## 2.2.3 (29 December 2026)
 
 - **Remove from queue on YouTube songs**: `MainActivity` swaps the menu's song for a copy once its album and artist links load, so `JmQueue.menuActions` no longer matched the Queues tab row. It now takes the row's own song (`held`).
 - **Sharp YouTube covers**: new `sharedUi jmplayer/JmLiveCover.kt`. Saved and restored queues don't keep `isVideo`, so their songs are drawn square from a video still. `JmLiveCovers` (one call in `NowPlayingScreen`) finds the audio version's cover for the playing and next song through `YtMusicRepository.resolveAudio`, and decodes the next cover ahead. `JmLiveCover.of` is read in `RemoteArtwork.kt`, `JmQueuesScreen` and `PlaybackService` (Automix cover). `PlayerState.kt` stands the cover's own small copy in while the large one loads.
